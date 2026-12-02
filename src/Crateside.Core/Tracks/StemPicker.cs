@@ -1,3 +1,4 @@
+using Crateside.Core.Imports;
 using Crateside.Core.Plans;
 using Humanizer;
 
@@ -201,6 +202,18 @@ public sealed record StemPicker
                         added.TrackKey.Equals(sample.SourceTrackKey, StringComparison.Ordinal)
                     )
                 ),
+        };
+
+    /// <summary>
+    /// The Instrumental recipe for a track: its source and a drum guide, with no vocal or
+    /// instrumental stem, so the library's go to the Recycle Bin once confirmed (ADR 0077). What
+    /// the user attached or adopted stays.
+    /// </summary>
+    public static StemPlan SwitchingToInstrumental(StemPlan plan) =>
+        Recipes.PlanOf(Recipe.Instrumental) with
+        {
+            AddedSources = plan.AddedSources,
+            AdoptedSamples = plan.AdoptedSamples,
         };
 
     /// <summary>

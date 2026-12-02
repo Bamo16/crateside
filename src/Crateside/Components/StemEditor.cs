@@ -232,31 +232,17 @@ public sealed class StemEditor(
             await tracks.RefreshAsync(_circuit.Token);
         });
 
-    /// <summary>Re-cuts the track as the Instrumental recipe: its source and a drum guide, no vocal or instrumental stem (ADR 0077).</summary>
-    public Task SwitchToInstrumentalAsync(TrackRow row) =>
-        WorkAsync(async () =>
-        {
-            var outcome = recut.Apply(
-                row.TrackKey,
-                StemPicker.KeepingLibrary(Recipes.PlanOf(Recipe.Instrumental), row),
-                Presets,
-                row.Inventory
-            );
+    /// <summary>Opens the confirmation for re-cutting the track as the Instrumental recipe, which drops its vocal and instrumental stems (ADR 0077).</summary>
+    public void SwitchToInstrumental(TrackRow row)
+    {
+        Problem = null;
+        Picking = row.TrackKey;
+        _wanted = StemPicker.SwitchingToInstrumental(PlanOf(row));
+        Plan = recut.PlanFor(row.TrackKey, _wanted, Presets, row.Inventory);
 
-            Problem = outcome.Problem;
-
-            if (outcome.Succeeded)
-                actions.Record(
-                    row.TrackKey,
-                    UserActionKind.Recut,
-                    "switched to Instrumental: the vocal is near-silent",
-                    JobStage.Separation
-                );
-
-            signals.Wake(JobStage.Download, JobStage.Separation);
-
-            await tracks.RefreshAsync(_circuit.Token);
-        });
+        Opened?.Invoke();
+        Changed?.Invoke();
+    }
 
     /// <summary>Makes the separation source a keeper in the plan and asks for the re-cut that copies it into the library (ADR 0094).</summary>
     public Task KeepMixAsync(TrackRow row) =>

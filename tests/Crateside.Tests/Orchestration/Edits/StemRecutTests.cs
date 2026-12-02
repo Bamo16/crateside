@@ -9,6 +9,7 @@ using Crateside.Core.Plans;
 using Crateside.Core.Samples;
 using Crateside.Core.SourceOffsets;
 using Crateside.Core.Staging;
+using Crateside.Core.Tracks;
 using Crateside.Core.WorkLists;
 
 namespace Crateside.Tests.Orchestration.Edits;
@@ -207,6 +208,42 @@ public sealed class StemRecutTests : IDisposable
 
         Assert.Equal(library, Assert.Single(plan.Removing).File.Path);
         Assert.Equal(1, plan.InLibrary);
+        Assert.Equal(["Night Set"], plan.Sets);
+    }
+
+    [Fact]
+    public void Switching_to_the_instrumental_recipe_offers_the_library_vocal_and_instrumental_for_deletion()
+    {
+        var library = Path.Combine(_root, "Library");
+        var known = StemInventory.Of(
+            [
+                .. new[] { "Vocal - Full", "Instrumental - Full" }.Select(preset => new StemOnDisk
+                {
+                    Path = Path.Combine(library, $"{preset}.flac"),
+                    Root = library,
+                    Preset = preset,
+                }),
+            ],
+            Catalog
+        );
+
+        var plan = new StemRecut(
+            Settings(),
+            WorkingSetWithSource(),
+            Staged(),
+            TimeProvider.System,
+            setLinks: new SetsNamed("Night Set")
+        ).PlanFor(
+            Video,
+            StemPicker.SwitchingToInstrumental(
+                new StemPlan { Presets = ["vocal_full", "instrumental_full"] }
+            ),
+            Catalog,
+            known
+        );
+
+        Assert.Equal(2, plan.Removing.Count);
+        Assert.Equal(2, plan.InLibrary);
         Assert.Equal(["Night Set"], plan.Sets);
     }
 

@@ -370,4 +370,19 @@ public sealed class StemPlanTogglingTests
 
         Assert.True(plan.AsksTheSameAs(StemPlan.InstrumentalRelease));
     }
+
+    [Fact]
+    public void Switching_to_the_instrumental_recipe_keeps_what_the_user_attached_or_adopted()
+    {
+        var current = StemPlan.Default with
+        {
+            AdoptedSamples = [new AdoptedSample { Label = "Live" }],
+        };
+
+        var plan = StemPicker.SwitchingToInstrumental(current);
+
+        Assert.Empty(plan.Presets);
+        Assert.True(plan.KeepSource);
+        Assert.Equal("Live", Assert.Single(plan.AdoptedSamples).Label);
+    }
 }

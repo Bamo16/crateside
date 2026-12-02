@@ -18,10 +18,10 @@
         <span>
             The vocal stem is more than @NearSilentVocal.ThresholdDb dB quieter than the instrumental, so there may be nothing to separate.
         </span>
-        <button class="outline small" @onclick="() => Editor.SwitchToInstrumentalAsync(Row)"
+        <button class="outline small" @onclick="() => Editor.SwitchToInstrumental(Row)"
                 disabled="@Editor.Working"
-                title="Re-cut as the source and a drum guide, with no vocal or instrumental stem.">
-            @(Editor.Working ? "Switching…" : "Switch to Instrumental")
+                title="Re-cut as the source and a drum guide; the vocal and instrumental stems go to the Recycle Bin once you confirm.">
+            Switch to Instrumental
         </button>
     </div>
 }
