@@ -45,6 +45,17 @@ public sealed class RowFlagsTests
     }
 
     [Fact]
+    public void The_near_silent_explanation_is_left_out_of_the_notes_list_since_the_stem_list_draws_it()
+    {
+        var flags = RowFlags.Of(Everything);
+        var notes = RowFlags.Notes(Everything);
+
+        Assert.Contains(flags, flag => flag.Words is "vocals near-silent");
+        Assert.DoesNotContain(notes, flag => flag.Words is "vocals near-silent");
+        Assert.Equal(flags.Count - 1, notes.Count);
+    }
+
+    [Fact]
     public void The_tempo_chip_reads_as_the_tempo_format_words_it()
     {
         var expected = TempoFormat.Format(Drifts(Plain).Bpm!).Flag!;

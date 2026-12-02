@@ -12,12 +12,14 @@ public enum FlagTone
 }
 
 /// <param name="Spread">Set in mono after the words, where the tempo flag has one.</param>
+/// <param name="Explained">Its explanation is drawn elsewhere with its own action, so the notes list leaves it out.</param>
 /// <param name="Hover">What the chip says on hover, and beside it in the full list.</param>
 public sealed record RowFlag(
     string Words,
     FlagTone Tone,
     string? Hover = null,
-    string? Spread = null
+    string? Spread = null,
+    bool Explained = false
 )
 {
     public string Text => Spread is null ? Words : $"{Words} {Spread}";
@@ -30,6 +32,10 @@ public static class RowFlags
 {
     public static IReadOnlyList<RowFlag> Of(TrackRow row) =>
         [.. Alerts(row), .. AutoWarpFlag(row), .. TempoFlag(row)];
+
+    /// <summary>The flags the notes list on Track details spells out: every one whose explanation is not drawn elsewhere.</summary>
+    public static IReadOnlyList<RowFlag> Notes(TrackRow row) =>
+        [.. Of(row).Where(flag => !flag.Explained)];
 
     public static bool AnyIn(IEnumerable<TrackRow> rows) => rows.Any(row => Of(row).Count > 0);
 
@@ -56,7 +62,8 @@ public static class RowFlags
             yield return new RowFlag(
                 "vocals near-silent",
                 FlagTone.Alert,
-                $"The vocal stem is more than {NearSilentVocal.ThresholdDb} dB quieter than the instrumental, so there may be nothing to separate."
+                $"The vocal stem is more than {NearSilentVocal.ThresholdDb} dB quieter than the instrumental, so there may be nothing to separate.",
+                Explained: true
             );
     }
 

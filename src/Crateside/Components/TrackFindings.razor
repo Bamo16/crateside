@@ -57,10 +57,10 @@
         </button>
     </div>
 }
-@if (RowFlags.Of(Row).Count > 0 || Row.NameSource is TrackNameSource.Playlist)
+@if (RowFlags.Notes(Row).Count > 0 || Row.NameSource is TrackNameSource.Playlist)
 {
     <ul class="notes-list">
-        @foreach (var flag in RowFlags.Of(Row))
+        @foreach (var flag in RowFlags.Notes(Row))
         {
             <li><strong>@flag.Text</strong>@if (flag.Hover is { } hover)
             {<text> · @hover</text>}</li>

@@ -147,9 +147,10 @@
 
 /* Capped with the list below it: the search box is pushed right by margin, so uncapped it would
    sit against the window edge with the rows ending well short of it. The header above stays
-   full-bleed, which is the point of a shade. */
+   full-bleed, which is the point of a shade. It wraps, so a narrow window never scrolls sideways. */
 .filters {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     max-width: var(--table-tracks);
