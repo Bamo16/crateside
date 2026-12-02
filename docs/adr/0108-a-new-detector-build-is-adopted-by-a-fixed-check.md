@@ -31,6 +31,8 @@ Read from the code on 2026-11-19. "Calibrated" means a threshold chosen on one b
 | tempo, `TrackTempo` (ADR 0049, 0050) | beatdetect's BPM against the warp's | **shows** which BPM to trust (`VouchedSpread` 0.02, `ReadingDisagreesAt` 0.01) | no | follows the beat reading |
 | re-read progress | nothing | the dashboard does not say how many readings are behind a pin | | gap, [#211](https://github.com/Bamo16/crateside/issues/211) |
 
+*Amended 2026-12-02: `StarterGrids` is now `AutoWarpGrids` and the starter grid an auto warp grid ([ADR 0114](0114-the-starter-warp-is-renamed-the-auto-warp.md)); the gates are otherwise unchanged.*
+
 The harnesses, [keydetect-harness](https://github.com/Bamo16/keydetect-harness) and
 [beatdetect-harness](https://github.com/Bamo16/beatdetect-harness), score each build in numbered
 reports under `docs/`; FiLL's contract changelog for keydetect is `docs/contract-changelog.md` in
