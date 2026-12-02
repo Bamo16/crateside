@@ -330,7 +330,15 @@ public sealed record TracksView
                     .FirstOrDefault(reading => reading is not null),
                 HasNearSilentVocal =
                     read.LufsOf is { } lufsOf
-                    && NearSilentVocal.AsksForVocal(instruction?.Plan ?? StemPlan.Default)
+                    && NearSilentVocal.AsksForVocal(
+                        instruction?.Plan ?? StemPlan.Default,
+                        [
+                            .. samples
+                                .Where(sample => sample.IsInLibrary)
+                                .Select(sample => sample.PresetId)
+                                .OfType<string>(),
+                        ]
+                    )
                     && NearSilentVocal.IsFlagged(
                         samples.Select(sample => (sample.PresetId, lufsOf(sample.Path)))
                     ),

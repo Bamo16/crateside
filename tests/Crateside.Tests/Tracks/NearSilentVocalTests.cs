@@ -76,8 +76,8 @@ public sealed class NearSilentVocalTests : IDisposable
     [Fact]
     public void A_plan_without_a_vocal_has_nothing_to_offer()
     {
-        Assert.True(NearSilentVocal.AsksForVocal(StemPlan.Default));
-        Assert.False(NearSilentVocal.AsksForVocal(StemPlan.InstrumentalRelease));
+        Assert.True(NearSilentVocal.AsksForVocal(StemPlan.Default, []));
+        Assert.False(NearSilentVocal.AsksForVocal(StemPlan.InstrumentalRelease, []));
     }
 
     private TrackRow RowWith(Func<string, double?> lufsOf, StemPlan? plan = null)
@@ -141,6 +141,18 @@ public sealed class NearSilentVocalTests : IDisposable
     public void A_row_already_switched_to_the_instrumental_recipe_is_not_flagged_again()
     {
         Assert.False(RowWith(Quiet, StemPlan.InstrumentalRelease).HasNearSilentVocal);
+    }
+
+    [Fact]
+    public void A_row_switched_to_the_instrumental_recipe_with_its_stems_in_the_library_is_not_flagged()
+    {
+        var switched = new StemPlan
+        {
+            Presets = ["vocal_full", "instrumental_full"],
+            KeepSource = true,
+        };
+
+        Assert.False(RowWith(Quiet, switched).HasNearSilentVocal);
     }
 
     [Fact]

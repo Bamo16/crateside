@@ -24,9 +24,18 @@ public static class NearSilentVocal
             && instrumental - vocal > ThresholdDb;
     }
 
-    /// <summary>Whether this plan still asks for a vocal stem, so that flagging it can offer anything.</summary>
-    public static bool AsksForVocal(StemPlan plan) =>
-        plan.Presets.Any(preset => preset.StartsWith("vocal", StringComparison.Ordinal));
+    /// <summary>
+    /// Whether this plan still asks for a vocal stem, so that flagging it can offer anything. A
+    /// vocal already in the library that the plan only keeps beside the source is the Instrumental
+    /// recipe's own leftover, not a request.
+    /// </summary>
+    public static bool AsksForVocal(StemPlan plan, IReadOnlyCollection<string> libraryPresets) =>
+        plan
+            .Presets.Where(preset => preset.StartsWith("vocal", StringComparison.Ordinal))
+            .Any(preset =>
+                !plan.KeepSource
+                || !libraryPresets.Contains(preset, StringComparer.OrdinalIgnoreCase)
+            );
 
     private static double? Loudest(
         IEnumerable<(string? PresetId, double? Lufs)> stems,
