@@ -279,24 +279,77 @@
 /* ── the list ──────────────────────────────────────────────────────────────────────────────── */
 
 /* Capped, because the song column is the only flexible one and every pixel of a wide window
-   landed in it — at full screen there was a hand's width of nothing between the title and the
-   key. The cap is generous: the fixed columns take about 37rem, so a title still has well over
-   fifty before it ellipsizes (#20). */
+   landed in it. The cap is generous: the fixed columns take about 37rem, so a title still has
+   well over fifty before it ellipsizes (#20). The notes column has a place in the grid only in a
+   view where some row has a flag, and the two wide columns only from 1600px (#226). */
 .heads,
 .row {
+    --notes-column: ;
+    --wide-columns: ;
+    --since-column: ;
+
     display: grid;
-    grid-template-columns: 24px 1fr 112px 100px 84px 150px 190px;
+    grid-template-columns:
+        24px minmax(0, 1fr) var(--notes-column) 112px 100px 84px 150px var(--wide-columns)
+        190px var(--since-column);
     gap: 14px;
     align-items: center;
-    max-width: var(--table-tracks);
+    max-width: var(--table-tracks-rows);
     padding: 0 22px;
+}
+
+.heads.notes,
+.row.notes {
+    --notes-column: 150px;
 }
 
 /* The warping view is the only one with a seventh column: how long a track has been sitting is
    the one thing worth saying about a state a track rests in for weeks. */
 .heads.roomy,
 .row.roomy {
-    grid-template-columns: 24px 1fr 112px 100px 84px 150px 190px 1fr;
+    --since-column: 1fr;
+}
+
+.wide-cell {
+    display: none;
+}
+
+@media (min-width: 1600px) {
+    .heads,
+    .row {
+        --wide-columns: 100px 90px;
+    }
+
+    .wide-cell {
+        display: block;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12.5px;
+        color: var(--text-60);
+    }
+
+    .heads .wide-cell {
+        font-size: inherit;
+        color: inherit;
+    }
+}
+
+.row .notes {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.notes .flag:first-child {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .heads {
@@ -828,10 +881,4 @@
     width: 1px;
     margin: 4px 6px;
     background: var(--line);
-}
-
-.song button.outline.small {
-    margin-left: 6px;
-    padding: 1px 8px;
-    font-size: 11px;
 }

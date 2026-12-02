@@ -368,13 +368,19 @@
     }
     else
     {
-        <div class="heads @(Viewing is TrackFilter.InStaging ? "roomy" : null)">
+        <div class="heads @(Viewing is TrackFilter.InStaging ? "roomy" : null) @(HeadsNotes ? "notes" : null)">
             <span></span>
             <span>Song</span>
+            @if (HeadsNotes)
+            {
+                <span>Notes</span>
+            }
             <span>Key</span>
             <span>Confidence</span>
             <span class="right">BPM</span>
             <span>Genre</span>
+            <span class="wide-cell">Familiarity</span>
+            <span class="wide-cell">Tempo from</span>
             <span>State</span>
             @if (Viewing is TrackFilter.InStaging)
             {
@@ -417,6 +423,8 @@
             <p class="notice">No exact match for <strong>@_search</strong>; showing near matches.</p>
         }
 
+        var notes = HeadsNotes;
+
         <Virtualize Items="shown" Context="row" ItemSize="RowHeight" OverscanCount="12">
             @{
                 var open = _expanded == row.TrackKey;
@@ -449,44 +457,31 @@
             else
             {
             <div id="@Anchor(row)"
-                 class="row @(Viewing is TrackFilter.InStaging ? "roomy" : null) @(open ? "open" : null)"
+                 class="row @(Viewing is TrackFilter.InStaging ? "roomy" : null) @(notes ? "notes" : null) @(open ? "open" : null)"
                  @onclick="() => Expand(row)">
                 <span class="chevron mono">@(open ? "⌄" : "›")</span>
 
                 <span class="song">
                     <Cover TrackKey="@row.TrackKey" />
-                    <a class="title" href="@row.DetailsHref" @onclick:stopPropagation="true">@row.Title</a>
-                    @if (row.AuditNote is { } note)
-                    {
-                        <span class="flag">@note</span>
-                    }
-                    @if (row.AwaitingRename > 0)
-                    {
-                        <span class="flag">@("file".ToQuantity(row.AwaitingRename)) not renamed</span>
-                    }
-                    @if (row.HasNearSilentVocal)
-                    {
-                        <span class="flag" title="The vocal stem is more than @NearSilentVocal.ThresholdDb dB quieter than the instrumental, so there may be nothing to separate.">vocals near-silent</span>
-                        <button class="outline small" @onclick="() => _stems.SwitchToInstrumentalAsync(row)"
-                                @onclick:stopPropagation="true" disabled="@_stems.Working"
-                                title="Re-cut as the source and a drum guide, with no vocal or instrumental stem.">
-                            @(_stems.Working ? "Switching…" : "Switch to Instrumental")
-                        </button>
-                    }
-                    @if (row.AutoWarp)
-                    {
-                        <span class="flag auto" title="A stem's warp is crateside's guess at the tempo, not one you saved.">Auto warp</span>
-                    }
-                    @if (row.NameSource is TrackNameSource.Playlist)
-                    {
-                        <span class="flag neutral" title="StemForge has not named this track yet, so the name will change. Rename once it has.">name pending</span>
-                    }
-                    @if (bpm?.Flag is { } flag)
-                    {
-                        <span class="flag neutral" title="@bpm.Note">@flag.Words@if (flag.Spread is { } spread)
-                        {<text> </text><span class="mono">@spread</span>}</span>
-                    }
+                    <a class="title" href="@row.DetailsHref" @onclick:stopPropagation="true" title="@row.Title">@row.Title</a>
                 </span>
+
+                @if (notes)
+                {
+                    var flags = RowFlags.Of(row);
+
+                    <span class="notes">
+                        @if (flags is [var first, ..])
+                        {
+                            <span class="flag @FlagClass(first)" title="@first.Hover">@first.Words@if (first.Spread is { } spread)
+                            {<text> </text><span class="mono">@spread</span>}</span>
+                        }
+                        @if (flags.Count > 1)
+                        {
+                            <span class="flag neutral more" title="@RowFlags.Rest(flags)">+@(flags.Count - 1)</span>
+                        }
+                    </span>
+                }
 
                 <span class="key-cell" title="@KeyTitle(row)">
                     <span class="mono key @(row.Key is null ? "none" : null)">@(KeyText.Spell(row.Key) ?? "—")</span>
@@ -504,6 +499,10 @@
                 <span class="genre-cell">
                     <GenreStrip Row="row" Shape="GenreStrip.Shapes.Cell" />
                 </span>
+
+                <span class="wide-cell">@row.Familiarity?.Written</span>
+
+                <span class="wide-cell">@(row.Bpm is { } from ? TempoFormat.SourceWord(from) : null)</span>
 
                 <span>
                     <StateChip Row="row" />
@@ -1042,6 +1041,16 @@
         _searched is { } kept && ReferenceEquals(kept.Rows, Rows) && kept.Search == _search
             ? kept.Result
             : (_searched = (Rows, _search, Rows.Search(_search))).Value.Result;
+
+    private bool HeadsNotes => Viewing is not TrackFilter.OffItsTempo && RowFlags.AnyIn(Shown);
+
+    private static string FlagClass(RowFlag flag) =>
+        flag.Tone switch
+        {
+            FlagTone.Auto => "auto",
+            FlagTone.Neutral => "neutral",
+            _ => string.Empty,
+        };
 
     private bool Searching => !string.IsNullOrWhiteSpace(_search);
 

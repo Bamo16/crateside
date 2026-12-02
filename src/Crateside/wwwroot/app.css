@@ -63,6 +63,7 @@
     --table-partners: 50rem;
     --table-library: 56rem;
     --table-tracks: 92rem;
+    --table-tracks-rows: 120rem;
     --table-activity: 97.5rem;
 
     /* Older names, kept as aliases. --text-dim and --muted were doing the job --text-75 and

@@ -40,6 +40,17 @@ public static class TempoFormat
             Explanation(tempo)
         );
 
+    /// <summary>Where the figure comes from, in a word, for the wide Tracks column.</summary>
+    public static string SourceWord(TrackTempo tempo) =>
+        tempo.Source switch
+        {
+            TempoSource.Warp => "warp",
+            TempoSource.Reading => "reading",
+            TempoSource.Estimate => "estimate",
+            TempoSource.Typed => "typed",
+            _ => string.Empty,
+        };
+
     /// <summary>A bin of the tempo chart: whole numbers, no marks.</summary>
     public static string Bin(int low, int high) => $"{low}–{high}";
 

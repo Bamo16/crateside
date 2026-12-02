@@ -57,6 +57,20 @@
         </button>
     </div>
 }
+@if (RowFlags.Of(Row).Count > 0 || Row.NameSource is TrackNameSource.Playlist)
+{
+    <ul class="notes-list">
+        @foreach (var flag in RowFlags.Of(Row))
+        {
+            <li><strong>@flag.Text</strong>@if (flag.Hover is { } hover)
+            {<text> · @hover</text>}</li>
+        }
+        @if (Row.NameSource is TrackNameSource.Playlist)
+        {
+            <li><strong>name pending</strong> · StemForge has not named this track yet, so the name will change. Rename once it has.</li>
+        }
+    </ul>
+}
 @if (_problem is { } problem)
 {
     <p class="problem">@problem</p>
