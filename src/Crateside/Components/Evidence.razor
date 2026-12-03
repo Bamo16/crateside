@@ -393,7 +393,7 @@
             {
                 var shown = TempoFormat.Format(tempo);
                 <p class="tempo">
-                    <strong class="mono @(shown.IsApproximate ? "approx" : null) @(shown.IsEstimate ? "estimate" : null)">@shown.Text</strong>
+                    <strong class="mono @(shown.IsApproximate ? "approx" : null) @(shown.IsEstimate ? "estimate" : null)">@shown.Head<span class="zeros">@shown.Zeros</span></strong>
                     <span class="tempo-note">@shown.Note</span>
                 </p>
                 <ul class="tempo-sources">
@@ -401,7 +401,7 @@
                     {
                         <li>
                             <span class="label">@line.Label</span>
-                            <span class="mono figure @(line.Figure?.IsApproximate is true ? "approx" : null)">@(line.Figure?.Text ?? "—")<span class="pad">@(line.Figure?.Padding ?? ".00")</span></span>
+                            <span class="mono figure @(line.Figure?.IsApproximate is true ? "approx" : null)">@(line.Figure?.Head ?? "—")<span class="zeros">@line.Figure?.Zeros</span><span class="pad">@(line.Figure?.Padding ?? ".00")</span></span>
                             <span class="comment @(line.IsConflict ? "conflict" : null)">@line.Comment</span>
                         </li>
                     }

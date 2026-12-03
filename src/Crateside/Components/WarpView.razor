@@ -460,7 +460,7 @@
                         }
                         else if (Headline is { } headline)
                         {
-                            <span><span class="mono figure">@headline.Text</span> <span class="note">@headline.Brief</span></span>
+                            <span><span class="mono figure">@headline.Head<span class="zeros">@headline.Zeros</span></span> <span class="note">@headline.Brief</span></span>
                         }
                     </span>
                     <div class="tempo-line" title="@("marker".ToQuantity(group.SharedMarkers.Count)) · @Headline?.Note">

@@ -41,7 +41,7 @@
                             var shown = TempoFormat.Format(tempo.Shifted(n));
 
                             <button class="copy mono @(_copied == n ? "done" : null) @(shown.IsApproximate ? "approx" : null)" title="Copy @shown.Figure"
-                                    @onclick="() => Copy(n, shown)" @onclick:stopPropagation="true">@shown.Text<span class="pad">@shown.Padding</span></button>
+                                    @onclick="() => Copy(n, shown)" @onclick:stopPropagation="true">@shown.Head<span class="zeros">@shown.Zeros</span><span class="pad">@shown.Padding</span></button>
                         }
                         else
                         {

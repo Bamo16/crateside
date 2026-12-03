@@ -442,7 +442,7 @@
 
                     <span class="mono key @(row.Key is null ? "none" : null)">@(KeyText.Spell(row.Key) ?? "—")</span>
 
-                    <span class="mono bpm right approx" title="@bpm?.Note">@bpm?.Text<span class="pad">@bpm?.Padding@if (bpm is { Mark: not OffMark.None })
+                    <span class="mono bpm right approx" title="@bpm?.Note">@bpm?.Head<span class="zeros">@bpm?.Zeros</span><span class="pad">@bpm?.Padding@if (bpm is { Mark: not OffMark.None })
                     {<OffMarkGlyph Mark="bpm.Mark" />}</span></span>
 
                     <span class="mono runs right">@TempoFormat.Runs(off)</span>
@@ -473,7 +473,8 @@
                     <span class="notes">
                         @if (flags is [var first, ..])
                         {
-                            <span class="flag @FlagClass(first)" title="@first.Hover">@first.Words@if (first.Spread is { } spread)
+                            <span class="flag @FlagClass(first)" title="@first.Hover">@if (first.Count is { } count)
+                            {<span class="mono count">@count</span>}@first.Words@if (first.Spread is { } spread)
                             {<text> </text><span class="mono">@spread</span>}</span>
                         }
                         @if (flags.Count > 1)
@@ -493,7 +494,7 @@
 
                 <span class="mono conf @KeyText.ConfidenceTone(row.Confidence)" title="@(row.DecidedBy is { } by ? KeyText.Byline(by) : null)">@KeyText.Confidence(row.Confidence)</span>
 
-                <span class="mono bpm right @(row.State is TrackState.ReadyToWarp ? "ready" : null) @(bpm is null ? "none" : null) @(bpm?.IsApproximate is true ? "approx" : null) @(bpm?.IsEstimate is true ? "estimate" : null)" title="@bpm?.Note">@(bpm?.Text ?? "—")<span class="pad">@bpm?.Padding@if (bpm is { Mark: not OffMark.None })
+                <span class="mono bpm right @(row.Bpm is { } toned ? ToneClass(TempoFormat.Tone(toned, row.State is TrackState.ReadyToWarp)) : "none") @(bpm?.IsApproximate is true ? "approx" : null)" title="@bpm?.Note">@(bpm?.Head ?? "—")<span class="zeros">@bpm?.Zeros</span><span class="pad">@bpm?.Padding@if (bpm is { Mark: not OffMark.None })
                 {<OffMarkGlyph Mark="bpm.Mark" />}</span></span>
 
                 <span class="genre-cell">
@@ -1050,6 +1051,14 @@
             FlagTone.Auto => "auto",
             FlagTone.Neutral => "neutral",
             _ => string.Empty,
+        };
+
+    private static string? ToneClass(FigureTone tone) =>
+        tone switch
+        {
+            FigureTone.YourTurn => "ready",
+            FigureTone.Dim => "dim",
+            _ => null,
         };
 
     private bool Searching => !string.IsNullOrWhiteSpace(_search);

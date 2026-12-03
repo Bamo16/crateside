@@ -531,10 +531,10 @@
     font-weight: 400;
 }
 
-.bpm.estimate {
+/* Not warped and not the user's turn: parked, ready to move on a reading, or the ledger's estimate. */
+.bpm.dim {
     color: var(--text-50);
 }
-
 /* A whole figure carries an invisible .00, so every figure aligns on its decimal point. */
 .bpm .pad {
     visibility: hidden;
@@ -862,6 +862,12 @@
 
 .flag .mono {
     margin-left: 0.4em;
+}
+
+/* The tempo chip's count comes before its word, with the same gap. */
+.flag .mono.count {
+    margin-left: 0;
+    margin-right: 0.4em;
 }
 
 /* The song name is the way to Track details; the rest of the row opens it in place (#142). */

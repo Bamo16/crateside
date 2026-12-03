@@ -30,7 +30,7 @@
             <span class="facts">
                 @if (Shown is { } shown)
                 {
-                    <span class="mono figure @(shown.IsApproximate ? "approx" : null)">@shown.Text</span>
+                    <span class="mono figure @(shown.IsApproximate ? "approx" : null)">@shown.Head<span class="zeros">@shown.Zeros</span></span>
                     <span class="mono unit">BPM</span>
                     <span class="tempo-note">@shown.Brief</span>
                 }

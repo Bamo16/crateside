@@ -182,10 +182,9 @@ h1 {
     font-weight: 400;
 }
 
-.value.bpm.estimate {
+.value.bpm.dim {
     color: var(--text-50);
 }
-
 .value.bpm ::deep .pennant {
     margin-left: 4px;
     vertical-align: top;

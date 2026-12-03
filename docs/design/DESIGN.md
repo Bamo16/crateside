@@ -67,37 +67,54 @@ all-small-caps with `letter-spacing: .05em`, uncolored. Nothing else in a senten
 
 ## Tempo
 
-Handoff 13, ADR 0049. Every BPM is a tempo and **one formatter writes it** (`TempoFormat`); a test
-fails if a page formats one itself. Summaries go through `Bin` and `Range` and carry no marks.
+Handoffs 13 and 32, ADR 0049 and 0116. Every BPM is a tempo and **one formatter writes it**
+(`TempoFormat`); a test fails if a page formats one itself. Summaries go through `Bin` and `Range`
+and carry no marks.
 
-- **Two marks, used together.** Vouched: the bare figure at 600 (headline) or 500 (secondary), two
-  decimals with `.00` dropped (`128`, `128.02`, `119.50`), never one. Approximate: `~` and weight 400,
-  always a whole number. The ledger's estimate is approximate and also `--text-50`. No tempo: `—` at
-  `--text-30`.
-- **States.** Vouched: any warp that holds, or a reading whose windows agree within 0.02%.
-  Approximate: a reading that agrees less tightly. Drifting: `~` the median. Mostly steady and
-  changing: the main tempo, vouched. The ledger's estimate: only with no warp and no reading.
+- **Weight says exact, colour says where from, the thing beside it says why not exact.** Exact
+  (vouched): weight 600 (headline) or 500 (secondary), **always two decimals** (`128.00`, `128.02`,
+  `119.50`); a `.00` tail is drawn at 45% opacity of the figure's own colour (`.zeros`, global).
+  Not exact: `~` and weight 400, always a whole number. No tempo: `—` at `--text-30`.
+- **Colour, three only** (`TempoFormat.Tone`): `--text` for the maintainer's warp (or a typed
+  figure); `--amber` when not warped and it is their turn (ready to warp); `--text-50` when not
+  warped and not their turn (parked, ready to move on a reading, from the full mix, the ledger's
+  estimate). The evidence panel's other-source lines keep `--text-50` for the estimate only.
+- **States.** Vouched: any warp that holds and does not drift, or a reading whose windows agree
+  within 0.02%. A warp that drifts is never exact. Two or more tempos: the longest section's tempo,
+  exact if that section is steady, `~` if it drifts.
 - **The note**, also the tooltip wherever a figure stands without one: shape first, then source,
-  joined by ` · `. `drifts 110–112 · 2% · from your warp`, `steady for 91% · one part changes tempo ·
-  from your warp`, `changes tempo · 24 bars at 132 · from your warp`, `crateside's reading · steady
-  to the hundredth`, `crateside's reading · steady, but not to the hundredth`, `ledger's estimate ·
-  not read yet`.
+  joined by ` · `. `2 tempos · 155.00 for 163 bars, 139.16 for 19 · from your warp`, `2 tempos ·
+  drifts · ~136 for 98 bars, ~125 for 87 · from your warp`, `part drifts · the first 40 bars drift ·
+  from your warp` (or `24 bars drift from 1:38`), `drifts 79–84 · 5% · from your warp` (`<1%` adds
+  `the hits sit off a straight grid`), `steady · a 14-bar intro ramps up from ~151 · from your warp`,
+  `steady · splices at 130.41 and 130.83 · from your warp`, then as before: `off its tempo · …`,
+  `steps in its grid`, `crateside's reading · steady to the hundredth`, `ledger's estimate · not
+  read yet`.
 - **Three source phrases only**: `from your warp`, `crateside's reading`, `ledger's estimate`; as a
   label, `Your warp`, `crateside's reading`, `ledger's estimate`.
-- **Drifting**: the range is the slowest and fastest window, rounded outward (`127–129`, never
-  hundredths); the spread is that range over the figure shown, as a whole percent, `<1%` under one.
-  A warp's windows are four audible bars, read from its bar lines; a reading's are its 30 s windows.
+- **Drifting**: the range is rounded outward (`127–129`, never hundredths); the spread is that range
+  over the figure shown, as a whole percent, `<1%` under one. A warp's range runs from its 5th to
+  95th percentile four-bar window, so an ending or break does not count; a reading's is its slowest
+  and fastest 30 s window.
 - **Track details**: the verdict band's BPM cell is the 52px headline with its weight and the note
-  under it. A drifting tempo adds the **tempo strip** under the note: 44px, one `--text-75` tick per
-  window, placed by its time and between the rounded range, a dashed `--text-35` line at the figure shown,
-  range labels left and times below (mono 10.5, `--text-40`), a tick's title `2:30–2:38 · ~112`.
+  under it. A tempo with a chip, or a warp with a short part worth naming, adds the **tempo strip**
+  under the note: 44px, one `--text-75` tick per four-bar window, placed by its time and between the
+  slowest and fastest window, a dashed `--text-35` line at the figure shown, edges left and times
+  below (mono 10.5, `--text-40`), a tick's title `2:30–2:38 · ~112`. Where the warp has sections to
+  mark (two tempos, a drifting stretch, a short part), every second part gets a band
+  (`rgba(255,255,255,.035)`), and a 30px row under the plot brackets each part (1px `--text-40`,
+  6px tall; a part under 16 bars dotted at `--text-30`) with a label 11px below its top, 10.5px
+  `--text-60`, numbers mono: `139.16 · 19 bars`, `~125 · 44 bars`, `drifts · 40 bars`, `intro · 14
+  bars` (`--text-40`), `114.00 · 32 bars again`. A label starts at its part's left edge, or
+  right-aligns to its end where it would collide. The times are `0:00`, each part's start not within
+  8% of either end, and the end. `drifts N%` with one tempo keeps the plain strip.
 - **A warp off its tempo wears a pennant** (handoff 16, #96), after the figure and nowhere else:
   filled (`--text` at 80%) from 10 ms by the end, hollow (1px `--text-60`) below. It means one thing,
   *crateside can fix this for you*, so `steps in its grid`, `grid not confirmed` and a reading that
   merely disagrees get none. In a Tracks BPM cell it sits in the invisible `.00`'s slot, 4px after
   the figure (7×9, the column stays 84px); on Track details it is 11×14, top-aligned. `OffMarkGlyph`.
 - **Track details names both figures** under the note, 13px `--text-75`: `Your warp is typed at
-  125. The audio holds 125.017, so its grid falls 27 ms behind by the end.` with a *True up in Warp ↓*
+  125.00. The audio holds 125.017, so its grid falls 27 ms behind by the end.` with a *True up in Warp ↓*
   link; hollow: `…: 4 ms by the end, too little to hear.`; the other states say why there is no
   retype. The words live in `TempoFormat.Explanation`.
 - **The evidence panel's Tempo block**: the headline at 20px and its note, then a ruled line per
@@ -596,10 +613,14 @@ Remove). A group with nothing to show is not drawn. Findings stay full width abo
   right of the pills. The title chip for this state is gone: the pennant by the BPM replaces it.
 - **The BPM column is 84px, aligned on the decimal point**: right-aligned, and a whole figure
   carries an invisible `.00`, so the tilde hangs to the left. 600/14px (16px roomy), 400 when
-  approximate; amber on a ready-to-warp row, approximate figures included. The cell's title is
-  the tempo's note.
-- **Tempo flags** beside the title, neutral, after *name pending*: *drifts N%* on any drifting
-  tempo, warped or not (the spread in mono), *part changes tempo*, *changes tempo*.
+  approximate; colour by source (see *Tempo*). The cell's title is the tempo's note.
+- **The tempo chip** (handoff 32, ADR 0116), at most one, neutral, in the notes column after red
+  flags and *Auto warp*: `2 tempos`, `3 tempos`, `2 tempos · drifts`, `2 tempos · part drifts`,
+  `drifts 5%` (or `<1%`; warped or not), `part drifts`. The count comes first, in mono with 0.4em on
+  its right; a spread is mono with 0.4em on its left. Its hover lists the sections, longest first
+  (`155.00 for 163 bars · 139.16 for 19 bars`), the range (`drifts 79–84 · 5%`), or where the loose
+  stretch is (`the first 40 bars drift`). No chip for one steady tempo, short parts and splices
+  included.
 - A **name pending** neutral flag beside a title StemForge has not given yet: the row shows the
   upload's name (the uploader before a title that names no artist) until it does.
 - **Opening and closing a row keeps your place** (handoff 13): what you clicked stays still on
@@ -772,6 +793,15 @@ Where the build departs from a canvas, by page. Clear an entry once a later desi
 - **Warp view, click-to-seek** (2026-11-20): the canvas seeks from the ruler, lanes, key bands and chord
   blocks; the build seeks from the ruler and the lanes' waveforms only, and draws the clip start once, as the
   ruler's grip, with no line through the lanes.
+
+### Tempo at a glance (handoff 32, #243, #244)
+
+- **Bracket labels** decide whether they fit from an estimated 6px a character on a 560px plot, as
+  the key lane's chord labels do, not from the rendered width, so a label on a narrow window may
+  right-align where the canvas starts it at the left, or overlap.
+- **The sample list's Tempo fact** (Warp view) writes the figure as one string, so its `.00` is at
+  full strength there; every other figure draws it at 45%.
+- **A 1-to-3-bar short part** (a ramp between sections) gets its dotted bracket but no label.
 
 ### Playback (handoff 22, #105)
 

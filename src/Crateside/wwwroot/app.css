@@ -138,6 +138,12 @@ h1:focus {
     font-variant-numeric: tabular-nums;
 }
 
+/* An exact figure's .00, faint in the figure's own colour, so a whole tempo still reads as whole
+   and keeps the long shape that tells it from ~128 (ADR 0116). */
+.zeros {
+    opacity: 0.45;
+}
+
 .outline {
     flex: none;
     font: inherit;

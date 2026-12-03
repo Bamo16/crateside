@@ -119,7 +119,7 @@
                     <div class="cell-head">
                         <span class="label">BPM</span>
                         <div class="line">
-                            <span class="mono value bpm @(_row?.State is TrackState.ReadyToWarp ? "ready" : null) @(Bpm is null ? "empty" : null) @(Bpm?.IsApproximate is true ? "approx" : null) @(Bpm?.IsEstimate is true ? "estimate" : null)">@(Bpm?.Text ?? "—")@if (Bpm is { Mark: not OffMark.None })
+                            <span class="mono value bpm @(Tempo is { } toned ? ToneClass(TempoFormat.Tone(toned, _row?.State is TrackState.ReadyToWarp)) : "empty") @(Bpm?.IsApproximate is true ? "approx" : null)">@(Bpm?.Head ?? "—")<span class="zeros">@Bpm?.Zeros</span>@if (Bpm is { Mark: not OffMark.None })
                             {<OffMarkGlyph Mark="Bpm.Mark" Large="true" />}</span>
                         </div>
                         <span class="note">@(Bpm?.Note ?? "not measured")</span>
@@ -130,9 +130,9 @@
                             <span class="explain">@explanation@if (Bpm.Mark is not OffMark.None)
                             {<text> </text><a href="@WarpViewLink">True up in Warp ↓</a>}</span>
                         }
-                        @if (Tempo is { Drifts: true } drifting)
+                        @if (Tempo is { } shaped && TempoFormat.HasStrip(shaped))
                         {
-                            <TempoStrip Tempo="drifting" />
+                            <TempoStrip Tempo="shaped" />
                         }
                     </div>
                 </div>
@@ -356,6 +356,14 @@
 
     private FormattedTempo? Bpm => Tempo is { } tempo ? TempoFormat.Format(tempo) : null;
 
+    private static string? ToneClass(FigureTone tone) =>
+        tone switch
+        {
+            FigureTone.YourTurn => "ready",
+            FigureTone.Dim => "dim",
+            _ => null,
+        };
+
     /// <summary>How long the running stage should take, where there is an estimate: only separation has one.</summary>
     private TimeSpan? Expected =>
         _row is { State: TrackState.Separating, Recipe.Passes: > 0 } row ? row.Recipe.Estimate : null;
@@ -394,7 +402,7 @@
         Judging.Of(TrackKey) is { IsRunning: true }
         || Invitation is not null
         || Bpm?.Explanation is not null
-        || Tempo is { Drifts: true }
+        || (Tempo is { } shaped && TempoFormat.HasStrip(shaped))
         || _row?.RunningSince is not null;
 
     private string NoteTitle =>
