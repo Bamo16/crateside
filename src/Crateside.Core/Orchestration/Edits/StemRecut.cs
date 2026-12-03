@@ -1,3 +1,4 @@
+using AbleKit.Tags;
 using Crateside.Core.Ableton;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Plans;
@@ -20,10 +21,18 @@ public sealed class StemRecut(
     DeletionLog? deletions = null,
     KeptWarps? keptWarps = null,
     ISetLinks? setLinks = null,
-    SourceOffsetStore? offsets = null
+    SourceOffsetStore? offsets = null,
+    FolderInfoWriter? tagWriter = null,
+    FolderInfoReader? tagReader = null
 )
 {
+    private const int StaleRetries = 3;
+
+    private static readonly TimeSpan StaleRetryDelay = TimeSpan.FromMilliseconds(250);
+
     private readonly DeletionLog _deletions = deletions ?? DeletionLog.None;
+    private readonly FolderInfoWriter _tagWriter = tagWriter ?? new FolderInfoWriter();
+    private readonly FolderInfoReader _tagReader = tagReader ?? new FolderInfoReader();
 
     /// <summary>What changing this track's plan would do, or why it cannot be done.</summary>
     /// <param name="known">
@@ -103,7 +112,7 @@ public sealed class StemRecut(
         if (plan.Refusal is { } refusal)
             return new RecutOutcome { Problem = refusal };
 
-        var removed = 0;
+        List<StemOnDisk> recycled = [];
 
         // Kept before anything is recycled, so a restart during the cut cannot lose the warp.
         foreach (var stem in plan.Removing)
@@ -116,13 +125,15 @@ public sealed class StemRecut(
                 _deletions.Recycle(stem.File.Path, "dropped from the plan by a re-cut");
                 RecycleBin.Remove(StemFileName.AnalysisFor(stem.File.Path));
 
-                removed++;
+                recycled.Add(stem.File);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                ClearTags(recycled);
+
                 return new RecutOutcome
                 {
-                    Removed = removed,
+                    Removed = recycled.Count,
                     Problem =
                         $"{Path.GetFileName(stem.File.Path)} could not be removed — it is "
                         + "probably open in Ableton. Close it and try again.",
@@ -130,14 +141,80 @@ public sealed class StemRecut(
             }
         }
 
+        var tagsLeft = ClearTags(recycled);
+
         instructions.SetPlan(trackKey, wanted);
 
         // A change that only drops files asks for nothing to be made.
         if (plan.MakesSomething)
             instructions.RequestCut(trackKey, time.GetUtcNow());
 
-        return new RecutOutcome { Removed = removed, Recipe = plan.Recipe };
+        return new RecutOutcome
+        {
+            Removed = recycled.Count,
+            Recipe = plan.Recipe,
+            Note = tagsLeft,
+        };
     }
+
+    /// <summary>
+    /// Takes the recycled files' keywords and Collections out of their folders' tag stores, so a
+    /// later file of the same name starts untagged; returns why one could not be, or null.
+    /// </summary>
+    private string? ClearTags(IReadOnlyList<StemOnDisk> recycled) =>
+        recycled
+            .GroupBy(file => file.Root, StringComparer.OrdinalIgnoreCase)
+            .Select(folder => ClearTags(folder.Key, [.. folder.Select(file => file.Path)]))
+            .OfType<string>()
+            .FirstOrDefault();
+
+    private string? ClearTags(string root, IReadOnlyList<string> files)
+    {
+        FolderInfo store;
+
+        try
+        {
+            store = _tagReader.Read(root);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return NotCleared(ex.Message);
+        }
+
+        // Only an entry that is there: writing one for a file with none would add it.
+        List<TagAssignment> cleared =
+        [
+            .. files
+                .Where(file => store.TryGet(file, out _))
+                .Select(file => new TagAssignment
+                {
+                    RelativePath = Path.GetRelativePath(root, file),
+                    Keywords = [],
+                    Collections = [],
+                }),
+        ];
+
+        if (cleared.Count is 0)
+            return null;
+
+        var outcome = TagWriteOutcome.Of(() => _tagWriter.Apply(root, cleared));
+
+        for (var i = 0; i < StaleRetries && outcome is TagWriteOutcome.Stale; i++)
+        {
+            Thread.Sleep(StaleRetryDelay);
+            outcome = TagWriteOutcome.Of(() => _tagWriter.Apply(root, cleared));
+        }
+
+        return outcome switch
+        {
+            TagWriteOutcome.Stale(var error) => NotCleared(error),
+            TagWriteOutcome.Rejected(var error) => NotCleared(error),
+            _ => null,
+        };
+    }
+
+    private static string NotCleared(string error) =>
+        $"The removed files' tags are still in Ableton's folder info: {error}";
 
     /// <summary>The Live sets that use a library file this re-cut would delete.</summary>
     private IReadOnlyList<string> SetsUsing(
@@ -258,6 +335,9 @@ public sealed record RecutOutcome
 
     /// <summary>What went wrong, or null when nothing did.</summary>
     public string? Problem { get; init; }
+
+    /// <summary>What a re-cut that went through could not tidy up, or null.</summary>
+    public string? Note { get; init; }
 
     public bool Succeeded => Problem is null;
 }

@@ -213,7 +213,7 @@ public sealed class StemEditor(
             var picker = PickerFor(row);
             var outcome = recut.Apply(row.TrackKey, _wanted, Presets, row.Inventory);
 
-            Problem = outcome.Problem;
+            Problem = outcome.Problem ?? outcome.Note;
 
             if (outcome.Succeeded)
             {
@@ -294,7 +294,7 @@ public sealed class StemEditor(
                     row.Inventory
                 );
 
-                Problem = outcome.Problem;
+                Problem = outcome.Problem ?? outcome.Note;
 
                 if (outcome.Succeeded)
                     actions.Record(

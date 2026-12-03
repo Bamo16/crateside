@@ -1,4 +1,5 @@
 using AbleKit.Sets;
+using AbleKit.Tags;
 using Crateside.Core.Ableton;
 using Crateside.Core.Ledger;
 using Crateside.Core.Orchestration;
@@ -615,6 +616,74 @@ public sealed class StemRecutTests : IDisposable
 
         Assert.True(Recut().Apply(Video, StemPlan.Default, Catalog).Succeeded);
         Assert.False(File.Exists(source + ".asd"));
+    }
+
+    [Fact]
+    public void A_recycled_library_stem_leaves_no_tags_behind_for_a_later_file_of_its_name()
+    {
+        var library = Path.Combine(_root, "Library");
+        var vocal = Path.Combine(library, "Rob Dougan - Furious Angels (Vocal - Full).flac");
+        var instrumental = Path.Combine(
+            library,
+            "Rob Dougan - Furious Angels (Instrumental - Full).flac"
+        );
+        var other = Path.Combine(library, "Someone Else - Kept (Vocal - Full).flac");
+
+        Directory.CreateDirectory(library);
+
+        foreach (var file in new[] { vocal, instrumental, other })
+            File.WriteAllText(file, "stem");
+
+        new FolderInfoWriter().Apply(
+            library,
+            [
+                .. new[] { vocal, instrumental, other }.Select(file => new TagAssignment
+                {
+                    RelativePath = Path.GetFileName(file),
+                    Keywords = ["Key|A", "Key|Minor", "Type|Vocal"],
+                    Collections = [2],
+                }),
+            ]
+        );
+
+        var known = StemInventory.Of(
+            [
+                .. new[] { ("Vocal - Full", vocal), ("Instrumental - Full", instrumental) }.Select(
+                    stem => new StemOnDisk
+                    {
+                        Path = stem.Item2,
+                        Root = library,
+                        Preset = stem.Item1,
+                    }
+                ),
+            ],
+            Catalog
+        );
+
+        var outcome = Recut()
+            .Apply(
+                Video,
+                StemPicker.SwitchingToInstrumental(
+                    new StemPlan { Presets = ["vocal_full", "instrumental_full"] }
+                ),
+                Catalog,
+                known
+            );
+
+        Assert.True(outcome.Succeeded, outcome.Problem);
+        Assert.False(File.Exists(vocal));
+
+        var store = new FolderInfoReader().Read(library);
+
+        foreach (var gone in new[] { vocal, instrumental })
+            Assert.False(
+                store.TryGet(gone, out var tags)
+                    && (tags.Keywords.Count + tags.Collections.Count) > 0,
+                $"{Path.GetFileName(gone)} still carries tags"
+            );
+
+        Assert.True(store.TryGet(other, out var kept));
+        Assert.Equal(["Key|A", "Key|Minor", "Type|Vocal"], kept.Keywords);
     }
 
     [Fact]
