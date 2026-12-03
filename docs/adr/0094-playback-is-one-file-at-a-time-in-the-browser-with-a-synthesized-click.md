@@ -10,7 +10,7 @@
 
 ## Context
 
-#105 asks for the last two adjustments to a starter warp to be made in crateside instead of
+#105 asks for the last two adjustments to an auto warp to be made in crateside instead of
 Live, and for that it needs playback with a click on the warp's grid, accurate to about ±5 ms,
 because the grid is judged by ear. Track details already draws the warp view (a stem per lane, a
 ruler in Live's bars, a key strip), and handoff 20 left room for a transport and a playhead. The

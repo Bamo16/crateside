@@ -19,7 +19,7 @@ says. Terms (stem plan, separation source, warp, window) are in `CONTEXT.md`.
 
 ## Why
 
-The maintainer finishes every starter warp in Ableton Live: he drags the stems in, moves the one
+The maintainer finishes every auto warp in Ableton Live: he drags the stems in, moves the one
 marker a beat or two so the downbeat sits on bar 1, trims to the verse and saves the clip. The
 grid is judged by ear, against Live's metronome. crateside will take over those edits later; this
 brief is the first half, **hearing the track in crateside**: a player, a playhead on the warp

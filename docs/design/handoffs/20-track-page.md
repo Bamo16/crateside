@@ -258,7 +258,7 @@ tonic check, no candidates); WITHHELD (invented; *Still open* with three). Share
 the acknowledgment. Progression folded and open.
 1b: Takyon whole track (one band, the underlay showing E minor from 0:21 to 1:57 under the B minor
 band); a window open with its drawer; 8 bars over bars 29–36 (the underlay labeled change by
-change); Starry Eyed (one band, starter warps); sections (invented: verse A Dorian primary, two
+change); Starry Eyed (one band, auto warps); sections (invented: verse A Dorian primary, two
 chorus windows placed as E minor, a bridge with no time named in the gutter); chords and
 playback room.
 1c: Starry Eyed; sections; the old reasoning cut.

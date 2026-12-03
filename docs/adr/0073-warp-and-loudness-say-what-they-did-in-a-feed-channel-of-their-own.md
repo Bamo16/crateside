@@ -19,7 +19,7 @@ sample in Staging and the library, not as a stage of one track.
   the pass (`Warp` or `Loudness`) and a summary of about 80 characters. It is append-only like
   `actions.jsonl`, read through `StageNotes`.
 - **Written by the passes from the result they hold.** `WarpLending` records one for each stem it
-  wrote, from the `WarpOutcome` (a starter's tempo and marker, why a clip got Warp off, whose warp
+  wrote, from the `WarpOutcome` (an auto warp's tempo and marker, why a clip got Warp off, whose warp
   was borrowed). `Leveling` records one for each sidecar whose gain it set, from the gain and the
   target. The upload comes from the stem's `source` tag, which is the one read of a file each makes
   to find the song; the summary is built from the result.

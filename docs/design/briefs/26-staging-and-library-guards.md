@@ -18,7 +18,7 @@ Bamo, in the issue: re-cutting a library track's stems (fusq – *Perfume!*, re-
 "meant moving its stems back into staging first: the library is still treated as a protected area.
 The maintainer leans towards allowing more operations in the library." He also saw two things to
 explain: **the warp was lost** (the stems had a saved warp; after the re-cut the source arrived
-with a starter warp), and **the drums stem came back to staging**; his preference is that when a
+with an auto warp), and **the drums stem came back to staging**; his preference is that when a
 track returns to staging to be warped again, its drums stem comes back with it if crateside has one.
 
 ## Current behavior: every guard
@@ -33,7 +33,7 @@ track returns to staging to be warped again, its drums stem comes back with it i
 | Retag (key) | `TrackRow.cs:586` treats a moved sample as tagged; ADR 0052 lets crateside correct a library key to the verdict | hand-applied tags | already allowed for the key; keep for genre and the rest |
 | Rename | allowed in the library (ADR 0039/0040), with relinking of sets | | already allowed: the precedent |
 | Loudness, clip colour, warp-off markers | `SidecarWriter.Level/Recolor/GiveWarpOffMarkers` rewrite library sidecars | | already allowed |
-| Re-warp (starter/borrow) | `Warps/HandoffSidecars.cs:28` scans staging and library for siblings but writes only to the stems being handed off | a warp Bamo saved in Live | keep; the borrow already reads the library |
+| Re-warp (auto warp/borrow) | `Warps/HandoffSidecars.cs:28` scans staging and library for siblings but writes only to the stems being handed off | a warp Bamo saved in Live | keep; the borrow already reads the library |
 | Beats reading | `BeatWorker.cs:33` reads only samples with `IsInLibrary: false` | cost, not safety | allow: a library sample has no need today; leave |
 
 The line is: **crateside edits a library file's contents or metadata it owns (tags, clip fields,
@@ -74,7 +74,7 @@ Track details actions, *Bring back to Staging*, that does by crateside what Bamo
 Suspected cause, from the code: `StemRecut.Apply` recycles each dropped stem **and its sidecar**
 (`StemRecut.cs:88-89`, `RecycleBin.Remove(AnalysisFor(...))`) when the plan changes, before the
 new source exists. `HandoffSidecars` then finds no sibling holding a warp to borrow
-(`SidecarWriter.HasWarpToLend`) and writes a starter warp instead.
+(`SidecarWriter.HasWarpToLend`) and writes an auto warp instead.
 
 - **Step 0, a reproduce-only agent**: re-cut a staged copy of *Perfume!* and read the log
   (`%LOCALAPPDATA%\crateside\logs`) to confirm the order, and record whether the source was taken
@@ -82,7 +82,7 @@ new source exists. `HandoffSidecars` then finds no sibling holding a warp to bor
 - **Fix**: before `Apply` recycles anything, read the saved warp from the files about to go and
   keep it in the track's instructions (beside `SetPlan`), and let `HandoffSidecars` use it as the
   authority when no sibling holds one. The warp is lent at the new source's own length and BPM, so
-  an upload at a different length falls to a starter as before. The note stream records
+  an upload at a different length falls to an auto warp as before. The note stream records
   `Re-cut kept the saved warp` or `Re-cut lost the warp: <why>` and `source: local copy |
   downloaded again`.
 
@@ -95,7 +95,7 @@ new source exists. `HandoffSidecars` then finds no sibling holding a warp to bor
   a file open in Live reports and stops without partial moves.
 - On the library, fusq – *Perfume!*: *Bring back to Staging* moves its stems (and the drums guide),
   Track details then reads "In staging", re-cut as source only keeps the saved warp, the warp view
-  shows the warp lane on the saved markers rather than a starter, and the handoff moves everything
+  shows the warp lane on the saved markers rather than an auto warp, and the handoff moves everything
   back to the library with the sidecars intact.
 - Another library track with a kept guide, not re-cut: after *Bring back to Staging* its drums
   lane appears in the warp view.
@@ -103,4 +103,4 @@ new source exists. `HandoffSidecars` then finds no sibling holding a warp to bor
 ## Out of scope
 
 Deleting library files in place; changing the rename, key-correction or loudness rules; relinking
-beyond ADR 0040's existing relinker; the starter-warp quality.
+beyond ADR 0040's existing relinker; the auto-warp quality.

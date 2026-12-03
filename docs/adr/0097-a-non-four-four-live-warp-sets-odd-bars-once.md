@@ -24,4 +24,4 @@ evidence for the mark and not a Meter value.
 - **The time signature is not shown as the track's Meter.** The Meter line stays the Meter tags the
   maintainer set in Live; the track page shows the Odd bars mark and its button as before. This
   retires the "Meter 7/4, read from the Live warp" line.
-- A starter warp is crateside's own reading and never counts (it has no tempo to read).
+- An auto warp is crateside's own reading and never counts (it has no tempo to read).

@@ -27,11 +27,11 @@ Read from the code on 2026-11-19. "Calibrated" means a threshold chosen on one b
 | chord lane in playback, `ChordStrip`, `KeyLane` | `chords`, `chord_starts`, `chord_timeline` | **shows** | no | follows the re-read evidence |
 | key lifts, `KeyLifts` (ADR 0100) | `chroma0` and `chroma1` of `chroma=1`, a full-track scan | **shows** a lift as support for a section in another key (`SectionSupports`) | yes: the fit floor 0.081, on 1.6.0's chroma | **kept**: scanned only where the evidence holds none (gap, [#210](https://github.com/Bamo16/crateside/issues/210)) |
 | detune, `TuningPass`, `TuningStore` (ADR 0101) | `tuning_cents`, read over stretches of each instrumental | **decides** a detune written into saved default clips | no, but the readings are the build's | **kept**: a track is decided once and its entry names no build (gap, [#209](https://github.com/Bamo16/crateside/issues/209)) |
-| starter warps and `beats.json`, `StarterGrids`, `BeatReader` (ADR 0048, 0065) | beatdetect's grid, BPM and drift (`DriftsAt` 0.1 over 30 s windows) | **shows** a starter grid and a drift flag; a saved warp is never changed (ADR 0107) | the drift threshold, on a beatdetect of 1.4.0 or before | a reading from an older build is read again, a tick at a time (`IsFromOlderBuild`) |
+| auto warps and `beats.json`, `StarterGrids`, `BeatReader` (ADR 0048, 0065) | beatdetect's grid, BPM and drift (`DriftsAt` 0.1 over 30 s windows) | **shows** an auto warp grid and a drift flag; a saved warp is never changed (ADR 0107) | the drift threshold, on a beatdetect of 1.4.0 or before | a reading from an older build is read again, a tick at a time (`IsFromOlderBuild`) |
 | tempo, `TrackTempo` (ADR 0049, 0050) | beatdetect's BPM against the warp's | **shows** which BPM to trust (`VouchedSpread` 0.02, `ReadingDisagreesAt` 0.01) | no | follows the beat reading |
 | re-read progress | nothing | the dashboard does not say how many readings are behind a pin | | gap, [#211](https://github.com/Bamo16/crateside/issues/211) |
 
-*Amended 2026-12-02: `StarterGrids` is now `AutoWarpGrids` and the starter grid an auto warp grid ([ADR 0114](0114-the-starter-warp-is-renamed-the-auto-warp.md)); the gates are otherwise unchanged.*
+*Amended 2026-12-02: `StarterGrids` is now `AutoWarpGrids` and what was the starter grid is the auto warp grid ([ADR 0114](0114-the-starter-warp-is-renamed-the-auto-warp.md)); the gates are otherwise unchanged.*
 
 The harnesses, [keydetect-harness](https://github.com/Bamo16/keydetect-harness) and
 [beatdetect-harness](https://github.com/Bamo16/beatdetect-harness), score each build in numbered
@@ -65,7 +65,7 @@ build, and the maintainer is told which.
 
 ### The migration, by kind of consumer
 
-- **Display outputs** (chord lane, chroma and key lifts, beat display, starter grids) follow the pin.
+- **Display outputs** (chord lane, chroma and key lifts, beat display, auto warp grids) follow the pin.
   Stored readings are read again in idle ticks, as ADR 0066 does.
 - **Decisions made by rules** (rules-first verdicts, detune) are decided again on the new evidence
   automatically, **including rewriting a key tag on an existing sample, with no confirmation**. The

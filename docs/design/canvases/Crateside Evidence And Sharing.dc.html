@@ -362,7 +362,7 @@ class Component extends DCLogic {
           { a: 113, b: 140, bars: 'bars 28–36', who: 'judge', label: 'Late D/Em figure', why: `Whether the closing [D]/[Em] figure is a real cadence or texture.`, sect: '→ no section: the [D] after the cadence reads as III of [B minor]', reads: [this.det('keydetect', 'D major', '0.639', 'r < 0.70'), this.det('madmom', 'G major', '0.078'), this.det('Essentia', 'F♯ minor', '0.479')] }
         ] },
       starry: { DUR: 189, cs: 0.04, bar: 2.325, bars: 81, zb: 25, tempo: '', off: false, gist: '2 stems · one warp · 1 marker · Complex',
-        lanes: [['Instrumental - Full', 'Starter'], ['Vocal - Full', 'Starter']], seeds: [3, 11],
+        lanes: [['Instrumental - Full', 'Auto warp'], ['Vocal - Full', 'Auto warp']], seeds: [3, 11],
         keyGist: 'E major, one center · faint: the running estimate, 6 changes', unplaced: '',
         bands: [[0, 189, 'E maj']],
         raw: [[0.3, 'E maj', .62], [1.2, 'G♯ min', .55], [4.8, 'E maj', .79], [62, 'B maj', .58], [70.5, 'E maj', .83], [150.2, 'G♯ min', .51]], wins: [] },
@@ -465,7 +465,7 @@ class Component extends DCLogic {
     const r = this.rand(tr.seeds[0] * 31);
     const offDots = [], offPts = [];
     if (tr.off) for (let s = 5; s < tr.DUR; s += 10) { const ms = (r() - .5) * 16, x = sx(s); if (x < 0 || x > W) continue; const y = 36 - ms; offDots.push({ x: x.toFixed(1), y: y.toFixed(1) }); offPts.push(x.toFixed(1) + ' ' + y.toFixed(1)); }
-    const chipFor = c => c === 'Your warp' ? { bg: '#ece7dc', fg: '#0f0e0c', bd: '#ece7dc', bs: 'solid' } : c === 'Starter' ? { bg: 'transparent', fg: 'rgba(236,231,220,.75)', bd: 'rgba(255,255,255,.35)', bs: 'dashed' } : { bg: 'transparent', fg: 'rgba(236,231,220,.85)', bd: 'rgba(255,255,255,.3)', bs: 'solid' };
+    const chipFor = c => c === 'Your warp' ? { bg: '#ece7dc', fg: '#0f0e0c', bd: '#ece7dc', bs: 'solid' } : c === 'Auto warp' ? { bg: 'transparent', fg: 'rgba(236,231,220,.75)', bd: 'rgba(255,255,255,.35)', bs: 'dashed' } : { bg: 'transparent', fg: 'rgba(236,231,220,.85)', bd: 'rgba(255,255,255,.3)', bs: 'solid' };
     const ph = sx(47);
     const T = {
       gist: tr.gist, tempo: tr.tempo, off: tr.off, keyGist: tr.keyGist, unplaced: tr.unplaced,

@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-20
-- Extends [ADR 0059](0059-a-sample-arrives-at-one-loudness.md) (a stem with no starter gets a clip
+- Extends [ADR 0059](0059-a-sample-arrives-at-one-loudness.md) (a stem with no auto warp gets a clip
   with Warp off). The rules' tiers of
   [ADR 0076](0076-crateside-rules-first-and-the-person-is-the-judge-of-the-rest.md) are unchanged.
 

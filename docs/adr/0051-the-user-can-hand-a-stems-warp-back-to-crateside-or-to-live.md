@@ -29,10 +29,10 @@ Two controls on the selected stem, each behind a confirm:
   records the stem in `live-analyses.json`. Until Live writes a fresh sidecar (the next time the
   stem is previewed or loaded), lending skips the stem. The warp worker then puts the old clip and
   warp back into Live's fresh file, keeping Live's transients, and records it as crateside's again
-  if it was a borrowed or starter warp. If the user saves a warp in Live first, the stem is
+  if it was a borrowed or auto warp. If the user saves a warp in Live first, the stem is
   dropped from the record and nothing is put back.
 
-The warp worker checks for fresh sidecars once a minute even with lending and starter warps
+The warp worker checks for fresh sidecars once a minute even with lending and auto warps
 switched off.
 
 ## Consequences

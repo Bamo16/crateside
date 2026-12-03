@@ -210,7 +210,7 @@ confident, sharing no offset) and reads *not the same recording*, which is refus
     stays off.
 19. **An added source whose own warp the maintainer saved is never written** (ADR 0107: a stem
     warped on its own is never written); it is listed as *has its own warp*. An added source with
-    no sidecar, a starter or a Warp-off clip, or a warp crateside derived before, is written, and a
+    no sidecar, an auto warp or a Warp-off clip, or a warp crateside derived before, is written, and a
     later save derives it again from the new mix warp.
 20. Never an audio file: no audio is padded or touched, and nothing in the added source's `.flac`
     changes.

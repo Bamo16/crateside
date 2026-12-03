@@ -4,7 +4,7 @@
 - Date: 2026-11-11
 - Built by [#154](https://github.com/Bamo16/crateside/issues/154).
 - Odd bars follows the tags; the hand mark of [ADR 0058](0058-a-staged-stem-shows-its-state-in-live.md)
-  gives way once a track has one. The starter's outcome is [ADR 0075](0075-the-dashboard-shows-how-the-starter-warps-fared.md)'s.
+  gives way once a track has one. The auto warp's outcome is [ADR 0075](0075-the-dashboard-shows-how-the-starter-warps-fared.md)'s.
 
 ## Context
 
@@ -31,9 +31,9 @@ and no further.
 - **Odd bars is computed.** Once a song has Meter tags the Collection shows for anything but plain
   `4/4`, and for a contradiction; plain `4/4` takes it off whatever the hand mark says. A song with
   no Meter tags keeps its hand mark, and the track page keeps the mark's button until then.
-- **The starter outcome is not stored.** ADR 0075 already compares the starter with the finished
+- **The auto warp outcome is not stored.** ADR 0075 already compares the auto warp with the finished
   warp from the reading and the warp's beat line, so it needs no record per track. The Dashboard
-  panel now says how many kept starters also carry a Meter tag: only those are known to be right
+  panel now says how many kept auto warps also carry a Meter tag: only those are known to be right
   throughout.
 
 ## Consequences

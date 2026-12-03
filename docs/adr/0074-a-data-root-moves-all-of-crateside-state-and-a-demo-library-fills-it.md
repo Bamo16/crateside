@@ -38,7 +38,7 @@ that machine holds that day, real song names included.
   lists from the playlist, staging and the library, not from jobs. Their weeks end in the current
   one, and a few canceled judgings and retried separations give the stage totals some failures.
   The library songs (`library.json`) carry what a real machine recorded for the same songs: loudness,
-  tempo, genre, familiarity, and how the starter warp fared (ADR 0075), which the sidecar and
+  tempo, genre, familiarity, and how the auto warp fared (ADR 0075), which the sidecar and
   beatdetect's reading are built to reproduce. Each finishes in a week of the history, which counts it.
 - **The verdicts are real.** `demo/Crateside.Demo/verdicts.json` holds what crateside recorded for
   fifty-six of those songs (key, confidence, sections, sources, candidates, the detectors' report),

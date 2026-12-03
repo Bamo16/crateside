@@ -34,7 +34,7 @@ per minute, and any step. Window noise is 1.5 ms on a drum stem and 2.3 ms on an
   has a design, and its note says how far off it sits and which way. #96 also offers to correct it.
 - **A track with no warp shows crateside's reading as read**, vouched when its 30 s windows agree
   within 0.02%, as before.
-- **Starter warps take the tempo the transients fit best** (`GridCheck.Refine`, searching around
+- **Auto warps take the tempo the transients fit best** (`GridCheck.Refine`, searching around
   crateside's reading), not the reading rounded to the grid.
 - Drifting, mostly steady and changing warps are read as 0049 says; `GridCheck` applies to the
   steady part.

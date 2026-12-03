@@ -20,7 +20,7 @@ fixed an octave: 100 and 198 BPM are closer than 100 and 95.
   `Tempo|≈87 · 174`, so a DnB track's tag reads as its own tempo too.
 - **The tempo is the one the warp holds longest** (`WarpTempo.Bpm`: the stable tempo with the most
   audible bars, or the median bar when none is stable). A file whose tempo changes gets that one
-  tempo only. A file with no warp, a starter warp or a Warp-off clip has no `WarpTempo`, and
+  tempo only. A file with no warp, an auto warp or a Warp-off clip has no `WarpTempo`, and
   ends with no Tempo tag.
 - **Folded into 80-160 BPM** by halving or doubling (174 becomes 87, 60 becomes 120); 3:2 is not
   folded. Only the tag folds: the clips keep their real tempo.

@@ -1,16 +1,16 @@
-# 0054 — a starter warp's marker sits on a beat the loud transients place
+# 0054 — an auto warp's marker sits on a beat the loud transients place
 
 - Status: Accepted; amended 2026-10-19 (below): the marker's beat is numbered from the downbeat
   where the filter is sure of it, and *Tempo only* is removed; amended 2026-10-30: beatdetect's beat
   picks the 16th, and the fold places the marker within it
 - Date: 2026-10-13
-- Amends [ADR 0047](0047-a-starter-warp-and-where-transients-came-from.md), which put the starter
+- Amends [ADR 0047](0047-a-starter-warp-and-where-transients-came-from.md), which put the auto warp
   warp's one marker at the start of the audio. Builds [#72](https://github.com/Bamo16/crateside/issues/72)
   for [#101](https://github.com/Bamo16/crateside/issues/101).
 
 ## Context
 
-A starter warp set the tempo and left the phase to the user, who moved the marker onto a beat by
+An auto warp set the tempo and left the phase to the user, who moved the marker onto a beat by
 hand. The user's bar is any beat of the grid, not the downbeat (2026-10-13): beat 1 and the octave
 stay theirs, and a marker already on a beat saves most of the move.
 
@@ -24,13 +24,13 @@ warps, with the pinned beatdetect build ([first note](../notes/2026-10-13-placin
 
 - beatdetect's own beat offset (what `StarterGrid` reads) puts the marker within 10 ms on 204 and
   half a beat off on 48.
-- Folding crateside's own transients onto one beat at the starter's tempo, the louder ones weighted
+- Folding crateside's own transients onto one beat at the auto warp's tempo, the louder ones weighted
   to the fourth power, puts it within 10 ms on 275 and half a beat off on 31 (the built code, run on
   the same tracks). The power was chosen on this set; 3 to 6 all do well.
 
 ## Decision
 
-**The starter warp's marker is written on the first beat the transients place** (`GridCheck.FirstBeat`),
+**The auto warp's marker is written on the first beat the transients place** (`GridCheck.FirstBeat`),
 as beat 1, and the clip starts on that beat and runs to the end of the file. A clip start between
 beats leaves the clip off the arrangement's grid, so the audio before the first beat is left out of
 the clip (2026-10-13, found on Whitney Houston – *How Will I Know*). With fewer than 32 transients nothing is placed and the marker stays where
@@ -43,8 +43,8 @@ ADR 0047 put it: beat 0 at the start of the audio.
   the same marker holds.
 - **Beat 1 is a beat, not a bar line.** Which beat starts a bar is unknown and stays the user's.
   *(Superseded 2026-10-19 by the amendment below.)*
-- **The tempo is the one the starter already refines** (ADR 0050); the phase is taken at that tempo.
-- **The octave is not touched.** The fold is at the starter's tempo whichever octave that is.
+- **The tempo is the one the auto warp already refines** (ADR 0050); the phase is taken at that tempo.
+- **The octave is not touched.** The fold is at the auto warp's tempo whichever octave that is.
 - **Opened in Live** on *How Will I Know* (2026-10-13): the marker and tempo are right, and the clip
   start, which began between beats, now starts on one.
 
@@ -53,7 +53,7 @@ it** ([#134](https://github.com/Bamo16/crateside/issues/134)). Where the marker 
 it is are separate. It still sits on the first beat the transients place. Which beat of the bar that
 is comes from beatdetect's downbeat, so a pickup can make it beat 2, 3 or 4. The clip starts on a bar
 line, so a clip dropped on a bar in the arrangement keeps the track's bars. Where the downbeat
-confidence is under the working threshold, the starter is written as above and the downbeat is
+confidence is under the working threshold, the auto warp is written as above and the downbeat is
 numbered as a downbeat, as before.
 
 - **The case that showed it** (MEASURED 2026-10-19): GYARI – *アカリがやってきたぞっ* (*Akari ga
@@ -71,7 +71,7 @@ numbered as a downbeat, as before.
 - **The numbering.** Bar lines are every fourth beat from beat 0. The marker is beat 0, 1, 2 or 3,
   and the clip starts at beat 0, the bar line at or before the marker. That bar line is usually
   before the audio (the marker is the first beat in the file); the maintainer has had clips reach
-  past the audio into silence in Live, and the first starter written this way is to be checked
+  past the audio into silence in Live, and the first auto warp written this way is to be checked
   there.
 - **The downbeat is read from the reference stem**, the instrumental, like the tempo. Reading it
   from the drum stem was proposed (on GYARI's drums the confidence was 0.078 against 0.002).
@@ -80,14 +80,14 @@ numbered as a downbeat, as before.
   0.017 against 0.039), and no rule using them does better. Beat 1 lands right on 24 with the rule
   built, 23 with the drums' downbeat at the same gate, 22 with the drums first and the instrumental
   second. On this small set the rule built also does no better than the first beat alone (24).
-- **A starter already written is written again** when its marker's beat or clip start differs from
-  the one crateside would now write, so staged starters take the numbering once their instrumental
+- **An auto warp already written is written again** when its marker's beat or clip start differs from
+  the one crateside would now write, so staged auto warps take the numbering once their instrumental
   is read on the pinned build. The beat worker reads again any instrumental whose reading is from an
   older build than the pin, after every one with no reading: 553 of the 570 kept readings were from
   1.1.0, which reports no downbeat.
 
 **Amended 2026-10-19: *Tempo only* is removed, and a stem whose beat cannot be placed arrives with
-Warp off.** The maintainer's reasons: a tempo-only starter was rarely useful, and a marker that
+Warp off.** The maintainer's reasons: a tempo-only auto warp was rarely useful, and a marker that
 might or might not sit on a beat makes every marker harder to read. It could only ever help a
 steady track, and a steady track is now placed on the grid. The setting is *Off* or *On the
 grid*, and *On the grid* is the default. Under *On the grid*, a stem with too few transients to
@@ -104,7 +104,7 @@ as no choice made, so appsettings applies. The maintainer may bring the mode bac
 - **It is a setting, not a given** (2026-10-14; *Tempo only* removed 2026-10-19, above). `Warps:StarterWarps` replaces `WriteStarterWarps` and
   has three values: *Off* (nothing is written, so Live analyzes the stem with its own transients,
   which the beatdetect harness needs), *Tempo only* (the marker and clip at the start of the audio,
-  ADR 0047's starter, with the group's shared tempo) and *On the grid* (this ADR). Settings changes it
+  ADR 0047's auto warp, with the group's shared tempo) and *On the grid* (this ADR). Settings changes it
   while crateside runs and keeps the choice in `warp-settings.json`, which wins over appsettings. The
   default is *Tempo only*: the placement has been seen in Live on one track.
 
@@ -121,7 +121,7 @@ before.
 
 - **Measured** (2026-10-30) on the 303 steady library instrumentals whose source beatdetect reads in
   the warp's octave, on the pinned `1.4.0-0fc32ce` with `hpss=1`, folding crateside's own transients
-  on each instrumental as a starter does at handoff, against the maintainer's warps. The 30 s drift gate was not applied (the run reads whole files).
+  on each instrumental as an auto warp does at handoff, against the maintainer's warps. The 30 s drift gate was not applied (the run reads whole files).
   "Off the beat"
   is a marker nearer any 16th but the beat. The run and the per-track lists are in beatdetect-harness,
   `results/2026-10-30-1.4.0-0fc32ce-hpss-library-source/marker-phase.md`.
@@ -133,10 +133,10 @@ before.
   | **the fold within half a 16th of it (built)** | **13** | **9** | **262** |
 
   Against the fold, the rule built fixes 24 and breaks 11 (exact McNemar p 0.04); where one tempo
-  holds, so a starter is written, it fixes 21 and breaks 7 (p 0.013). Both named tracks move onto the
+  holds, so an auto warp is written, it fixes 21 and breaks 7 (p 0.013). Both named tracks move onto the
   beat, within 2 and 5 ms. On the sidecars' transients instead, the fold is off on 35 and the rule
   built on 13 (29 fixed, 7 broken).
-- **What it breaks** (where a starter is written): seven tracks the fold had on the beat now land
+- **What it breaks** (where an auto warp is written): seven tracks the fold had on the beat now land
   off it, six of them half a beat (Ludacris, Sleepy Brown – *Blueberry Yum Yum* `ftXz7aMQNTY`, Mr Weebl – *Badger Badger
   Badger* `Pse8vPErraU`, Netsky, Andromedik – *Out of Body* `Xa8n8lE-_XI`, Run The Jewels – *ooh la
   la* `jlA-sbRWzBQ`, SNAP! – *The Power* `-BxiAL5ON90`, Yorushika – *Bubble* `n9GWKPu9Fh8`) and one a

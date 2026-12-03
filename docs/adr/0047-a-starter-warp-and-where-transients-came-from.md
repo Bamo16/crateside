@@ -1,4 +1,4 @@
-# 0047 — a starter warp, and a record of where every written transient came from
+# 0047 — an auto warp, and a record of where every written transient came from
 
 - Status: Accepted; amended by [ADR 0048](0048-stems-arrive-in-staging-already-warped.md), which writes sidecars at handoff and takes the tempo from crateside's own reading, not keytag's; its marker's place is amended by [ADR 0054](0054-a-starter-warps-marker-sits-on-a-beat-the-loud-transients-place.md)
 - Date: 2026-10-02
@@ -27,7 +27,7 @@ Two things settled on 2026-10-02 shape this:
 
 ## Decision
 
-**A starter warp.** On each staged stem of an upload nothing is warped on yet, crateside writes one
+**An auto warp.** On each staged stem of an upload nothing is warped on yet, crateside writes one
 marker at the start of the clip at keytag's `bpm.value`, laid out as Live saves a one-marker warp:
 beat 0 at the start of the audio, the clip running to the end of the file, looping off, Complex
 mode. Every stem of the group gets the same marker. An upload not yet judged gets none until it is.
@@ -37,10 +37,10 @@ mode. Every stem of the group gets the same marker. An upload not yet judged get
 - **A lent warp replaces it**, as soon as the user saves a warp on any cut of the upload.
 - **Once Live saves over it, it is the user's warp**, by the same record ADR 0043 keeps. That record
   is now `written-warps.json` (it was `borrowed-warps.json`, which never held an entry) and also
-  marks starters. ADR 0043's rule that a borrowed sidecar the user has not saved over is crateside's
+  marks auto warps. ADR 0043's rule that a borrowed sidecar the user has not saved over is crateside's
   to rewrite is now what the code does: a lent warp also replaces an earlier borrowed one.
 - **It is switched off** (`Warps:WriteStarterWarps`), like lending, until the user has checked a
-  borrowed warp in Live. A starter is only written when nothing could be lent, so with lending off
+  borrowed warp in Live. An auto warp is only written when nothing could be lent, so with lending off
   a stem whose upload is warped elsewhere gets neither.
 
 **Every transient list crateside writes is recorded by fingerprint**, in `transients.json`: a hash

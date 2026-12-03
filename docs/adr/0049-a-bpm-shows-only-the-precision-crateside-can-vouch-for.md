@@ -78,7 +78,7 @@ so, else the figure as measured.
 The raw figures are always kept. The nominal tempo never overwrites the warp's slope or the reading,
 and a ground-truth export for FiLL carries all three.
 
-Starter warps (ADR 0048) are written at the nominal tempo, so a whole-number track gets a marker
+Auto warps (ADR 0048) are written at the nominal tempo, so a whole-number track gets a marker
 slope of exactly 128, not 128.002.
 
 ### How it is written

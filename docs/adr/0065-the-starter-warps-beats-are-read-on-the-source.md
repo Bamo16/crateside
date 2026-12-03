@@ -1,4 +1,4 @@
-# 0065 — the starter warp's beats are read on the source
+# 0065 — the auto warp's beats are read on the source
 
 - Status: Accepted
 - Date: 2026-10-24
@@ -26,6 +26,6 @@ timing still come from the reference *stem*; only the beatdetect reading moves.
 - Readings stay keyed by file path and the file's length and write time, so the source is a new key:
   it is read once, and the instrumental's old reading is left alone. A source gone to retention makes
   the instrumental the reference again, and its own reading, re-read if from an older build, serves.
-- Until the source is read, the stem's own reading is used, so a starter already written is not
+- Until the source is read, the stem's own reading is used, so an auto warp already written is not
   replaced by Warp off while the worker catches up.
 - The beat worker queues one file per upload, never both.

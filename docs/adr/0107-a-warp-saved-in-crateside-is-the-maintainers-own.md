@@ -12,7 +12,7 @@
 
 ## Context
 
-A starter warp (ADR 0048, 0054) leaves the maintainer five small edits, all made today in Live:
+An auto warp (ADR 0048, 0054) leaves the maintainer five small edits, all made today in Live:
 move the bar a beat so the downbeat is beat 1, nudge the marker, halve or double the tempo, set the
 clip start to the first verse's bar, and save the default clip. With playback built (ADR 0094), the
 maintainer hears the click on crateside's grid land on the beat as well as Live's, by ear on
@@ -34,7 +34,7 @@ a warp crateside returns to, which had no name.
 - **`/2` and `×2` are anchored on the clip start**: it keeps its bar number and its moment in the
   audio, and the marker's beat scales about it. Anchoring there, on a bar line, is what avoids the
   results #103 calls strange.
-- **Any warp the upload's stems share can be edited** (starter, borrowed, or the maintainer's,
+- **Any warp the upload's stems share can be edited** (auto warp, borrowed, or the maintainer's,
   steady or not, in staging or the library), since every edit moves or scales the whole grid. A
   clip with Warp off, no sidecar, or authority stems holding different warps (True up's *Disagree*)
   is not offered. A stem warped on its own is never written.
@@ -56,7 +56,7 @@ a warp crateside returns to, which had no name.
 
 ## Consequences
 
-- A starter can be finished with Live closed. Live does not reload a clip already in an open set;
+- An auto warp can be finished with Live closed. Live does not reload a clip already in an open set;
   the saved file is what its browser and the next drag-in use.
 - ADR 0037's caveat widens: a save in crateside is only as good as the ear behind it, and it is the
   maintainer's habit, not the tool, that keeps an early save from reading as finished.

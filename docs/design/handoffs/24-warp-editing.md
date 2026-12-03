@@ -2,7 +2,7 @@
 
 Brief 24, issue #105 (with #103 folded in), ADR 0107 · built against `42656f8`
 Canvas: `Crateside Warp Editing.dc.html`. **1a** is Track details at full width with the edit bar
-open on a starter as it arrives. **1b** is the warp view's head line: offered, both refusals, and
+open on an auto warp as it arrives. **1b** is the warp view's head line: offered, both refusals, and
 with each of the edit bar and the judge form open. **2a** is the edit bar at full width, numbered:
 as it arrives, each kind of edit, the maintainer's own warp, Close's question, the *Saves to*
 variants. **2b** is the edit bar at 56rem. **3a** is the ruler and lanes holding a draft, zoomed
@@ -10,7 +10,7 @@ and whole, the clip-start notch being dragged. **4a** is saving, saved with Undo
 saved* after Live saved, a failed write and the lane detail's sentence. **4b** is the leave prompt.
 
 The track drawn is invented: a steady 128 BPM song of 5:00, four stems (Instrumental, Drums, Bass,
-Other) sharing crateside's starter, and a Vocal warped on its own. The waveforms are drawn shapes;
+Other) sharing crateside's auto warp, and a Vocal warped on its own. The waveforms are drawn shapes;
 Drums is drawn as beat ticks (short on every beat, tall on each true downbeat) so the grid can be
 seen landing. Bracketed text is a placeholder. The header strip, player, stage flow and the rest of
 the warp view are handoff 22's and DESIGN.md's, unchanged.
@@ -23,7 +23,7 @@ for a write that failed.
 ## 1. Opening it (1b)
 
 - **`Edit the warp`**: `.outline` small, in the head line right after *Judge again*.
-- **Offered** whenever the stems the track is warped by share one warp: starter, borrowed or the
+- **Offered** whenever the stems the track is warped by share one warp: auto warp, borrowed or the
   maintainer's, staging or library, steady or not.
 - **Not offered**: the button is disabled and keeps its label, the reason after it at 12
   `--text-40`:
@@ -44,7 +44,7 @@ Between the head line and the View row, where the judge form opens, 14 px above 
 
 **The top line** (padding 11px 16px 0, 12.5 `--text-60`): the caps label `EDIT THE WARP` at
 `--text` (not amber, unlike the judge form's: amber would read as the lanes waiting on the
-maintainer), then what is being edited in the lane chips' words, `crateside's starter · 128.00 · 1
+maintainer), then what is being edited in the lane chips' words, `crateside's auto warp · 128.00 · 1
 marker at 0:00.52` (for the maintainer's, the filled `Your warp` chip and `saved in Live 2 Nov ·
 100.00 · …`; for a borrowed one, `borrowed from …` as the lane says it). At the right:
 
@@ -79,7 +79,7 @@ so a glance across the bar shows what the draft changed.
   stem keeps its own warp (`Vocal keeps its own warp`; two: `Vocal and Backing Vocal keep their
   own warps`). Where a save will lend the warp on, the second line says so in the same voice:
   `then lends it again to Piano` (2a·6).
-- **Save is live with no draft on a starter or a borrowed warp**: saving one as it is accepts it,
+- **Save is live with no draft on an auto warp or a borrowed warp**: saving one as it is accepts it,
   and that is the finished warp the brief's fifth step makes. On the maintainer's own warp with no
   draft it is disabled and titled `nothing to change`. **Revert** is disabled with no draft.
 - **Close with a draft** (2a·7) uses the house confirm in the foot: the buttons give way to `Close
@@ -113,7 +113,7 @@ pan.
 **How the lanes show an unsaved warp**, quietly and without color (3a·2 to 3a·6):
 
 - each saving lane's gutter adds `○ draft` at `--text` after its chip (the chip keeps saying what is
-  on disk: `Starter` dashed, until the save);
+  on disk: `Auto warp` dashed, until the save);
 - its clip-start line is drawn **dashed**, 1px `--text` 75%, where it is solid `--text-50` on disk;
 - its marker flag is drawn **hollow** (the 7×9 pennant outlined in `--text` 85% on `--bg`), filled
   again once saved;
@@ -147,7 +147,7 @@ the beat grid's lines fall on every other beat of the old grid; the tempo gutter
   `saved in crateside 17 Nov`. The stage chip moves to *ready to move* once every staged stem is
   saved. The line, and Undo with it, stays until the page is left or the bar is opened again.
 - **Undo** writes too, so it runs as Saving does (`● Putting 4 stems back…`), then reads `Put back:
-  the 4 stems are as they were before the save` (4a·3). The lanes are the starter again. Undo is not
+  the 4 stems are as they were before the save` (4a·3). The lanes are the auto warp again. Undo is not
   itself undone; *Edit the warp* starts over.
 - **Not saved: Live saved one meanwhile** (4a·4): nothing written; the bar stays open with the
   draft's readouts so they can be read off. A line sits between the cells and the foot: **Not
@@ -158,7 +158,7 @@ the beat grid's lines fall on every other beat of the old grid; the tempo gutter
   changed; every stem is as it was.` True up's write path has restored what it wrote, so the line
   says so. The draft stays and *Save* is live again to retry.
 - **The lane detail** after a save (4a·6): the provenance sentence `Saved in crateside on 17 Nov,
-  from crateside's starter: bar two beats later, +4 ms, clip start bar 65. crateside lends it to
+  from crateside's auto warp: bar two beats later, +4 ms, clip start bar 65. crateside lends it to
   Drums - Kick.` It names only the edits that changed, in the edit bar's order (bar, nudge, tempo
   as `tempo halved` / `tempo doubled`, clip start), from what the save started as. A later save in
   Live reads `Saved in Live on …` as today.
@@ -182,7 +182,7 @@ later, +4 ms, clip start bar 65) is not kept. The four stems stay as they are on
 - **The bar readout's second form** (`the marker falls on bar 32, beat 4`) is mine: after `/2` the
   brief's sentence would name a bar 1 before the file's start.
 - **`· was bar 1`** after the clip-start readout, so the draft can be read against disk.
-- **Save stays live with no draft on a starter or borrowed warp** (accepting it is a save); disabled
+- **Save stays live with no draft on an auto warp or borrowed warp** (accepting it is a save); disabled
   on the maintainer's own.
 - **The draft on the lanes** is drawn as `○ draft` in the gutter, a dashed clip-start line and a
   hollow flag. The brief asked for it to be quiet and left the form open.

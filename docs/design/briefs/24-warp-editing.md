@@ -12,13 +12,13 @@ its canvas *Crateside Playback* in `docs/design/canvases/`; brief 22
 (`docs/design/briefs/22-playback.md`) is the first half of this work. The decisions behind this
 brief are [ADR 0107](../../adr/0107-a-warp-saved-in-crateside-is-the-maintainers-own.md); bars are
 numbered as [ADR 0072](../../adr/0072-bars-are-numbered-as-lives-ruler-numbers-them.md) says. Terms
-(starter warp, borrowed warp, default clip, warp marker, bar number) are in `CONTEXT.md`.
+(auto warp, borrowed warp, default clip, warp marker, bar number) are in `CONTEXT.md`.
 
 ---
 
 ## Why
 
-Every steady track arrives in staging with a **starter warp**: one marker crateside placed on a
+Every steady track arrives in staging with a **auto warp**: one marker crateside placed on a
 beat, at a tempo it measured, every stem of the upload sharing it. The maintainer then opens the
 stems in Ableton Live only to make the last small edits, by ear against Live's metronome:
 
@@ -32,7 +32,7 @@ stems in Ableton Live only to make the last small edits, by ear against Live's m
 
 Playback (brief 22) is built: the track plays on Track details with a metronome click on the warp's
 grid, and the maintainer hears it land on the beat as well as Live's. This brief is the other half:
-**those five edits, made in crateside**, so a starter is finished without opening Live.
+**those five edits, made in crateside**, so an auto warp is finished without opening Live.
 
 The model is Live's clip view: edits are a draft the click follows at once, and nothing is final
 until *Save*.
@@ -44,7 +44,7 @@ until *Save*.
 - An **`Edit the warp`** opener in the warp view's head line, beside *Judge again* and in the same
   `.outline` small style. It opens an **edit bar** between the head line and the ruler, where the
   judge form opens. The two never show together: opening one closes the other.
-- **Offered** whenever the upload's stems share one warp: a starter, a borrowed warp, or one the
+- **Offered** whenever the upload's stems share one warp: an auto warp, a borrowed warp, or one the
   maintainer saved, in staging or in the library, steady or not.
 - **Not offered** (the opener keeps its label and says why at `--text-40`, as controls that do not
   apply already do):
@@ -60,7 +60,7 @@ Its controls, in the order the work is done. Every one changes **the draft** onl
 - **The bar.** `‹ a beat earlier` and `a beat later ›`. The audio stays where it is and the grid
   moves under it by one beat: every bar line and number shifts, as dragging the one marker by a
   beat does in Live. Readout: `bar 1 starts on the marker's beat 3 · crateside put it on beat 1`
-  (the second half only for a starter; beats numbered from 1, as the lane detail already does).
+  (the second half only for an auto warp; beats numbered from 1, as the lane detail already does).
 - **The nudge.** `−` and `+` by **1 ms**, **5 ms** with Shift. The marker moves in time and the grid
   with it. Readout: `+4 ms from where crateside put it` (for a warp of the maintainer's: `from the
   saved warp`).
@@ -73,7 +73,7 @@ Its controls, in the order the work is done. Every one changes **the draft** onl
   `clip start` notch can be dragged. Both snap to **whole bars**. The clip start is a bar number,
   so moving the grid a beat or nudging keeps it on its bar line; the order the edits are made in
   does not matter. Readout: `clip start · bar 65`. The clip end stays at the file's end and Loop
-  stays off, as the starter writes them.
+  stays off, as the auto warp writes them.
 - **Where it goes**, one line under the controls at `--text-60`: `Saves to Instrumental, Drums,
   Bass, Other`, and where a stem is warped on its own, a second: `Vocal keeps its own warp`. No
   per-stem choice anywhere.
@@ -113,7 +113,7 @@ since color means state (DESIGN.md) and amber is already *waiting for you*.
   numbers can be read off first. A file that could not be written says so in the same place, red,
   `role="alert"`.
 - **The lane detail's provenance sentence** for a stem saved here: `Saved in crateside on 17 Nov,
-  from crateside's starter: bar a beat later, +4 ms, clip start bar 65.` (and `crateside lends it
+  from crateside's auto warp: bar a beat later, +4 ms, clip start bar 65.` (and `crateside lends it
   to …` where it does). A later save in Live reads `Saved in Live on …` as today.
 
 ### Leaving with a draft
@@ -133,7 +133,7 @@ reload; the page's on a link). The draft is not kept anywhere.
 ## What to send back
 
 The head line with the opener (offered, and both refusals); the edit bar at full width and at the
-56rem breakpoint, with a starter as it arrives, a draft with each kind of edit made, a warp of the
+56rem breakpoint, with an auto warp as it arrives, a draft with each kind of edit made, a warp of the
 maintainer's being edited, the *Saves to* line with a stem kept apart; the lanes and ruler showing
 a draft, including the clip-start notch being dragged; saving, saved with Undo, *Not saved* after
 Live saved, and a failed write; the lane detail's sentence after a save; the leave prompt. Update

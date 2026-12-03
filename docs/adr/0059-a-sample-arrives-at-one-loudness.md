@@ -41,9 +41,9 @@ integrated loudness.** The audio is never touched; crateside writes the one fiel
 - **crateside owns the gain of every sidecar with a saved default clip**, in the library and in
   staging, the maintainer's hand-set gains included, and re-writes it whenever the file is off
   target, including after Live saves over it. A sidecar that is with Live (#97) is left until
-  Live is done. Starter and lent warps carry the gain from the first write.
-- **A stem with no starter** gets a sidecar holding its color and gain with **Warp off** and the
-  clip's start and end in seconds over the whole file, recorded as crateside's own (as starters
+  Live is done. Auto warp and lent warps carry the gain from the first write.
+- **A stem with no auto warp** gets a sidecar holding its color and gain with **Warp off** and the
+  clip's start and end in seconds over the whole file, recorded as crateside's own (as auto warps
   are) so the board does not read an unwarped stem as warped (ADR 0037). MEASURED 2026-10-19 in
   Live: such a clip came in at -6 dB in color 14 (red), unwarped and playing at the source's tempo,
   and Warp switched on as it does for a sample never warped (one marker at the start, the set's
@@ -61,12 +61,12 @@ integrated loudness.** The audio is never touched; crateside writes the one fiel
 - **On target is within 0.05 dB** of the gain wanted, so float rounding never rewrites a sidecar.
 - **The library gets the gain, not the color.** ADR 0058's color stays staging's; only
   `SampleVolume` is written on a library sidecar.
-- **The Warp-off clip follows the starter-warp setting.** It is written where a starter would be,
-  when the stem gets none (its tempo drifts or is not read yet), and not at all with starter warps
-  *Off*, which leaves the sidecar for Live. A starter or a lent warp replaces it, never the other
+- **The Warp-off clip follows the auto-warp setting.** It is written where an auto warp would be,
+  when the stem gets none (its tempo drifts or is not read yet), and not at all with auto warps
+  *Off*, which leaves the sidecar for Live. An auto warp or a lent warp replaces it, never the other
   way round, and it never lends. (Since [ADR 0048](0048-stems-arrive-in-staging-already-warped.md)'s
-  amendment of 2026-10-19 it also replaces a starter whose tempo does not hold.)
-- **A file ffmpeg cannot read keeps its gain**, and a starter or lent warp written for one carries
+  amendment of 2026-10-19 it also replaces an auto warp whose tempo does not hold.)
+- **A file ffmpeg cannot read keeps its gain**, and an auto warp or lent warp written for one carries
   0 dB, not the lender's.
 - **Every sample is read**, saved clip or not, once a minute for any without a current reading,
   eight at a time, so a clip saved later is leveled within the minute.
@@ -82,7 +82,7 @@ integrated loudness.** The audio is never touched; crateside writes the one fiel
 - **Every gain is one number away from undone.** Setting each saved default clip's `SampleVolume`
   to 1 (0 dB) reverts the change, and the target setting retunes it.
 - **MEASURED 2026-10-19:** a gain written into a sidecar by AbleKit applies on drag (-6 and +6 dB,
-  on a starter-shaped clip), and so does a color-and-gain sidecar with Warp off (above).
+  on an auto-warp-shaped clip), and so does a color-and-gain sidecar with Warp off (above).
 - **Not measured:** true
   peak was not measured: clip gain above 0 dBFS is routine, and only the Main track, which carries
   a limiter, can clip.

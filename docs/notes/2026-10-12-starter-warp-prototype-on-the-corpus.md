@@ -1,4 +1,4 @@
-# The starter warp (#101) prototyped on the corpus
+# The auto warp (#101) prototyped on the corpus
 
 Build `1.3.0-1e57fec` (FiLL's `feat/tempo-track`), 29 corpus tracks, each file's audio as the harness holds it,
 against `corpus/truth.jsonl`. **Measured** unless marked. The marker here is the filter's first beat (or first

@@ -8,7 +8,7 @@ and states, not code.
 Built against `d6d52c5`. The rules as built are in `docs/design/DESIGN.md`, and your canvases are in
 `docs/design/canvases/`; *Crateside Track Page* is Track details. Background on the warps
 themselves: ADR 0037 (a saved default clip is a finished warp), 0043 (a borrowed warp is finished
-and says where it came from), 0047 (a starter warp, and where transients came from) and 0048
+and says where it came from), 0047 (an auto warp, and where transients came from) and 0048
 (stems arrive in staging already warped).
 
 ---
@@ -21,7 +21,7 @@ warped by ear, and the group shares the warp. Live keeps a stem's warp in a side
 
 - **It lends a warp.** When one stem of an upload has a saved warp, its siblings in Sample Staging
   get the same warp within a minute, so they arrive in Live already warped.
-- **It writes starter warps.** A stem of a first cut, with nothing of its upload warped yet, gets
+- **It writes auto warps.** A stem of a first cut, with nothing of its upload warped yet, gets
   one marker at the tempo crateside judged, so dragging it into an empty set sets the set's tempo.
 
 Today all the user sees of this is one phrase in the sample list on Track details:
@@ -62,7 +62,7 @@ analyze* and Live has not opened it since.
 | **Your warp** | the user saved it in Live, or saved over one crateside wrote | most of the library |
 | **Borrowed from *sibling*** | crateside copied a sibling's saved warp, and the file is unchanged since | *50 Cent – Many Men (Vocal - Full)*, from its instrumental |
 | **Borrowed, since changed** | crateside wrote it, then Live or the user saved over it; it is now the user's | |
-| **Starter** | crateside's single marker at its judged tempo. Not a finished warp | a first cut that has just landed in staging |
+| **Auto warp** | crateside's single marker at its judged tempo. Not a finished warp | a first cut that has just landed in staging |
 | **Live's analysis, not warped** | Live opened the file but no warp was saved | |
 | **None yet** | no sidecar | |
 

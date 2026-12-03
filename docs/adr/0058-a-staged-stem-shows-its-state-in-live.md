@@ -12,15 +12,15 @@
 
 ## Context
 
-Since starter warps (ADR 0047, ADR 0048), a stem reaches staging in one of several states: a
-starter with its marker on a beat, a starter holding only the tempo, a warp lent from a sibling,
+Since auto warps (ADR 0047, ADR 0048), a stem reaches staging in one of several states: a
+auto warp with its marker on a beat, an auto warp holding only the tempo, a warp lent from a sibling,
 or nothing. Live does not show which, so the maintainer had to switch to crateside to learn what a
 stem dragged into a set needs.
 
 Live has two places crateside can write to:
 
 - **The clip color.** Live applies the `ColorIndex` saved in a sidecar's default clip when the
-  sample is dragged in, whatever the random-color preference. MEASURED in #130: three starters
+  sample is dragged in, whatever the random-color preference. MEASURED in #130: three auto warps
   given 0, 14 and 27 came in pink, red and light gray. `ColorIndex` numbers the 70-color palette
   row by row, 14 to a row, from 0 at the top left.
 - **The browser's seven Collections.** A file's Collections are in the folder's tag store, as
@@ -37,15 +37,15 @@ Live has two places crateside can write to:
 | Collection | name | crateside puts a staged stem in it when |
 |---|---|---|
 | 1 red | Mine | never: the maintainer's |
-| 2 orange | Check beat | it holds a starter on the grid |
-| 3 yellow | Place beat | it holds a tempo-only starter *(no longer given from 2026-10-19: there are no tempo-only starters. crateside still owns 3, so a stem left in it is taken out)* |
+| 2 orange | Check beat | it holds an auto warp on the grid |
+| 3 yellow | Place beat | it holds a tempo-only auto warp *(no longer given from 2026-10-19: there are no tempo-only auto warps. crateside still owns 3, so a stem left in it is taken out)* |
 | 4 green | Warped | it holds a warp the maintainer saved, or one lent from it |
-| 5 blue | Warp by hand | it holds no starter: its tempo drifts or is unread |
+| 5 blue | Warp by hand | it holds no auto warp: its tempo drifts or is unread |
 | 6 purple | Key caveat | its verdict is modal, LOW or withheld, has sections in different centers, or the maintainer marked the track as changing key |
 | 7 gray | Odd bars | the maintainer marked its track as not consistent 4/4: a bar that gains or drops beats, a meter that changes, or a whole track in 3/4 or 6/8 (amended 2026-10-18, #86) |
 
 - **2 to 5 are one per stem, in staging only.** A stem whose sidecar is with Live (#97) keeps the
-  state it had until Live is done. A starter is *on the grid* when its first marker is on beat 1,
+  state it had until Live is done. An auto warp is *on the grid* when its first marker is on beat 1,
   which is where crateside puts it once the transients place a beat (ADR 0054).
 - **6 and 7 are marks on every stem of the track**, in staging and the library, since they are
   what the maintainer wants to see while picking a sample. 6 is set by the verdict or by the

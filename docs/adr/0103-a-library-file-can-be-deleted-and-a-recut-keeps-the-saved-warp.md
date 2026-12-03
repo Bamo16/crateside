@@ -6,7 +6,7 @@ library's files are the user's) and ADR 0046 (kept warp guides).
 ## Context
 
 Re-cutting a library track meant moving its stems to Staging by hand, and re-cutting *Perfume!*
-replaced its saved warp with a starter: `StemRecut.Apply` recycled the stems and their sidecars
+replaced its saved warp with an auto warp: `StemRecut.Apply` recycled the stems and their sidecars
 before the new source existed, so `HandoffSidecars` found no sibling holding a warp to lend.
 
 ## Decision

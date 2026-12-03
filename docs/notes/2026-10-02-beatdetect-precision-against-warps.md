@@ -1,10 +1,10 @@
 # How precise crateside's beatdetect reading is, against the warps
 
-*Note, 2026-10-02, frozen. For the BPM display rule and starter warps (#77).*
+*Note, 2026-10-02, frozen. For the BPM display rule and auto warps (#77).*
 
 The question: before anyone warps a track, can crateside know its tempo to the hundredth of a BPM?
 That matters twice. Two decimals on screen should mean the hundredths are known, and a one-marker
-starter warp is only right if its tempo is: at 128 BPM, 0.02 BPM off drifts about 37 ms by the end
+auto warp is only right if its tempo is: at 128 BPM, 0.02 BPM off drifts about 37 ms by the end
 of a four-minute track.
 
 ## What was compared
@@ -38,4 +38,4 @@ of a four-minute track.
   spread was 0.033%, against 0.0115% for the hits. Confidence did not tell them apart (0.305 against
   0.311).
 - **Snapping a near-whole reading to the whole number** (within 0.02 or 0.05) changed the count
-  within 0.01 by at most one, so a starter can use the reading as it is.
+  within 0.01 by at most one, so an auto warp can use the reading as it is.

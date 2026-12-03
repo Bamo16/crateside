@@ -111,7 +111,7 @@ tick style would show a difference that mostly isn't there.
 ## Whose warp it is (1d)
 
 Chips are monochrome, following the evidence badges: **filled** for the user's, **outlined** for
-borrowed, **dashed** for crateside's starter or Live's unsaved guess. Color appears only for state:
+borrowed, **dashed** for crateside's auto warp or Live's unsaved guess. Color appears only for state:
 amber for waiting on the user, teal while crateside writes. Chip: 11px/500, padding 2px 8px, radius 999.
 
 | state | chip | gutter sub | provenance line |
@@ -119,14 +119,14 @@ amber for waiting on the user, teal while crateside writes. Chip: 11px/500, padd
 | Your warp | filled `Your warp` | `saved 29 Sep · lent to Vocal - Full` (the lent part only if a sibling borrows it) | `Saved in Live on 29 Sep. crateside lends it to Vocal - Full.` |
 | Borrowed | outline `Borrowed from Instrumental - Clean` | `unchanged since 29 Sep` | `crateside copied Instrumental - Clean's warp on 29 Sep. Unchanged since.` |
 | Borrowed, since changed | filled `Your warp` | `saved over crateside's · 30 Sep` (+ ` · differs from 2:10`) | `crateside lent it Instrumental - Clean's warp on 21 Sep; you saved over it in Live on 30 Sep, so it is yours now.` + if it differs: ` It follows Instrumental - Clean up to 2:10, then has markers of its own.` |
-| Starter | dashed `Starter` | `one marker · not finished` | `One marker at crateside's reading, 94, so dropping it into an empty set sets the set's tempo. Not a finished warp: warp it in Live and press Save Default Clip.` |
+| Auto warp | dashed `Auto warp` | `one marker · not finished` | `One marker at crateside's reading, 94, so dropping it into an empty set sets the set's tempo. Not a finished warp: warp it in Live and press Save Default Clip.` |
 | Live's analysis, not warped | dashed `Live's analysis` | `not saved, so Live ignores it` | `Live has opened it, but no warp is saved. Live ignores these markers until you press Save Default Clip.` |
 | None yet | dashed, `--text-50`, `No warp yet` | `Live has not opened it` | `Live has not opened this file, so there is no warp and no overview yet.` Plot: `No overview · Live has not opened this file`, `--text-40`, dashed `--line`-ish 14% |
 | Waiting for Live | amber filled `Waiting for Live` | `preview it in Live` | `Its warp file is in the Recycle Bin. Preview it in Live's browser and Live writes a fresh one; crateside then puts the warp back.` Plot: `No warp · waiting for Live to open it`, amber text, amber 55% dashed border |
 | (transient) Writing | teal filled `Writing` | `writing Instrumental - Clean's warp` | as before the action |
 | (transient) Putting it back | teal filled `Putting the warp back` | `Live opened it` | as before the action |
 
-The starter's figure is its TempoFormat reading. *Borrowed, since changed* is drawn as the user's
+The auto warp's figure is its TempoFormat reading. *Borrowed, since changed* is drawn as the user's
 warp, because it is now theirs; its history is carried by the sub line and the sentence.
 
 ## The two controls (1e)
@@ -138,7 +138,7 @@ warp, because it is now theirs; its history is carried by the sub line and the s
   - Your warp, lent: `Nothing to re-apply: this is the warp crateside lends.`
   - Your warp, not lent: `Nothing to re-apply: crateside has lent this stem nothing.`
   - Borrowed: `Nothing to re-apply: it is still Instrumental - Clean's warp, unchanged.`
-  - Starter / Live's analysis with no sibling warp: `Nothing to lend yet: no stem of this upload has a saved warp.`
+  - Auto warp / Live's analysis with no sibling warp: `Nothing to lend yet: no stem of this upload has a saved warp.`
   - None yet: `Nothing to re-apply.`
   - During either action: `Not while a change is under way.`
 - **Let Live analyze** is offered wherever a sidecar exists. None yet: `No warp file yet: Live has not opened this stem.`
@@ -169,7 +169,7 @@ warp, because it is now theirs; its history is carried by the sub line and the s
 5. Done: the state it had before (Borrowed, Your warp…); transients note `Live's`; status `Warp put
    back just now, into Live's fresh file. Transients are Live's.`
 
-If the stem is a Starter, step 5 puts the starter marker back. Neither action touches siblings.
+If the stem is an Auto warp, step 5 puts the auto warp marker back. Neither action touches siblings.
 
 ## Sample list change
 
@@ -193,7 +193,7 @@ line selects its lane (no scroll, unless the lane is off-screen).
   lanes, tempo line, flags-or-ticks at 9px, transients only zoomed, three zoom steps, the detail with
   seven facts, the two controls.
 - **Color means state**: add the provenance chip set as the second monochrome example after the
-  evidence badges: filled your warp · outlined borrowed · dashed starter / Live's analysis / none.
+  evidence badges: filled your warp · outlined borrowed · dashed auto warp / Live's analysis / none.
 - **Sample list**: *Where it is* is `Sample Staging · warped`; the source sibling is said by the warp lane.
 - **Tempo**: a marker's title tempo and the tempo line's labels go through `TempoFormat`.
 

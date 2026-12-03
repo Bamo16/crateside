@@ -21,7 +21,7 @@ untouched.
 
 A track's reading remembers the build that made it. Pinning another build does **not** re-read the
 library: old readings stay, and are marked as from an older build. Only a track that needs a
-starter warp is read by the pinned build, and a track's reading can be redone by hand.
+auto warp is read by the pinned build, and a track's reading can be redone by hand.
 
 ## What the user does
 

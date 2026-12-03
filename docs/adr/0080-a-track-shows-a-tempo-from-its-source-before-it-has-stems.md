@@ -27,8 +27,8 @@ the first stem the headline is the reading it always was ("crateside's reading")
 replaces that as before.
 
 **It feeds display only.** `TrackRow.FullMixBeats` is separate from `Beats`, which the Tempo-drifts
-filter reads, and no starter warp, sidecar or off-its-tempo check is made for a track without stems.
-Once stems exist the source reading is what ADR 0065 already has the starter warp use.
+filter reads, and no auto warp, sidecar or off-its-tempo check is made for a track without stems.
+Once stems exist the source reading is what ADR 0065 already has the auto warp use.
 
 ## Consequences
 
