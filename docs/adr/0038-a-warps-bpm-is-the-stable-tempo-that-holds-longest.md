@@ -1,6 +1,6 @@
 # 0038 — a warp's BPM is the stable tempo that holds longest
 
-- Status: Accepted
+- Status: Accepted; refined by [ADR 0116](0116-tempo-labels-count-sections-and-say-whether-the-track-drifts.md) on 2026-12-02: whether a warp drifts or changes tempo is read from its straight bars and 16-bar sections, and a warp with two tempos shows its longest section's
 - Date: 2026-09-26
 - Step 1 of [#68](https://github.com/Bamo16/crateside/issues/68). Builds on
   [ADR 0020](0020-the-sidecar-is-parseable-and-a-warp-marker-is-a-second-and-a-beat.md) and

@@ -1,6 +1,6 @@
 # 0049 — a BPM shows only the precision crateside can vouch for
 
-- Status: Accepted; its nominal tempo superseded by [ADR 0050](0050-a-warp-shows-as-itself-and-is-vouched-for-by-its-grid.md)
+- Status: Accepted; its nominal tempo superseded by [ADR 0050](0050-a-warp-shows-as-itself-and-is-vouched-for-by-its-grid.md); its bare `128` superseded by [ADR 0116](0116-tempo-labels-count-sections-and-say-whether-the-track-drifts.md) on 2026-12-02 (exact figures always show two decimals)
 - Date: 2026-10-02
 - Builds on [ADR 0038](0038-a-warps-bpm-is-the-stable-tempo-that-holds-longest.md) and
   [ADR 0048](0048-stems-arrive-in-staging-already-warped.md). Wording and look go to design brief 13.

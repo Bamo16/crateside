@@ -239,10 +239,12 @@ by hand; everything below describes candidates against it.
   with no stems yet shows the reading of its source marked **from the full mix**, approximate
   and for display only ([ADR 0080](docs/adr/0080-a-track-shows-a-tempo-from-its-source-before-it-has-stems.md)).
 - **Vouched** — a BPM known to the hundredth: a steady warp whose grid holds against the track's
-  transients (`GridCheck`: no step, no drift beyond the noise), or a reading whose 30 s windows
-  agree within 0.02%. Written bare (`128`, `119.50`); anything else is **approximate** and
-  written `~128`. Nothing is snapped to a round number
-  ([ADR 0050](docs/adr/0050-a-warp-shows-as-itself-and-is-vouched-for-by-its-grid.md)).
+  transients (`GridCheck`: no step, no drift beyond the noise), any other warp that holds and does
+  not **drift**, or a reading whose 30 s windows agree within 0.02%. Always written with two
+  decimals (`128.00`, `119.50`); anything else is **approximate** and written `~128`. Nothing is
+  snapped to a round number
+  ([ADR 0050](docs/adr/0050-a-warp-shows-as-itself-and-is-vouched-for-by-its-grid.md),
+  [ADR 0116](docs/adr/0116-tempo-labels-count-sections-and-say-whether-the-track-drifts.md)).
 - **Single-marker warp** — a warp whose one user marker, on a hit at its right place on the
   grid, fixes every beat, because the track holds one tempo. The analysis file stores it as two
   markers (Ableton adds one 1/32 beat on).
@@ -252,13 +254,26 @@ by hand; everything below describes candidates against it.
   over the song, and **looped**, where a human-played loop repeats and the same hits land off a
   straight grid every time while the average tempo holds.
 - **Tempo change** — an intended change: a ritardando, an accelerando, or a section at a new
-  tempo. Rare; the user warps these by hand and wants no automation for them.
+  tempo. Rare; the user warps these by hand and wants no automation for them. In a warp it is two
+  **tempo sections** 2% or more apart (12% where they drift); closer than that is one tempo with
+  **splices** (ADR 0116).
+- **Tempo section** — a stretch of 16 audible bars or more whose tempo stays within a band: 2% where
+  its bars are **straight** (in a straight run, eight bars or more whose bar lines sit within 3 ms
+  of one line), 12% where they drift. A section returning to an earlier one's tempo is that tempo
+  again. Under 16 bars is a **short part** (an intro, outro, break or ramp), named on Track
+  details but never labelled on the row. A track's **tempos** are its sections' tempos, longest
+  first; its headline is the longest one's (ADR 0116).
+- **Played** — how a warp was played, from its straight bars: it **drifts** (played without a
+  click) when under half its bars are straight; it **partly drifts** when half or more are, but one
+  stretch of 16 bars or more is not and that stretch's 4-bar tempos stay within 10% (a wider one is
+  a ramp); otherwise it is **steady** (ADR 0116). This, not the warp class, decides `drifts` and
+  whether a warp's figure is vouched.
 - **Warp class** — *Steady*, *Mostly steady* or *Drifting*: what crateside reads mechanically
-  from a warp's markers bar by bar (ADR 0038). *Steady*: one tempo across the clip. *Mostly
-  steady*: a main tempo, plus a drifting stretch or a **tempo change**. *Drifting*: no eight bars
-  hold one tempo, which is nearly always a **drifting** track, but a long accelerando would land
-  there too. A **looped** track is *Drifting* by its markers, while a detector reading its average
-  finds it steady.
+  from a warp's markers bar by bar (ADR 0038). *Steady*: one straight run across the clip. *Mostly
+  steady*: a main stable tempo and more besides. *Drifting*: no eight bars hold one tempo. The
+  class still decides whether a warp's grid is checked; whether it drifts or changes tempo is
+  **played** and **tempo sections** (ADR 0116). A **looped** track is *Drifting* by its markers,
+  while a detector reading its average finds it steady.
 - **Marker error** — how far a user's warp marker sits from the true beat: most within
   5–10 ms, a few up to ~25 ms, by the user's estimate.
 - **Alignment error** — how far a detector's beat grid lands from a reference beat grid, in ms;
