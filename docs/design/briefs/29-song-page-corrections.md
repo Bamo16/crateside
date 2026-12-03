@@ -3,8 +3,8 @@
 Issue: #193 (a song-page correction for genre, familiarity and Lead/Sparse)
 
 For a Claude Design session (`docs/agents/design.md`, ADR 0057), then a build agent; Bamo reviews first.
-Read `docs/design/DESIGN.md` (the Tags group, around lines 440-500) and the canvas
-`docs/design/canvases/Crateside Track Page.dc.html` first, and `docs/design/handoffs/20-track-page.md`.
+Read `docs/design/DESIGN.md` (*Side stack*, the Tags bullet) and the canvas
+`docs/design/canvases/Crateside Actions Layout.dc.html` first, and `docs/design/handoffs/06-actions-layout.md` (*Tags*).
 ADRs touched: 0082 (the person's decisions live in the ledger database), 0087 (the person corrects in
 crateside or in Live), 0088 (genre), 0089 (familiarity), 0090 (Lead/Sparse), 0077 (recipes; stems are
 per preset). Related: #194 (measure Lead/Sparse on hand-tagged stems), #195 (tag every vocal stem from
@@ -90,6 +90,8 @@ Prompts and queues; the Lead/Sparse measurement and cuts (#194, #195); re-measur
 (#196); changing how genre is learned; writing tags into files.
 
 ## For Bamo to confirm
+
+**Answered 2026-12-03: yes to every recommendation.** Design prompt: `docs/design/handoffs/29-song-page-corrections.md`.
 
 1. **Extend the existing Tags group rather than a new section or page.** Recommended: yes, the
    strips are already there and the Tracks page shares them.
