@@ -11,6 +11,7 @@ using Crateside.Core.KeyDetection;
 using Crateside.Core.Ledger;
 using Crateside.Core.Library;
 using Crateside.Core.Loudness;
+using Crateside.Core.Lrclib;
 using Crateside.Core.Marks;
 using Crateside.Core.Naming;
 using Crateside.Core.Orchestration;
@@ -176,6 +177,7 @@ public static class ServiceRegistration
             .AddLedger()
             .AddLibrary()
             .AddLoudness()
+            .AddLrclib()
             .AddSourceOffsets()
             .AddMarks()
             .AddNaming()
@@ -259,6 +261,17 @@ public static class ServiceRegistration
         services.AddSingleton<GenreStore>();
         services.AddSingleton<GenreLookup>();
         services.AddHostedService<GenreWorker>();
+
+        return services;
+    }
+
+    private static IServiceCollection AddLrclib(this IServiceCollection services)
+    {
+        services.AddSingleton<LrclibStore>();
+        services.AddSingleton<LrclibLookup>();
+        services.AddSingleton<LrclibAsks>();
+        services.AddSingleton<LrclibAsker>();
+        services.AddHostedService<LrclibWorker>();
 
         return services;
     }

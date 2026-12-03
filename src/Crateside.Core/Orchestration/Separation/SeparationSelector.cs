@@ -60,7 +60,8 @@ public sealed class SeparationSelector(
 
     /// <summary>
     /// Never retries a success unasked, unlike the other selectors: stems gone after one were most
-    /// likely deleted on purpose. A re-cut or swap since then is the asking (#50).
+    /// likely deleted on purpose. A re-cut or swap since then is the asking (#50). A cut the
+    /// person asked for is never held for LRCLIB (ADR 0117).
     /// </summary>
     private SkipCause? WhyNot(WorkItem item) =>
         item.IsUnavailable ? SkipCause.Unavailable
@@ -71,5 +72,5 @@ public sealed class SeparationSelector(
             JobStage.Separation,
             maxStrikes,
             retrySucceeded: false
-        );
+        ) ?? (item.AwaitingLookup ? SkipCause.AwaitingLookup : null);
 }

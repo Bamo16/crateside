@@ -78,6 +78,9 @@ public sealed record WorkItem
     /// <summary>Judged only in the weekly spend-down, unless the user asks for it first (ADR 0063).</summary>
     public bool IsBackfill { get; init; }
 
+    /// <summary>Separation waits while LRCLIB is asked whether the track is an instrumental (ADR 0117).</summary>
+    public bool AwaitingLookup { get; init; }
+
     /// <summary>The page a track not on YouTube is fetched from; null for a file and for YouTube.</summary>
     public string? PageUrl { get; init; }
 
@@ -113,6 +116,7 @@ public sealed record WorkListsView
     /// Video IDs with no verdict that the person is to decide; their stems are cut and parked
     /// without waiting for one (ADR 0076).
     /// </param>
+    /// <param name="awaitingLookup">Video IDs whose separation waits on LRCLIB (ADR 0117).</param>
     public static WorkListsView Compose(
         IReadOnlyList<WorkItem> items,
         IReadOnlySet<string> fullyProcessed,
@@ -123,7 +127,8 @@ public sealed record WorkListsView
         string? bumped = null,
         IReadOnlySet<string>? awaitingCut = null,
         IReadOnlyDictionary<string, StemInventory>? inventories = null,
-        IReadOnlySet<string>? awaitingPerson = null
+        IReadOnlySet<string>? awaitingPerson = null,
+        IReadOnlySet<string>? awaitingLookup = null
     )
     {
         var described = items.Select(Described).ToArray();
@@ -144,6 +149,7 @@ public sealed record WorkListsView
                 CutRequestedAt = instruction?.CutRequestedAt,
                 IsBackfill = instruction?.Backfill is true,
                 Inventory = inventories?.GetValueOrDefault(item.TrackKey) ?? StemInventory.Empty,
+                AwaitingLookup = awaitingLookup?.Contains(item.TrackKey) is true,
             };
         }
 

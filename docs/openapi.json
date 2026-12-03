@@ -3331,6 +3331,7 @@
           "LooksLikeJudgedSong",
           "BackfillWaitsForSpendDown",
           "SeparationNotSettled",
+          "AwaitingLookup",
           null
         ]
       },
@@ -4562,6 +4563,14 @@
           "hasNearSilentVocal": {
             "type": "boolean",
             "description": "The vocal stem is more than double NearSilentVocal.ThresholdDb dB quieter than the\r\ninstrumental, and the plan still asks for it: the track may want the Instrumental recipe."
+          },
+          "awaitingLrclib": {
+            "type": "boolean",
+            "description": "Separation waits while LRCLIB is asked whether this is an instrumental (ADR 0117)."
+          },
+          "listedInstrumental": {
+            "type": "boolean",
+            "description": "LRCLIB marked it instrumental and its plan is still the Instrumental recipe that set (ADR 0117)."
           },
           "release": {
             "oneOf": [

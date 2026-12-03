@@ -1,6 +1,7 @@
 using Crateside.Core.Familiarity;
 using Crateside.Core.Genres;
 using Crateside.Core.Ledger;
+using Crateside.Core.Lrclib;
 using Crateside.Core.Marks;
 using Crateside.Core.Naming;
 using Crateside.Core.Orchestration;
@@ -17,7 +18,8 @@ public sealed class TrackAnnotationReader(
     FamiliarityStore familiarity,
     TrackMarkStore marks,
     IntakeStore? intake = null,
-    MeasuringExclusionStore? exclusions = null
+    MeasuringExclusionStore? exclusions = null,
+    LrclibStore? lrclib = null
 )
 {
     /// <summary>Everything recorded about the tracks, as if what was kept under a judged upload had moved to its song; reading saves nothing.</summary>
@@ -44,6 +46,13 @@ public sealed class TrackAnnotationReader(
                         record => record.TrackKey,
                         record => new TagNames(record.Artist, record.SongTitle)
                     )
+                ?? [],
+            LrclibInstrumental =
+                lrclib
+                    ?.Read()
+                    .Values.Where(record => record.ChangedPlan)
+                    .Select(record => record.TrackKey)
+                    .ToHashSet(StringComparer.Ordinal)
                 ?? [],
         };
 

@@ -158,6 +158,30 @@ namespace Crateside.Core.Ledger.Migrations
                     b.ToTable("Intake", (string)null);
                 });
 
+            modelBuilder.Entity("Crateside.Core.Ledger.LrclibAnswerRow", b =>
+                {
+                    b.Property<string>("TrackKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AskedAt")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ChangedPlan")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("TrackKey");
+
+                    b.ToTable("LrclibAnswers", (string)null);
+                });
+
             modelBuilder.Entity("Crateside.Core.Ledger.MeasuringExclusionRow", b =>
                 {
                     b.Property<long>("Id")

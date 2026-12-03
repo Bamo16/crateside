@@ -37,8 +37,11 @@ public sealed record RowFlag(
 /// <summary>The flags a Tracks row carries, most urgent first: red ones, then Auto warp, then the tempo's.</summary>
 public static class RowFlags
 {
+    public const string ListedInstrumentalHover =
+        "LRCLIB lists it as instrumental, so it starts on the Instrumental recipe: the source and a drum guide.";
+
     public static IReadOnlyList<RowFlag> Of(TrackRow row) =>
-        [.. Alerts(row), .. AutoWarpFlag(row), .. TempoFlag(row)];
+        [.. Alerts(row), .. LrclibFlags(row), .. AutoWarpFlag(row), .. TempoFlag(row)];
 
     /// <summary>The flags the notes list on Track details spells out: every one whose explanation is not drawn elsewhere.</summary>
     public static IReadOnlyList<RowFlag> Notes(TrackRow row) =>
@@ -71,6 +74,25 @@ public static class RowFlags
                 FlagTone.Alert,
                 $"The vocal stem is more than {NearSilentVocal.ThresholdDb} dB quieter than the instrumental, so there may be nothing to separate.",
                 Explained: true
+            );
+    }
+
+    /// <summary>What LRCLIB has to do with the track's plan (ADR 0117).</summary>
+    private static IEnumerable<RowFlag> LrclibFlags(TrackRow row)
+    {
+        if (row.ListedInstrumental)
+            yield return new RowFlag(
+                "LRCLIB: instrumental",
+                FlagTone.Neutral,
+                ListedInstrumentalHover,
+                Explained: true
+            );
+
+        if (row.AwaitingLrclib)
+            yield return new RowFlag(
+                "asking LRCLIB",
+                FlagTone.Neutral,
+                "Separation waits while LRCLIB is asked whether this is an instrumental: at most three tries."
             );
     }
 

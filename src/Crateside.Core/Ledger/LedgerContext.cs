@@ -27,6 +27,8 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
 
     public DbSet<VocalAnswerRow> VocalAnswers => Set<VocalAnswerRow>();
 
+    public DbSet<LrclibAnswerRow> LrclibAnswers => Set<LrclibAnswerRow>();
+
     public DbSet<TrackInstructionRow> TrackInstructions => Set<TrackInstructionRow>();
 
     public DbSet<IntakeRow> Intake => Set<IntakeRow>();
@@ -52,6 +54,7 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
         conventions.Properties<DecidedBy>().HaveConversion<string>();
         conventions.Properties<PageChoiceKind>().HaveConversion<string>();
         conventions.Properties<TrackMark>().HaveConversion<string>();
+        conventions.Properties<Lrclib.LrclibAnswer>().HaveConversion<string>();
         // Round-trip text in UTC, so that ordering by the column is ordering in time.
         conventions.Properties<DateTimeOffset>().HaveConversion<UtcTextConverter>();
     }
@@ -174,6 +177,12 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
         {
             instruction.ToTable("TrackInstructions");
             instruction.HasKey(row => row.TrackKey);
+        });
+
+        model.Entity<LrclibAnswerRow>(answer =>
+        {
+            answer.ToTable("LrclibAnswers");
+            answer.HasKey(row => row.TrackKey);
         });
 
         model.Entity<IntakeRow>(intake =>

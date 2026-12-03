@@ -78,6 +78,9 @@ public enum SkipCause
 
     /// <summary>Separation has not settled, or failed, so its stems are not final.</summary>
     SeparationNotSettled,
+
+    /// <summary>LRCLIB is being asked whether the track is an instrumental (ADR 0117).</summary>
+    AwaitingLookup,
 }
 
 /// <summary>One waiting track and what its stage's selector decided about it.</summary>

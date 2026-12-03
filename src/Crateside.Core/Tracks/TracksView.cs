@@ -290,6 +290,11 @@ public sealed record TracksView
                 // The work list covers the queue item; the instruction covers everything after it
                 // leaves the playlist.
                 Plan = instruction?.Plan ?? StemPlan.Default,
+                AwaitingLrclib = members.Any(seed => seed.Item?.AwaitingLookup is true),
+                ListedInstrumental =
+                    instruction is { Plan: { } plan }
+                    && known.LrclibInstrumental.Contains(instruction.TrackKey)
+                    && plan.AsksTheSameAs(Recipes.PlanOf(Recipe.Instrumental)),
                 // No key is the verdict's outcome: a track never judged is waiting for the judge,
                 // whatever folder its source was copied into (a source-only plan copies it into the
                 // unresolved-key folder, #178). Want of a key outranks a shortfall once judged,

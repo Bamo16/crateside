@@ -138,3 +138,23 @@ flag's threshold; any LRCLIB write.
    disagreement should cost nothing. Alternative: the first hit decides.
 3. **Look up tracks already in the queue, not only new arrivals.** Recommended: yes, any track with
    a null plan that has not been separated; it costs a request each. Alternative: new arrivals only.
+
+**Confirmed by Bamo on 2026-12-03: yes to all three, as recommended.** Recorded in ADR 0117.
+
+## As built, 2026-12-03
+
+- **The hold is decided in the queue scan**, not from the Tracks row: `LrclibAsks` lists the owed
+  tracks in `WorkListService.ScanAsync`, the view marks them `AwaitingLookup`, and the selector
+  returns `SkipCause.AwaitingLookup`. So the drainer, the GPU line and `/api/stages` agree. The
+  name asked is the **judged** artist and title from the ledger: an unseparated track in the
+  separation list always has one, and a track awaiting the person's verdict (no ledger name) is
+  not held.
+- **The Tracks page does not show a skip's cause** (the GPU line only numbers the picked tracks),
+  so the row carries its own flag, *asking LRCLIB*, while held.
+- **One request a second**, not 500 ms. When LRCLIB cannot be reached the worker waits two minutes
+  before the next try.
+- **The worker wakes on each queue scan that owes an ask** (`WorkListService.Scanned`) rather than
+  on Tracks rows, so it never scans the queue itself.
+- **Not covered: the genre lookup's "Instrumental".** Some songs already hear "Instrumental" from
+  the genre sources (Camellia, *Together forever, my lovely lovely video game cartridges*). This
+  brief does not use that signal; it would need its own decision.

@@ -1,5 +1,6 @@
 using Crateside.Core.Imports;
 using Crateside.Core.Ledger;
+using Crateside.Core.Lrclib;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Separation;
 using Crateside.Core.Plans;
@@ -21,7 +22,8 @@ public sealed class WorkListService(
     ActionLog? actions = null,
     JobStore? jobs = null,
     RecipeStore? recipes = null,
-    SourceOffsets.SourceOffsetStore? offsets = null
+    SourceOffsets.SourceOffsetStore? offsets = null,
+    LrclibAsks? lrclib = null
 )
 {
     private readonly CratesidePaths _paths = paths.Value;
@@ -62,6 +64,14 @@ public sealed class WorkListService(
 
         var catalog = presets is null ? PresetCatalog.Empty : await presets.ReadAsync(ct);
 
+        var asks =
+            lrclib?.Owed(
+                items.Where(item => processed.VerdictWithoutStems.Contains(item.TrackKey)),
+                byTrackKey,
+                ledger
+            )
+            ?? [];
+
         var scan = new QueueScan
         {
             View = WorkListsView.Compose(
@@ -88,8 +98,10 @@ public sealed class WorkListService(
                         job is { Stage: JobStage.Verdict, Status: JobStatus.AwaitingPerson }
                     )
                     .Select(job => job.TrackKey)
-                    .ToHashSet(StringComparer.Ordinal)
+                    .ToHashSet(StringComparer.Ordinal),
+                asks.Select(ask => ask.TrackKey).ToHashSet(StringComparer.Ordinal)
             ),
+            LrclibAsks = asks,
             Ledger = ledger,
             Processed = processed,
             Instructions = byTrackKey,
@@ -355,4 +367,7 @@ public sealed record QueueScan
 
     /// <summary>When the playlist itself was last fetched. Null if it never has been.</summary>
     public DateTimeOffset? ReadAt { get; init; }
+
+    /// <summary>The tracks LRCLIB is still to be asked about, whose separation waits (ADR 0117).</summary>
+    public IReadOnlyList<LrclibAsk> LrclibAsks { get; init; } = [];
 }

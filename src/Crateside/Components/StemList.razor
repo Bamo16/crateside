@@ -26,6 +26,18 @@
     </div>
 }
 
+@if (Row.ListedInstrumental)
+{
+    <div class="near-silent">
+        <span>@RowFlags.ListedInstrumentalHover</span>
+        <button class="outline small" @onclick="() => Editor.SeparateInFullAsync(Row)"
+                disabled="@Editor.Working"
+                title="@(Row.CanChangePlan ? "Cut the usual stems instead; nothing has been made yet." : "Re-cut into the usual stems; you confirm what is added and removed first.")">
+            Separate in full
+        </button>
+    </div>
+}
+
 @if (ticking || hasFiles || Row.CanAddSource)
 {
     <div class="stems @(ticking ? "ticking" : null)">

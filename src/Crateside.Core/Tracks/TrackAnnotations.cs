@@ -38,6 +38,9 @@ public sealed record TrackAnnotations
 
     public IReadOnlyDictionary<string, TrackMarkRecord> Marks { get; init; } =
         new Dictionary<string, TrackMarkRecord>();
+
+    /// <summary>Track keys whose plan LRCLIB's instrumental mark set (ADR 0117).</summary>
+    public IReadOnlySet<string> LrclibInstrumental { get; init; } = new HashSet<string>();
 }
 
 /// <summary>What a file's own tags call the track.</summary>

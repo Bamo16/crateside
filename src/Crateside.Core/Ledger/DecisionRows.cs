@@ -224,6 +224,15 @@ internal sealed class VocalAnswerRow
     public string Answer { get; set; } = string.Empty;
 }
 
+internal sealed class LrclibAnswerRow
+{
+    public string TrackKey { get; set; } = string.Empty;
+    public Lrclib.LrclibAnswer Answer { get; set; }
+    public DateTimeOffset AskedAt { get; set; }
+    public int Attempts { get; set; }
+    public bool ChangedPlan { get; set; }
+}
+
 internal sealed class TrackInstructionRow
 {
     public string TrackKey { get; set; } = string.Empty;

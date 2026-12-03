@@ -244,6 +244,34 @@ public sealed class StemEditor(
         Changed?.Invoke();
     }
 
+    /// <summary>
+    /// Undoes LRCLIB's Instrumental recipe: the usual plan, stated so the answer is not applied
+    /// again, or the re-cut to it once something has been made (ADR 0117).
+    /// </summary>
+    public Task SeparateInFullAsync(TrackRow row) =>
+        WorkAsync(async () =>
+        {
+            if (!row.CanChangePlan)
+            {
+                Problem = null;
+                Picking = row.TrackKey;
+                _wanted = StemPlan.Default;
+                Plan = recut.PlanFor(row.TrackKey, _wanted, Presets, row.Inventory);
+
+                Opened?.Invoke();
+                Changed?.Invoke();
+
+                return;
+            }
+
+            instructions.SetPlan(row.TrackKey, StemPlan.Default);
+            _ticked[row.TrackKey] = StemPlan.Default;
+            actions.Record(row.TrackKey, UserActionKind.PlanChanged, "separate in full");
+            signals.Wake(JobStage.Download, JobStage.Separation);
+
+            await tracks.RefreshAsync(_circuit.Token);
+        });
+
     /// <summary>Makes the separation source a keeper in the plan and asks for the re-cut that copies it into the library (ADR 0094).</summary>
     public Task KeepMixAsync(TrackRow row) =>
         WorkAsync(async () =>

@@ -320,6 +320,46 @@ public sealed class SeparationSelectorTests : IDisposable
     }
 
     [Fact]
+    public void A_track_waiting_on_lrclib_is_held_out_of_the_line_and_says_why()
+    {
+        var view = View(Item("aaaaaaaaaaa") with { AwaitingLookup = true }, Item("bbbbbbbbbbb"));
+        var selector = new SeparationSelector(Jobs);
+
+        Assert.Equal(
+            new Selection.Skipped(SkipCause.AwaitingLookup),
+            selector.Decisions(view).Single(d => d.TrackKey is "aaaaaaaaaaa").Selection
+        );
+        Assert.Equal(["bbbbbbbbbbb"], selector.Line(view).Select(item => item.TrackKey));
+    }
+
+    [Fact]
+    public void A_cut_the_person_asked_for_is_not_held_for_lrclib()
+    {
+        var asked = Item("aaaaaaaaaaa") with
+        {
+            AwaitingLookup = true,
+            CutRequestedAt = DateTimeOffset.Parse(
+                "2026-12-03T00:00:00Z",
+                System.Globalization.CultureInfo.InvariantCulture
+            ),
+        };
+
+        Assert.True(new SeparationSelector(Jobs).TryPickNext(View(asked), NoLedger, out _));
+    }
+
+    [Fact]
+    public void A_running_separation_says_it_is_in_flight_rather_than_waiting_on_lrclib()
+    {
+        Jobs.Record("aaaaaaaaaaa", JobStage.Separation, JobStatus.Running);
+
+        var decision = new SeparationSelector(Jobs)
+            .Decisions(View(Item("aaaaaaaaaaa") with { AwaitingLookup = true }))
+            .Single();
+
+        Assert.Equal(new Selection.Skipped(SkipCause.InFlight), decision.Selection);
+    }
+
+    [Fact]
     public void The_line_is_exactly_the_decisions_that_were_picked()
     {
         Jobs.Record("aaaaaaaaaaa", JobStage.Separation, JobStatus.Succeeded);

@@ -104,6 +104,12 @@ public sealed record TrackRow
     /// </summary>
     public bool HasNearSilentVocal { get; init; }
 
+    /// <summary>Separation waits while LRCLIB is asked whether this is an instrumental (ADR 0117).</summary>
+    public bool AwaitingLrclib { get; init; }
+
+    /// <summary>LRCLIB marked it instrumental and its plan is still the Instrumental recipe that set (ADR 0117).</summary>
+    public bool ListedInstrumental { get; init; }
+
     /// <summary>What the source said about the release this track is from; null for a playlist track.</summary>
     public Release? Release { get; init; }
 
