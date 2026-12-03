@@ -114,15 +114,16 @@ lines sit within 3 ms of one line. Bars outside a straight run are **drifting** 
 Bars are Live's four-beat bars as WarpTempo counts them; silent bars are left out.
 
 - **A tempo section** is a stretch of **16 bars or more** whose tempo stays within a band: **2%** between
-  its slowest and fastest level where its bars are straight, **10%** where they drift. A straight bar's
+  its slowest and fastest level where its bars are straight, **12%** where they drift. A straight bar's
   level is its run's tempo; a drifting bar's is the median of the 16 bars around it. A new section starts
   where the band would be broken. A section that returns to an earlier one's tempo (the chorus after a
   bridge) is the same tempo again.
 - **Under 16 bars is a minor part** (an intro, outro, break, or the ramp between two sections). It gets no
   label on the row; Track details names it.
 - **Drift against a tempo change, how far**: a drifting track changes tempo only when two 16-bar sections
-  sit 10% or more apart. A steady one changes tempo at 2%; under that is one tempo with splices.
-- **A long drift in one direction is still drift** while its slowest and fastest 16 bars stay within 10%
+  sit 12% or more apart (the widest one-tempo drift in the library is *Fool in the Rain*'s 8.9%, the
+  smallest real change *Money*'s 14.2%). A steady one changes tempo at 2%; under that is one tempo with splices.
+- **A long drift in one direction is still drift** while its slowest and fastest 16 bars stay within 12%
   (*Zombie*, 6.6%). Past that it is an accelerando, which is a tempo change. None in the library.
 - **Played or steady**: a track **drifts** when under half its bars are straight. It **partly drifts**
   when half or more are straight but one stretch of 16 bars or more is not, and that stretch's own 4-bar
@@ -227,7 +228,7 @@ line can be counted in one run.
 > **2. Tempo labels.** Two questions per song: one tempo, or two or more sections at different tempos?
 > And played without a click (**drifts**: it needs warp markers all through it) or **steady**
 > (programmed or played to a click: one marker per section)? Decided rules: a section is 16 bars or
-> more; a steady song changes tempo when two sections are 2% or more apart, a drifting one at 10%;
+> more; a steady song changes tempo when two sections are 2% or more apart, a drifting one at 12%;
 > anything under 16 bars (intro, outro, break) is not labelled. A song drifts when fewer than half its
 > bars hold a straight tempo; it *partly* drifts when it is mostly straight but one stretch of 16+ bars
 > isn't. One chip at most:
@@ -281,6 +282,6 @@ line can be counted in one run.
    makes `128` mean both.
 2. **Colour says the source**: 26 rows with no warp of yours (15 parked full-mix readings, 11 ready to move
    on a reading) go from normal to dim. Recommended: yes.
-3. **The lines: 16 bars for a section; 2% (steady) and 10% (drifting) for a different tempo.** It labels
+3. **The lines: 16 bars for a section; 2% (steady) and 12% (drifting) for a different tempo.** Yes, at 12% (Bamo, 2026-12-02). It labels
    *Beck - Dreams*' 17-bar interlude `2 tempos` and leaves *Andromedik - Oblivion*'s 14-bar intro and
    every 4-to-8-bar ending unlabelled (8 rows lose `part changes tempo`). Recommended: yes.
