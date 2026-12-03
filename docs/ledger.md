@@ -81,6 +81,11 @@ restores both. They change; a run does not.
   `LookupVersion` say when and by which matching it was asked; `Settled` is the person's answer. The
   value written is `Settled`, else what the two votes say of the numbers, unless the person took it off
   in Live. `Tagged`, `Rejected` and `RemovalsSeen` are kept as `Genres` keeps them.
+- **ReleaseFills**: what MusicBrainz said of a track's release ([ADR 0118](adr/0118-release-year-label-and-cover-are-filled-from-musicbrainz.md)),
+  by `TrackKey`: `Outcome` (`Filled`, `NoMatch`, `NoAnswer`), `AskedAt`, `Attempts` (three unanswered
+  tries settle it), and for a match `RecordingId`, `ReleaseId` (the earliest official release),
+  `Year`, `Label`, `ReleaseType` and `CoverFile` (a name in the covers folder). A source swap deletes
+  the row.
 - **VocalAnswers**: the Lead or Sparse the person gave a vocal stem in Live (ADR 0087, 0090), by `Stem`
   (the track's key, `|`, and the preset that cut the stem), with the `Answer`.
 - **TrackInstructions**: what the person told crateside about a track

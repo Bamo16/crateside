@@ -29,6 +29,8 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
 
     public DbSet<LrclibAnswerRow> LrclibAnswers => Set<LrclibAnswerRow>();
 
+    public DbSet<ReleaseFillRow> ReleaseFills => Set<ReleaseFillRow>();
+
     public DbSet<TrackInstructionRow> TrackInstructions => Set<TrackInstructionRow>();
 
     public DbSet<IntakeRow> Intake => Set<IntakeRow>();
@@ -55,6 +57,7 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
         conventions.Properties<PageChoiceKind>().HaveConversion<string>();
         conventions.Properties<TrackMark>().HaveConversion<string>();
         conventions.Properties<Lrclib.LrclibAnswer>().HaveConversion<string>();
+        conventions.Properties<MusicBrainz.ReleaseFillOutcome>().HaveConversion<string>();
         // Round-trip text in UTC, so that ordering by the column is ordering in time.
         conventions.Properties<DateTimeOffset>().HaveConversion<UtcTextConverter>();
     }
@@ -183,6 +186,12 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
         {
             answer.ToTable("LrclibAnswers");
             answer.HasKey(row => row.TrackKey);
+        });
+
+        model.Entity<ReleaseFillRow>(fill =>
+        {
+            fill.ToTable("ReleaseFills");
+            fill.HasKey(row => row.TrackKey);
         });
 
         model.Entity<IntakeRow>(intake =>

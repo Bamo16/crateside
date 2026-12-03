@@ -233,6 +233,20 @@ internal sealed class LrclibAnswerRow
     public bool ChangedPlan { get; set; }
 }
 
+internal sealed class ReleaseFillRow
+{
+    public string TrackKey { get; set; } = string.Empty;
+    public MusicBrainz.ReleaseFillOutcome Outcome { get; set; }
+    public DateTimeOffset AskedAt { get; set; }
+    public int Attempts { get; set; }
+    public string? RecordingId { get; set; }
+    public string? ReleaseId { get; set; }
+    public int? Year { get; set; }
+    public string? Label { get; set; }
+    public string? ReleaseType { get; set; }
+    public string? CoverFile { get; set; }
+}
+
 internal sealed class TrackInstructionRow
 {
     public string TrackKey { get; set; } = string.Empty;
