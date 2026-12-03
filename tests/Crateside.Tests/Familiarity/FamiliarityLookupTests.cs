@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using Crateside.Core.Familiarity;
+using Crateside.Core.MusicBrainz;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Crateside.Tests.Familiarity;
@@ -46,12 +47,14 @@ public sealed class FamiliarityLookupTests
     )
     {
         var handler = new Sources(answer);
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 9, 12, 0, 0, TimeSpan.Zero));
 
         return (
             handler,
             new FamiliarityLookup(
                 new FixedHttpClientFactory(new HttpClient(handler)),
-                new FakeTimeProvider(new DateTimeOffset(2026, 11, 9, 12, 0, 0, TimeSpan.Zero)),
+                time,
+                new MusicBrainzGate(time, TimeSpan.Zero),
                 TimeSpan.Zero
             )
         );

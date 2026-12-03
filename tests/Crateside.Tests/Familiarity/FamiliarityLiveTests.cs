@@ -2,6 +2,7 @@ using System.Globalization;
 using Crateside.Core;
 using Crateside.Core.Familiarity;
 using Crateside.Core.Ledger;
+using Crateside.Core.MusicBrainz;
 using Microsoft.Data.Sqlite;
 
 namespace Crateside.Tests.Familiarity;
@@ -23,7 +24,11 @@ public sealed class FamiliarityLiveTests
 
         client.DefaultRequestHeaders.UserAgent.ParseAdd(CratesideHttp.UserAgent);
 
-        return new FamiliarityLookup(new FixedHttpClientFactory(client), TimeProvider.System);
+        return new FamiliarityLookup(
+            new FixedHttpClientFactory(client),
+            TimeProvider.System,
+            new MusicBrainzGate(TimeProvider.System)
+        );
     }
 
     private static async Task<(string Value, FamiliarityReading Reading)> ReadAsync(

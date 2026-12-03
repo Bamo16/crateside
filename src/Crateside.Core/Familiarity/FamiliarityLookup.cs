@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Crateside.Core.MusicBrainz;
 using Crateside.Core.Tracks;
 
 namespace Crateside.Core.Familiarity;
@@ -29,15 +30,22 @@ public sealed class FamiliarityLookup
 
     private readonly IHttpClientFactory _clients;
     private readonly TimeProvider _time;
+    private readonly MusicBrainzGate _gate;
     private readonly TimeSpan _pace;
 
-    public FamiliarityLookup(IHttpClientFactory clients, TimeProvider time)
-        : this(clients, time, DefaultPace) { }
+    public FamiliarityLookup(IHttpClientFactory clients, TimeProvider time, MusicBrainzGate gate)
+        : this(clients, time, gate, DefaultPace) { }
 
-    internal FamiliarityLookup(IHttpClientFactory clients, TimeProvider time, TimeSpan pace)
+    internal FamiliarityLookup(
+        IHttpClientFactory clients,
+        TimeProvider time,
+        MusicBrainzGate gate,
+        TimeSpan pace
+    )
     {
         _clients = clients;
         _time = time;
+        _gate = gate;
         _pace = pace;
     }
 
@@ -116,7 +124,7 @@ public sealed class FamiliarityLookup
 
         var primary = ArtistCredit.Primary(artist).Replace("\"", string.Empty);
 
-        await Task.Delay(_pace * 2, _time, ct);
+        await _gate.WaitAsync(ct);
 
         using var response = await _clients
             .CreateClient(ClientName)

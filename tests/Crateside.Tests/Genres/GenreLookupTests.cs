@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Crateside.Core.Genres;
+using Crateside.Core.MusicBrainz;
 
 namespace Crateside.Tests.Genres;
 
@@ -71,7 +72,10 @@ public sealed class GenreLookupTests
         };
 
     private static GenreLookup Lookup(Sources sources) =>
-        new(new FixedHttpClientFactory(new HttpClient(sources)));
+        new(
+            new FixedHttpClientFactory(new HttpClient(sources)),
+            new MusicBrainzGate(TimeProvider.System, TimeSpan.Zero)
+        );
 
     [Fact]
     public async Task Every_source_is_heard_in_order_with_the_most_voted_genres_first_and_repeats_dropped()

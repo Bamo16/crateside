@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Crateside.Core.MusicBrainz;
 
 namespace Crateside.Core.Genres;
 
@@ -6,12 +7,9 @@ namespace Crateside.Core.Genres;
 /// Asks free sources what genre a song is: MusicBrainz's community tags for the recording and then
 /// the artist, Deezer's album genres, then iTunes's one storefront genre (#4). Needs no key.
 /// </summary>
-public sealed class GenreLookup(IHttpClientFactory clients)
+public sealed class GenreLookup(IHttpClientFactory clients, MusicBrainzGate gate)
 {
     public const string ClientName = "genre-lookup";
-
-    /// <summary>MusicBrainz allows one request a second from a client like this.</summary>
-    private static readonly TimeSpan MusicBrainzPace = TimeSpan.FromSeconds(1.1);
 
     private static readonly TimeSpan DeezerPace = TimeSpan.FromMilliseconds(150);
 
@@ -61,7 +59,7 @@ public sealed class GenreLookup(IHttpClientFactory clients)
             $"recording:\"{Quoted(title)}\" AND artist:\"{Quoted(artist)}\""
         );
 
-        using var search = await GetAsync(
+        using var search = await GetMusicBrainzAsync(
             $"https://musicbrainz.org/ws/2/recording?query={query}&limit=1&fmt=json",
             ct
         );
@@ -75,9 +73,7 @@ public sealed class GenreLookup(IHttpClientFactory clients)
         var hit = recordings[0];
         var mbid = hit.GetProperty("id").GetString();
 
-        await Task.Delay(MusicBrainzPace, ct);
-
-        using var recording = await GetAsync(
+        using var recording = await GetMusicBrainzAsync(
             $"https://musicbrainz.org/ws/2/recording/{mbid}?inc=genres+artist-credits&fmt=json",
             ct
         );
@@ -89,17 +85,13 @@ public sealed class GenreLookup(IHttpClientFactory clients)
             && credits.GetArrayLength() > 0
         )
         {
-            await Task.Delay(MusicBrainzPace, ct);
-
-            using var credited = await GetAsync(
+            using var credited = await GetMusicBrainzAsync(
                 $"https://musicbrainz.org/ws/2/artist/{credits[0].GetProperty("artist").GetProperty("id").GetString()}?inc=genres&fmt=json",
                 ct
             );
 
             byArtist = Genres(credited.RootElement, take: 5);
         }
-
-        await Task.Delay(MusicBrainzPace, ct);
 
         return (Genres(recording.RootElement, take: 5), byArtist, mbid);
     }
@@ -149,6 +141,13 @@ public sealed class GenreLookup(IHttpClientFactory clients)
             && hit.TryGetProperty("primaryGenreName", out var genre)
             ? genre.GetString()
             : null;
+    }
+
+    private async Task<JsonDocument> GetMusicBrainzAsync(string url, CancellationToken ct)
+    {
+        await gate.WaitAsync(ct);
+
+        return await GetAsync(url, ct);
     }
 
     private async Task<JsonDocument> GetAsync(string url, CancellationToken ct)
