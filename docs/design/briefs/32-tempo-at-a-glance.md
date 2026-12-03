@@ -282,6 +282,6 @@ line can be counted in one run.
    makes `128` mean both.
 2. **Colour says the source**: 26 rows with no warp of yours (15 parked full-mix readings, 11 ready to move
    on a reading) go from normal to dim. Recommended: yes.
-3. **The lines: 16 bars for a section; 2% (steady) and 12% (drifting) for a different tempo.** Yes, at 12% (Bamo, 2026-12-02). It labels
+3. **The lines: 16 bars for a section; 2% (steady) and 12% (drifting) for a different tempo.** 12% rather than 10%, the middle of the measured gap (set 2026-12-02 when Bamo asked for a recommendation). It labels
    *Beck - Dreams*' 17-bar interlude `2 tempos` and leaves *Andromedik - Oblivion*'s 14-bar intro and
    every 4-to-8-bar ending unlabelled (8 rows lose `part changes tempo`). Recommended: yes.
