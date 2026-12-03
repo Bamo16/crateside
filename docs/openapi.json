@@ -2269,6 +2269,14 @@
         },
         "description": "A hit a search listed and the lookup passed over, with why."
       },
+      "Playing": {
+        "enum": [
+          "Steady",
+          "PartDrifts",
+          "Drifts"
+        ],
+        "description": "How a warp was played, read from its share of bars in straight runs (ADR 0116)."
+      },
       "PremiumStatus": {
         "enum": [
           "Unreported",
@@ -3157,6 +3165,31 @@
           null
         ]
       },
+      "SectionTempo": {
+        "type": "object",
+        "properties": {
+          "bpm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "bars": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "drifts": {
+            "type": "boolean"
+          }
+        },
+        "description": "A tempo some section holds, and the audible bars at it across the track."
+      },
       "SeparationRecipe": {
         "required": [
           "presets",
@@ -4007,6 +4040,71 @@
         },
         "description": "A warp that is off its tempo, and by how much."
       },
+      "TempoPart": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "end": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "bpm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "bars": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "drifts": {
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TempoPartKind"
+          },
+          "tempo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The index into IReadOnlyList&lt;SectionTempo&gt; TempoSections.Tempos, for a section.",
+            "format": "int32"
+          },
+          "again": {
+            "type": "boolean",
+            "description": "A section returning to a tempo an earlier one held."
+          }
+        },
+        "description": "A stretch of a warp, in seconds from the file's start, at the median of its bars' levels."
+      },
+      "TempoPartKind": {
+        "enum": [
+          "Section",
+          "Minor",
+          "Drifting"
+        ]
+      },
       "TempoRange": {
         "type": "object",
         "properties": {
@@ -4027,6 +4125,34 @@
             "format": "double"
           }
         }
+      },
+      "TempoSections": {
+        "required": [
+          "playing",
+          "tempos",
+          "parts"
+        ],
+        "type": "object",
+        "properties": {
+          "playing": {
+            "$ref": "#/components/schemas/Playing"
+          },
+          "tempos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SectionTempo"
+            },
+            "description": "Each tempo held for a section's length, most bars first; a section returning to an earlier tempo adds to it."
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TempoPart"
+            },
+            "description": "Every stretch in order, the drifting stretch of a partly drifting warp carved out as its own."
+          }
+        },
+        "description": "A warp's bars split into stretches at one tempo, and whether it was played to a straight grid (ADR 0116)."
       },
       "TempoSegment": {
         "required": [
@@ -5161,7 +5287,19 @@
             "format": "double"
           },
           "drifts": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Played without a click: under half the warp's bars straight, or a reading that drifts (ADR 0116)."
+          },
+          "partDrifts": {
+            "type": "boolean",
+            "description": "A steady warp with one stretch of 16 bars or more that drifts."
+          },
+          "tempos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SectionTempo"
+            },
+            "description": "The tempos a warp's sections hold, longest first; empty for one tempo, or for anything but a warp."
           },
           "isVouched": {
             "type": "boolean",
@@ -5189,14 +5327,6 @@
               }
             ]
           },
-          "changesTempo": {
-            "type": "boolean",
-            "description": "A warp with two or more stable tempos."
-          },
-          "partChanges": {
-            "type": "boolean",
-            "description": "A warp with one stable tempo and a ramp or drifting stretch besides."
-          },
           "windows": {
             "type": "array",
             "items": {
@@ -5210,7 +5340,7 @@
                 "type": "null"
               },
               {
-                "description": "The slowest and fastest window of a drifting tempo.",
+                "description": "How far a drifting tempo wanders: a warp's 4-bar windows from the 5th to the 95th\r\n            percentile, so an ending doesn't count; a reading's slowest to fastest window.",
                 "$ref": "#/components/schemas/TempoRange"
               }
             ]
@@ -5601,7 +5731,7 @@
               "number",
               "string"
             ],
-            "description": "The stable tempo that holds for the most bars, or the median bar when none does.",
+            "description": "The longest section's tempo where there are two; else the median bar of a drifting warp, or the stable tempo that holds for the most bars.",
             "format": "double"
           },
           "shape": {
@@ -5631,6 +5761,9 @@
               "$ref": "#/components/schemas/StableTempo"
             },
             "description": "Each stable tempo and its audible bars, most bars first."
+          },
+          "sections": {
+            "$ref": "#/components/schemas/TempoSections"
           },
           "audibleBars": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -5689,7 +5822,7 @@
             ]
           }
         },
-        "description": "The tempo a finished warp holds, read bar by bar across its default clip (ADR 0038)."
+        "description": "The tempo a finished warp holds, read bar by bar across its default clip (ADR 0038, 0116)."
       },
       "WindowAsker": {
         "enum": [

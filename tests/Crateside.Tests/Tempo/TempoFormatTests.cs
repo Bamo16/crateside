@@ -1,6 +1,7 @@
 using Crateside.Core.Ableton;
 using Crateside.Core.Beats;
 using Crateside.Core.Tempo;
+using static Crateside.Tests.Ableton.WarpFixtures;
 
 namespace Crateside.Tests.Tempo;
 
@@ -8,15 +9,11 @@ namespace Crateside.Tests.Tempo;
 public sealed class TempoFormatTests
 {
     [Theory]
-    [InlineData(128, "128", ".00")]
+    [InlineData(128, "128.00", "")]
     [InlineData(128.02, "128.02", "")]
     [InlineData(119.5, "119.50", "")]
     [InlineData(85.524, "85.52", "")]
-    public void A_vouched_tempo_shows_two_decimals_with_00_dropped(
-        double bpm,
-        string text,
-        string padding
-    )
+    public void A_vouched_tempo_always_shows_two_decimals(double bpm, string text, string padding)
     {
         var shown = TempoFormat.Format(Warped(bpm));
 
@@ -36,7 +33,7 @@ public sealed class TempoFormatTests
         Assert.Equal("off its tempo", shown.Brief);
         Assert.Equal(OffMark.Filled, shown.Mark);
         Assert.Equal(
-            "Your warp is typed at 180. The audio holds 179.983, so its grid falls 23 ms ahead by the end.",
+            "Your warp is typed at 180.00. The audio holds 179.983, so its grid falls 23 ms ahead by the end.",
             shown.Explanation
         );
     }
@@ -48,7 +45,7 @@ public sealed class TempoFormatTests
 
         Assert.Equal(OffMark.Hollow, shown.Mark);
         Assert.Equal(
-            "Your warp is typed at 98. The audio holds 97.998: 4 ms by the end, too little to hear.",
+            "Your warp is typed at 98.00. The audio holds 97.998: 4 ms by the end, too little to hear.",
             shown.Explanation
         );
     }
@@ -69,7 +66,7 @@ public sealed class TempoFormatTests
         Assert.Equal("off its tempo · crateside reads 99.98 · from your warp", shown.Note);
         Assert.Null(shown.Flag);
         Assert.Equal(OffMark.None, shown.Mark);
-        Assert.Equal("Your warp is typed at 100. crateside reads 99.98.", shown.Explanation);
+        Assert.Equal("Your warp is typed at 100.00. crateside reads 99.98.", shown.Explanation);
     }
 
     [Theory]
@@ -93,7 +90,7 @@ public sealed class TempoFormatTests
         var shown = TempoFormat.Format(TrackTempo.Of(null, Tight(174.0004), null)!);
 
         Assert.Equal(
-            ("174", "crateside's reading · steady to the hundredth"),
+            ("174.00", "crateside's reading · steady to the hundredth"),
             (shown.Text, shown.Note)
         );
     }
@@ -128,7 +125,7 @@ public sealed class TempoFormatTests
 
         Assert.Equal("~111", shown.Text);
         Assert.Equal("drifts 110–113 · 2% · from your warp", shown.Note);
-        Assert.Equal(new TempoFlag("drifts", "2%"), shown.Flag);
+        Assert.Equal(new TempoFlag("drifts", "2%", Hover: "drifts 110–113 · 2%"), shown.Flag);
         Assert.Equal("drifts 110–113 · 2%", shown.Brief);
     }
 
@@ -156,45 +153,163 @@ public sealed class TempoFormatTests
         };
 
         Assert.Equal(
-            new TempoFlag("drifts", "<1%"),
+            new TempoFlag("drifts", "<1%", Hover: "drifts 92–93 · <1%"),
             TempoFormat.Format(TrackTempo.Of(warp, null, null)!).Flag
         );
     }
 
     [Fact]
-    public void A_mostly_steady_warp_shows_its_main_tempo_and_how_much_of_the_track_it_holds()
+    public void A_steady_warp_with_two_sections_is_2_tempos_and_its_hover_lists_them_longest_first()
     {
-        var warp = new WarpTempo(124, TempoShape.MostlySteady, 110, 124, [new StableTempo(124, 91)])
-        {
-            AudibleBars = 100,
-        };
-        var shown = TempoFormat.Format(TrackTempo.Of(warp, null, null)!);
+        // Travis Scott – SICKO MODE: 19 bars at 139.16, then 163 at 155.
+        var shown = Labelled((19, 139.16), (163, 155));
 
-        Assert.Equal(("124", false), (shown.Text, shown.IsApproximate));
-        Assert.Equal("steady for 91% · one part changes tempo · from your warp", shown.Note);
-        Assert.Equal(new TempoFlag("part changes tempo"), shown.Flag);
+        Assert.Equal(("155.00", false), (shown.Text, shown.IsApproximate));
+        Assert.Equal(
+            new TempoFlag("tempos", Count: 2, Hover: "155.00 for 163 bars · 139.16 for 19 bars"),
+            shown.Flag
+        );
+        Assert.Equal("2 tempos · 155.00 for 163 bars, 139.16 for 19 · from your warp", shown.Note);
+        Assert.Equal("2 tempos", shown.Brief);
     }
 
     [Fact]
-    public void A_warp_that_changes_tempo_names_the_second_longest_tempo()
+    public void A_shorter_second_section_at_a_slower_tempo_is_still_2_tempos()
     {
-        var two = Changing(new StableTempo(180, 170), new StableTempo(132.004, 24));
-        var three = Changing(
-            new StableTempo(180, 170),
-            new StableTempo(132, 24),
-            new StableTempo(90, 8)
+        // Billie Eilish – bad guy: 135 for most of it, 120 for its last 19 bars.
+        var shown = Labelled((75, 135), (19, 120));
+
+        Assert.Equal("135.00", shown.Text);
+        Assert.Equal(
+            new TempoFlag("tempos", Count: 2, Hover: "135.00 for 75 bars · 120.00 for 19 bars"),
+            shown.Flag
         );
+    }
+
+    [Fact]
+    public void A_drifting_warp_with_two_sections_is_2_tempos_drifts_at_its_longest_sections_figure()
+    {
+        // Pink Floyd – Money: verses played around 120, a faster solo around 138.
+        var shown = Labelled([.. Alternating(118, 122, 88), .. Alternating(136, 140, 98)]);
+
+        Assert.Equal(("~138", true), (shown.Text, shown.IsApproximate));
+        Assert.Equal(("tempos · drifts", 2), (shown.Flag?.Words, shown.Flag?.Count));
+        Assert.Matches(
+            @"^2 tempos · drifts · ~138 for 9\d bars, ~120 for 8\d · from your warp$",
+            shown.Note
+        );
+    }
+
+    [Fact]
+    public void A_drift_that_moves_under_12_percent_is_one_tempo_and_says_how_far_it_wanders()
+    {
+        // The Cranberries – Zombie: speeds up from about 82 to about 88 and stays there.
+        var shown = Labelled([.. Alternating(81, 83, 40), .. Alternating(87, 89, 80)]);
+
+        Assert.Equal("~87", shown.Text);
+        Assert.Equal(new TempoFlag("drifts", "7%", Hover: "drifts 81–88 · 7%"), shown.Flag);
+    }
+
+    [Fact]
+    public void An_ending_that_slows_does_not_count_in_the_drift()
+    {
+        // Billy Joel – Piano Man: wanders about 6%, but its last four bars slow to half.
+        var shown = Labelled([.. Wander(170, 180, 30), (4, 88)]);
+
+        Assert.Equal(("drifts", "6%"), (shown.Flag?.Words, shown.Flag?.Spread));
+    }
+
+    [Fact]
+    public void A_short_intro_at_another_tempo_gets_no_chip_and_is_named_in_the_note()
+    {
+        // Andromedik – Oblivion: an intro ramping up to the drop's 174.
+        var shown = Labelled([.. Ramp(134, 157, 14), (116, 174)]);
+
+        Assert.Equal("174.00", shown.Text);
+        Assert.Null(shown.Flag);
+        Assert.Matches(
+            @"^steady · an? \d+-bar intro ramps up from ~1\d\d · from your warp$",
+            shown.Note
+        );
+    }
+
+    [Fact]
+    public void Splices_of_one_tempo_get_no_chip_and_are_named_in_the_note()
+    {
+        // New Order – Blue Monday: one tempo, spliced at 130.41 and 130.83.
+        var shown = Labelled((60, 130.57), (40, 130.41), (60, 130.57), (30, 130.83));
+
+        Assert.Null(shown.Flag);
+        Assert.Equal("steady · splices at 130.41 and 130.83 · from your warp", shown.Note);
+    }
+
+    [Fact]
+    public void A_straight_warp_with_a_loose_stretch_partly_drifts_and_says_where()
+    {
+        // T & Sugah – TumDaDaDum: a looped break for its first 40 bars, straight 174 after.
+        var shown = Labelled([.. Alternating(172, 176, 40), (140, 174)]);
+
+        Assert.Equal("174.00", shown.Text);
+        Assert.Equal(new TempoFlag("part drifts", Hover: "the first 40 bars drift"), shown.Flag);
+        Assert.Equal("part drifts · the first 40 bars drift · from your warp", shown.Note);
+    }
+
+    [Fact]
+    public void The_strip_brackets_each_section_and_says_when_a_tempo_returns()
+    {
+        var tempo = TrackTempo.Of(Of(Warp(1, (40, 114), (32, 101), (40, 114))), null, null)!;
 
         Assert.Equal(
-            "changes tempo · 24 bars at 132 · from your warp",
-            TempoFormat.Format(two).Note
+            ["114.00 · 40 bars", "101.00 · 32 bars", "114.00 · 40 bars again"],
+            TempoFormat.Brackets(tempo).Select(bracket => bracket.Label)
         );
-        Assert.Equal(
-            "changes tempo · 24 bars at 132 · and others · from your warp",
-            TempoFormat.Format(three).Note
-        );
-        Assert.Equal(new TempoFlag("changes tempo"), TempoFormat.Format(two).Flag);
+        Assert.True(TempoFormat.HasStrip(tempo));
     }
+
+    [Fact]
+    public void A_steady_warp_at_one_tempo_has_no_strip() =>
+        Assert.False(TempoFormat.HasStrip(TrackTempo.Of(Of(Warp(1, (100, 128))), null, null)!));
+
+    [Theory]
+    [InlineData(TempoSource.Warp, false, FigureTone.Warp)]
+    [InlineData(TempoSource.Reading, true, FigureTone.YourTurn)]
+    [InlineData(TempoSource.Reading, false, FigureTone.Dim)]
+    [InlineData(TempoSource.Estimate, false, FigureTone.Dim)]
+    public void The_colour_says_where_the_figure_comes_from(
+        TempoSource source,
+        bool yourTurn,
+        FigureTone tone
+    ) =>
+        Assert.Equal(
+            tone,
+            TempoFormat.Tone(new TrackTempo { Source = source, Value = 128 }, yourTurn)
+        );
+
+    [Theory]
+    [InlineData(128, "128", ".00")]
+    [InlineData(128.02, "128.02", "")]
+    [InlineData(119.5, "119.50", "")]
+    public void A_00_tail_is_split_off_so_it_can_be_drawn_faint(
+        double bpm,
+        string head,
+        string zeros
+    )
+    {
+        var shown = TempoFormat.Format(Warped(bpm));
+
+        Assert.Equal((head, zeros), (shown.Head, shown.Zeros));
+    }
+
+    private static FormattedTempo Labelled(params (int Bars, double Bpm)[] segments) =>
+        TempoFormat.Format(TrackTempo.Of(Of(Warp(1, segments)), null, null)!);
+
+    /// <summary>Four bars at each step from <paramref name="low"/> up to <paramref name="high"/> and back, over and over.</summary>
+    private static (int Bars, double Bpm)[] Wander(double low, double high, int steps) =>
+        [
+            .. Enumerable
+                .Range(0, steps)
+                .Select(i => (4, low + (high - low) * Math.Abs(i % 10 - 5) / 5)),
+        ];
 
     [Theory]
     [InlineData(new[] { 95.4, 127.6, 100 }, "95–128")]
@@ -223,7 +338,7 @@ public sealed class TempoFormatTests
 
         Assert.Equal(
             [
-                ("crateside's reading", "128", "agrees", false),
+                ("crateside's reading", "128.00", "agrees", false),
                 ("ledger's estimate", "~128", "agrees", false),
             ],
             Lines(agreeing)
@@ -251,7 +366,7 @@ public sealed class TempoFormatTests
 
     [Theory]
     [InlineData(119.5, 1, "126.61")]
-    [InlineData(128, 0, "128")]
+    [InlineData(128, 0, "128.00")]
     public void A_shift_of_a_vouched_tempo_stays_vouched(double bpm, int semitones, string text) =>
         Assert.Equal(text, TempoFormat.Format(Warped(bpm).Shifted(semitones)).Text);
 
@@ -279,13 +394,6 @@ public sealed class TempoFormatTests
                     (line.Label, line.Figure?.Text ?? "—", line.Comment, line.IsConflict)
                 ),
         ];
-
-    private static TrackTempo Changing(params StableTempo[] stable) =>
-        TrackTempo.Of(
-            new WarpTempo(stable[0].Bpm, TempoShape.MostlySteady, 90, 180, stable),
-            null,
-            null
-        )!;
 
     private static TrackTempo Warped(
         double bpm,

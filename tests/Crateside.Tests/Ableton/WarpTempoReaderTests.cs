@@ -1,6 +1,7 @@
 using AbleKit.Analysis;
 using Crateside.Core;
 using Crateside.Core.Ableton;
+using Crateside.Core.Tempo;
 using Crateside.Core.Warps;
 
 namespace Crateside.Tests.Ableton;
@@ -152,6 +153,42 @@ public sealed class WarpTempoRealLibraryTests
 
         Assert.Equal(shape, tempo.Shape);
         Assert.Equal(bpm, tempo.Bpm, 1);
+    }
+
+    [Theory]
+    [InlineData("Travis Scott - SICKO MODE (Instrumental - Full)", "2 tempos", "155.00")]
+    [InlineData("Billie Eilish - bad guy (Instrumental - Full)", "2 tempos", "135.00")]
+    [InlineData("The Cranberries - Zombie (Instrumental - Full)", "drifts 7%", "~84")]
+    [InlineData("Billy Joel - Piano Man (Instrumental - Full)", "drifts 5%", null)]
+    [InlineData("Andromedik - Oblivion (Instrumental - Full)", null, "174.00")]
+    [InlineData("T & Sugah - TumDaDaDum (Instrumental - Full)", "part drifts", "174.00")]
+    public void A_warp_in_the_library_carries_the_tempo_chip_brief_32_names(
+        string name,
+        string? chip,
+        string? figure
+    )
+    {
+        var shown = TempoFormat.Format(TrackTempo.Of(Read(name), null, null)!);
+
+        Assert.Equal(chip, shown.Flag?.Text);
+
+        if (figure is not null)
+            Assert.Equal(figure, shown.Text);
+    }
+
+    [Fact]
+    public void SICKO_MODEs_chip_lists_both_sections_on_hover()
+    {
+        var tempo = TrackTempo.Of(
+            Read("Travis Scott - SICKO MODE (Instrumental - Full)"),
+            null,
+            null
+        )!;
+
+        Assert.Equal(
+            "155.00 for 163 bars · 139.16 for 19 bars",
+            TempoFormat.Format(tempo).Flag?.Hover
+        );
     }
 
     [Fact]

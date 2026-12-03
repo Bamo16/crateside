@@ -8,7 +8,7 @@ namespace Crateside.Tests.Tempo;
 public sealed class TrackTempoTests
 {
     [Theory]
-    [InlineData(128.0000004, "128")]
+    [InlineData(128.0000004, "128.00")]
     [InlineData(119.5000003, "119.50")]
     [InlineData(85.52, "85.52")]
     public void A_warp_with_no_reading_is_shown_as_warped(double warped, string shown) =>
@@ -124,14 +124,17 @@ public sealed class TrackTempoTests
     }
 
     [Fact]
-    public void A_drifting_warps_range_comes_from_its_30_second_windows_not_its_bars()
+    public void A_drifting_warps_range_runs_from_its_5th_to_95th_percentile_window_not_its_bars()
     {
         var warp = new WarpTempo(129.9, TempoShape.Drifting, 69.5, 136.5, [])
         {
             Windows = Timed(121.2, 128.4, 131.9),
         };
 
-        Assert.Equal(new TempoRange(121.2, 131.9), TrackTempo.Of(warp, null, null)!.Range);
+        Assert.Equal(
+            new TempoRange(121.92, 131.55),
+            Rounded(TrackTempo.Of(warp, null, null)!.Range)
+        );
     }
 
     [Fact]
@@ -170,4 +173,7 @@ public sealed class TrackTempoTests
     /// <summary>Warp windows of about eight seconds each, one per tempo given.</summary>
     private static TempoWindow[] Timed(params double[] bpms) =>
         [.. bpms.Select((bpm, index) => new TempoWindow(index * 8, (index + 1) * 8, bpm))];
+
+    private static TempoRange? Rounded(TempoRange? range) =>
+        range is var (low, high) ? new TempoRange(Math.Round(low, 6), Math.Round(high, 6)) : null;
 }

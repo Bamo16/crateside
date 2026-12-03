@@ -92,10 +92,10 @@ public sealed class WarpEditWordingTests
         var drafted = WarpEdit.Apply(Track, draft);
 
         Assert.Equal(
-            new EditReadout("120 → 60", true),
+            new EditReadout("120.00 → 60.00", true),
             WarpEditWording.Tempo(Track, drafted, draft)
         );
-        Assert.Equal("60 was 120", WarpEditWording.DraftTempo(Track, drafted, draft));
+        Assert.Equal("60.00 was 120.00", WarpEditWording.DraftTempo(Track, drafted, draft));
     }
 
     [Fact]
@@ -104,7 +104,10 @@ public sealed class WarpEditWordingTests
         var draft = new WarpDraft().Later(1);
         var drafted = WarpEdit.Apply(Track, draft);
 
-        Assert.Equal(new EditReadout("120", false), WarpEditWording.Tempo(Track, drafted, draft));
+        Assert.Equal(
+            new EditReadout("120.00", false),
+            WarpEditWording.Tempo(Track, drafted, draft)
+        );
         Assert.Null(WarpEditWording.DraftTempo(Track, drafted, draft));
     }
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Crateside.Core.Loudness;
 using Crateside.Core.Tempo;
 using Humanizer;
@@ -12,6 +13,7 @@ public enum FlagTone
 }
 
 /// <param name="Spread">Set in mono after the words, where the tempo flag has one.</param>
+/// <param name="Count">Set in mono before the words: the tempo chip's number of tempos.</param>
 /// <param name="Explained">Its explanation is drawn elsewhere with its own action, so the notes list leaves it out.</param>
 /// <param name="Hover">What the chip says on hover, and beside it in the full list.</param>
 public sealed record RowFlag(
@@ -19,10 +21,15 @@ public sealed record RowFlag(
     FlagTone Tone,
     string? Hover = null,
     string? Spread = null,
-    bool Explained = false
+    bool Explained = false,
+    int? Count = null
 )
 {
-    public string Text => Spread is null ? Words : $"{Words} {Spread}";
+    public string Text =>
+        string.Join(
+            ' ',
+            new[] { Count?.ToString(CultureInfo.InvariantCulture), Words, Spread }.OfType<string>()
+        );
 
     public string Described => Hover is null ? Text : $"{Text}: {Hover}";
 }
@@ -85,6 +92,12 @@ public static class RowFlags
         var figure = TempoFormat.Format(tempo);
 
         if (figure.Flag is { } flag)
-            yield return new RowFlag(flag.Words, FlagTone.Neutral, figure.Note, flag.Spread);
+            yield return new RowFlag(
+                flag.Words,
+                FlagTone.Neutral,
+                flag.Hover,
+                flag.Spread,
+                Count: flag.Count
+            );
     }
 }

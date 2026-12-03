@@ -1,13 +1,12 @@
 using AbleKit.Analysis;
 using Crateside.Core.Ableton;
+using static Crateside.Tests.Ableton.WarpFixtures;
 
 namespace Crateside.Tests.Ableton;
 
 /// <summary>ADR 0038's rule on warps built from stretches of bars at a tempo.</summary>
 public sealed class WarpTempoTests
 {
-    private const int SampleRate = 44100;
-
     [Fact]
     public void A_single_marker_is_steady_at_its_exact_tempo()
     {
@@ -136,56 +135,4 @@ public sealed class WarpTempoTests
 
         Assert.Equal([0, 8, 16, 24], tempo.Windows.Select(window => Math.Round(window.Start, 6)));
     }
-
-    private static WarpTempo Of(Saved saved) =>
-        WarpTempo.Of(saved.Clip, saved.Warp, saved.Overview, SampleRate)
-        ?? throw new InvalidOperationException("no tempo");
-
-    /// <summary>Markers at each change of tempo, and a default clip from bar <paramref name="startBar"/> to the end.</summary>
-    private static Saved Warp(int startBar, params (int Bars, double Bpm)[] segments)
-    {
-        List<WarpMarker> markers = [new(0, 0)];
-        double seconds = 0,
-            beat = 0;
-
-        foreach (var (bars, bpm) in segments)
-        {
-            seconds += bars * 4 * 60 / bpm;
-            beat += bars * 4;
-            markers.Add(new(seconds, beat));
-        }
-
-        var last = segments[^1].Bpm;
-        markers.Add(new(seconds + 60 / last / 32, beat + 1.0 / 32));
-
-        return new Saved(new DefaultClip((startBar - 1) * 4, beat), new Warp { Markers = markers });
-    }
-
-    private static (int Bars, double Bpm)[] Alternating(double low, double high, int bars) =>
-        [.. Enumerable.Range(0, bars / 2).Select(i => (2, i % 2 == 0 ? low : high))];
-
-    private static double Seconds((int Bars, double Bpm)[] segments) =>
-        segments.Sum(segment => segment.Bars * 4 * 60 / segment.Bpm);
-
-    private static SampleOverview Silent(double from)
-    {
-        const int perBin = 128;
-        var silentBin = (int)(from * SampleRate / perBin);
-
-        return Overview([
-            .. Enumerable.Range(0, silentBin + 100_000).Select(bin => bin < silentBin ? 0.5f : 0f),
-        ]);
-    }
-
-    /// <summary>A mono overview of 128-frame bins, each peaking at the value given.</summary>
-    private static SampleOverview Overview(float[] peaks) =>
-        new()
-        {
-            Levels = [peaks.SelectMany(peak => new[] { (Half)0, (Half)peak }).ToArray()],
-            SamplesPerBinLog2 = 7,
-            ChannelCount = 1,
-        };
-
-    /// <summary>What a tempo is read from: a saved clip, its warp, and perhaps an overview.</summary>
-    private sealed record Saved(DefaultClip Clip, Warp Warp, SampleOverview? Overview = null);
 }

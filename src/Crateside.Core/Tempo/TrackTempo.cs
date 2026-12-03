@@ -40,10 +40,21 @@ public sealed record TrackTempo
             _ => Value,
         };
 
+    /// <summary>Played without a click: under half the warp's bars straight, or a reading that drifts (ADR 0116).</summary>
     public bool Drifts =>
         this
-            is { Source: TempoSource.Warp, Warp.Shape: TempoShape.Drifting }
+            is { Source: TempoSource.Warp, Warp.Sections.Playing: Playing.Drifts }
                 or { Source: TempoSource.Reading, Reading.Drifts: true };
+
+    /// <summary>A steady warp with one stretch of 16 bars or more that drifts.</summary>
+    public bool PartDrifts =>
+        this is { Source: TempoSource.Warp, Warp.Sections.Playing: Playing.PartDrifts };
+
+    /// <summary>The tempos a warp's sections hold, longest first; empty for one tempo, or for anything but a warp.</summary>
+    public IReadOnlyList<SectionTempo> Tempos =>
+        this is { Source: TempoSource.Warp, Warp.Sections.Tempos: { Count: > 1 } tempos }
+            ? tempos
+            : [];
 
     /// <summary>Known to the hundredth: a steady warp whose grid holds against the audio, any other warp that holds, a typed figure, or a reading whose windows agree tightly.</summary>
     public bool IsVouched =>
@@ -84,17 +95,6 @@ public sealed record TrackTempo
             ? grid
             : null;
 
-    /// <summary>A warp with two or more stable tempos.</summary>
-    public bool ChangesTempo => this is { Source: TempoSource.Warp, Warp.Stable.Count: > 1 };
-
-    /// <summary>A warp with one stable tempo and a ramp or drifting stretch besides.</summary>
-    public bool PartChanges =>
-        this
-            is {
-                Source: TempoSource.Warp,
-                Warp: { Shape: TempoShape.MostlySteady, Stable.Count: 1 }
-            };
-
     /// <summary>The source's windows in the octave of <see cref="Value"/>: a warp's four bars, a reading's 30 s, less its off-tempo ones.</summary>
     public IReadOnlyList<TempoWindow> Windows =>
         this switch
@@ -106,11 +106,16 @@ public sealed record TrackTempo
             _ => [],
         };
 
-    /// <summary>The slowest and fastest window of a drifting tempo.</summary>
+    /// <summary>How far a drifting tempo wanders: a warp's 4-bar windows from the 5th to the 95th
+    /// percentile, so an ending doesn't count; a reading's slowest to fastest window.</summary>
     public TempoRange? Range =>
         (Drifts, Windows, Warp) switch
         {
             (false, _, _) => null,
+            (true, { Count: > 0 } windows, _) when Source is TempoSource.Warp => new TempoRange(
+                Percentile(windows, 0.05),
+                Percentile(windows, 0.95)
+            ),
             (true, { Count: > 0 } windows, _) => new TempoRange(
                 windows.Min(window => window.Bpm),
                 windows.Max(window => window.Bpm)
@@ -176,6 +181,17 @@ public sealed record TrackTempo
         {
             Value = Pairing.RePitch.ArrangementBpm(Value, semitones),
         };
+
+    /// <summary>Linear between the two nearest windows, as a spreadsheet's PERCENTILE.</summary>
+    private static double Percentile(IReadOnlyList<TempoWindow> windows, double fraction)
+    {
+        var sorted = windows.Select(window => window.Bpm).Order().ToArray();
+        var position = fraction * (sorted.Length - 1);
+        var below = (int)Math.Floor(position);
+        var above = Math.Min(below + 1, sorted.Length - 1);
+
+        return sorted[below] + (sorted[above] - sorted[below]) * (position - below);
+    }
 
     private TempoWindow[] Folded(IReadOnlyList<(int Index, double Bpm)> windows)
     {

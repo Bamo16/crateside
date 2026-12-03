@@ -14,6 +14,12 @@ public static class TempoFormat
     private const string FromEstimate = "ledger's estimate";
     private const double RelatedWithin = 2;
 
+    /// <summary>A short part this long or longer is named on Track details.</summary>
+    private const int MinorPartBars = 4;
+
+    // Straight runs this close to the main tempo are splices of it, not another tempo.
+    private const double SpliceWithin = 0.02;
+
     /// <summary>From this many ms by the end an off-tempo warp is worth truing up, and its mark is filled.</summary>
     public const double FilledAtMs = 10;
 
@@ -120,41 +126,193 @@ public static class TempoFormat
             _ => FromEstimate,
         };
 
+    /// <summary>Where the figure comes from, as its colour says it: the user's warp, their turn, or neither (ADR 0116).</summary>
+    public static FigureTone Tone(TrackTempo tempo, bool yourTurn) =>
+        (yourTurn, tempo.Source) switch
+        {
+            (true, _) => FigureTone.YourTurn,
+            (_, TempoSource.Warp or TempoSource.Typed) => FigureTone.Warp,
+            _ => FigureTone.Dim,
+        };
+
+    /// <summary>Track details draws a tempo strip: the tempo has a chip, or its warp a short part worth naming.</summary>
+    public static bool HasStrip(TrackTempo tempo) =>
+        tempo.Windows.Count > 0 && (Flag(tempo) is not null || Brackets(tempo).Count > 0);
+
+    /// <summary>The brackets under a tempo strip, one per part, where the warp has sections to mark; empty otherwise.</summary>
+    public static IReadOnlyList<StripBracket> Brackets(TrackTempo tempo) =>
+        tempo is { Source: TempoSource.Warp, Warp.Sections.Parts: { Count: > 1 } parts }
+        && (tempo.Tempos.Count > 1 || tempo.PartDrifts || (!tempo.Drifts && Minor(parts).Any()))
+            ?
+            [
+                .. parts.Select(
+                    (part, index) =>
+                        new StripBracket(
+                            part.Start,
+                            part.End,
+                            BracketLabel(part, index, parts.Count),
+                            part.Kind is TempoPartKind.Minor
+                        )
+                ),
+            ]
+            : [];
+
+    private static string BracketLabel(TempoPart part, int index, int count) =>
+        part switch
+        {
+            { Kind: TempoPartKind.Drifting } => Join("drifts", "bar".ToQuantity(part.Bars)),
+            { Kind: TempoPartKind.Minor, Bars: < MinorPartBars } => string.Empty,
+            { Kind: TempoPartKind.Minor } => Join(
+                Placement(index, count),
+                "bar".ToQuantity(part.Bars)
+            ),
+            { Again: true } =>
+                $"{Join(SectionFigure(part.Bpm, part.Drifts), "bar".ToQuantity(part.Bars))} again",
+            _ => Join(SectionFigure(part.Bpm, part.Drifts), "bar".ToQuantity(part.Bars)),
+        };
+
     private static string Text(TrackTempo tempo) =>
         tempo.IsVouched ? Hundredths(tempo.Value) : $"~{Whole(tempo.Value)}";
 
-    /// <summary>Two decimals with <c>.00</c> dropped, never one: <c>128</c>, <c>128.02</c>, <c>119.50</c>.</summary>
+    /// <summary>Always two decimals, as Live's tempo field: <c>128.00</c>, <c>128.02</c> (ADR 0116).</summary>
     private static string Hundredths(double bpm) =>
         Math.Round(bpm, 2, MidpointRounding.AwayFromZero)
-            .ToString("0.00", CultureInfo.InvariantCulture)
-            is var text
-        && text.EndsWith(".00", StringComparison.Ordinal)
-            ? text[..^3]
-            : text;
+            .ToString("0.00", CultureInfo.InvariantCulture);
 
     private static int Whole(double bpm) => TempoCounts.Whole(bpm);
+
+    private static string SectionFigure(double bpm, bool drifts) =>
+        drifts ? $"~{Whole(bpm)}" : Hundredths(bpm);
+
+    /// <summary><c>2 tempos</c>, with how it was played: <c>2 tempos · drifts</c>.</summary>
+    private static string Shape(TrackTempo tempo) =>
+        Played(tempo) is { } played
+            ? Join("tempo".ToQuantity(tempo.Tempos.Count), played)
+            : "tempo".ToQuantity(tempo.Tempos.Count);
+
+    private static string? Played(TrackTempo tempo) =>
+        tempo switch
+        {
+            { Drifts: true } => "drifts",
+            { PartDrifts: true } => "part drifts",
+            _ => null,
+        };
+
+    /// <summary>The note's list, longest first: <c>155.00 for 163 bars, 139.16 for 19</c>.</summary>
+    private static string SectionList(IReadOnlyList<SectionTempo> tempos) =>
+        string.Join(
+            ", ",
+            tempos.Select(
+                (section, index) =>
+                    $"{SectionFigure(section.Bpm, section.Drifts)} for {(index is 0 ? "bar".ToQuantity(section.Bars) : section.Bars)}"
+            )
+        );
+
+    /// <summary>The chip's hover: <c>155.00 for 163 bars · 139.16 for 19 bars</c>.</summary>
+    private static string SectionHover(IReadOnlyList<SectionTempo> tempos) =>
+        Join([
+            .. tempos.Select(section =>
+                $"{SectionFigure(section.Bpm, section.Drifts)} for {"bar".ToQuantity(section.Bars)}"
+            ),
+        ]);
+
+    /// <summary>Where a partly drifting warp's loose stretch lies: <c>the first 40 bars drift</c>, <c>24 bars drift from 1:38</c>.</summary>
+    private static string? Stretch(TrackTempo tempo) =>
+        tempo.Warp?.Sections.Parts is { } parts
+        && parts.FirstOrDefault(part => part.Kind is TempoPartKind.Drifting)
+            is { Kind: TempoPartKind.Drifting } stretch
+            ? parts[0] == stretch
+                ? $"the first {stretch.Bars} bars drift"
+                : $"{stretch.Bars} bars drift from {Clock(stretch.Start)}"
+            : null;
+
+    /// <summary>A steady warp's shape beyond its one tempo: its longest short part and any splices; null with neither.</summary>
+    private static string? SteadyShape(TrackTempo tempo)
+    {
+        if (
+            tempo
+            is not { Source: TempoSource.Warp, Warp: { } warp, Drifts: false, PartDrifts: false }
+        )
+            return null;
+
+        var parts = warp.Sections.Parts;
+        var minor = parts
+            .Select((part, index) => (Part: part, Index: index))
+            .Where(placed => placed.Part is { Kind: TempoPartKind.Minor, Bars: >= MinorPartBars })
+            .ToList();
+        var splices = warp
+            .Stable.Skip(1)
+            .Where(stable => Math.Abs(stable.Bpm / warp.Bpm - 1) < SpliceWithin)
+            .Select(stable => Hundredths(stable.Bpm))
+            .ToList();
+
+        List<string> said = [];
+
+        if (minor is [_, ..])
+        {
+            var (longest, index) = minor.MaxBy(placed => placed.Part.Bars);
+            said.Add(ShortPart(longest, index, parts.Count, warp.Bpm));
+
+            if (minor.Count > 1)
+                said.Add("more short part".ToQuantity(minor.Count - 1));
+        }
+
+        if (splices.Count > 0)
+            said.Add($"splices at {splices.Humanize()}");
+
+        return said.Count > 0 ? Join(["steady", .. said]) : null;
+    }
+
+    private static IEnumerable<TempoPart> Minor(IReadOnlyList<TempoPart> parts) =>
+        parts.Where(part => part is { Kind: TempoPartKind.Minor, Bars: >= MinorPartBars });
+
+    /// <summary><c>a 14-bar intro ramps up from ~151</c>, <c>a 4-bar outro slows to ~60</c>, <c>an 8-bar break at ~140</c>.</summary>
+    private static string ShortPart(TempoPart part, int index, int count, double main)
+    {
+        // Minor parts run 4 to 15 bars, and only eight and eleven take "an".
+        var article = part.Bars is 8 or 11 ? "an" : "a";
+        var length = $"{part.Bars}-bar";
+        var at = $"~{Whole(part.Bpm)}";
+
+        return (Placement(index, count), part.Bpm < main) switch
+        {
+            ("intro", true) => $"{article} {length} intro ramps up from {at}",
+            ("intro", false) => $"{article} {length} intro slows from {at}",
+            ("outro", true) => $"{article} {length} outro slows to {at}",
+            ("outro", false) => $"{article} {length} outro speeds up to {at}",
+            _ => $"{article} {length} break at {at}",
+        };
+    }
+
+    private static string Placement(int index, int count) =>
+        index switch
+        {
+            0 => "intro",
+            _ when index == count - 1 => "outro",
+            _ => "break",
+        };
 
     private static string Note(TrackTempo tempo) =>
         tempo switch
         {
             { Source: TempoSource.Typed } => string.Empty,
-            { Drifts: true } => Join(Drift(tempo), Source(tempo)),
-            { ChangesTempo: true, Warp.Stable: [_, var second, ..] and var stable } => Join(
-                "changes tempo",
-                $"{"bar".ToQuantity(second.Bars)} at {Whole(second.Bpm)}"
-                    + (stable.Count > 2 ? " · and others" : string.Empty),
+            { Tempos: { Count: > 1 } tempos } => Join(
+                Shape(tempo),
+                SectionList(tempos),
                 Source(tempo)
             ),
-            { PartChanges: true, Warp: { AudibleBars: > 0 and var bars, Stable: [var main] } } =>
-                Join(
-                    $"steady for {Percent(main.Bars / (double)bars * 100)}",
-                    "one part changes tempo",
-                    Source(tempo)
-                ),
-            { PartChanges: true } => Join("one part changes tempo", Source(tempo)),
+            { Drifts: true, Range: var (low, high) } when Spread(low, high, tempo.Value) is "<1%" =>
+                Join(Drift(tempo), "the hits sit off a straight grid", Source(tempo)),
+            { Drifts: true } => Join(Drift(tempo), Source(tempo)),
+            { PartDrifts: true } when Stretch(tempo) is { } stretch => Join(
+                "part drifts",
+                stretch,
+                Source(tempo)
+            ),
             { Off: { } off } => Join("off its tempo", OffBy(tempo, off), Source(tempo)),
             { Unconfirmed.Reason: TrueUpReason.Steps } => Join("steps in its grid", Source(tempo)),
             { Unconfirmed: not null } => Join("grid not confirmed", Source(tempo)),
+            _ when SteadyShape(tempo) is { } shape => Join(shape, Source(tempo)),
             { Source: TempoSource.Reading, IsFromFullMix: true } => Join(
                 FromFullMix,
                 "until the stems are cut"
@@ -175,23 +333,29 @@ public static class TempoFormat
     private static string Brief(TrackTempo tempo) =>
         tempo switch
         {
+            { Tempos.Count: > 1 } => Shape(tempo),
             { Drifts: true } => Drift(tempo),
-            { ChangesTempo: true } => "changes tempo",
-            { PartChanges: true } => "part changes tempo",
+            { PartDrifts: true } => "part drifts",
             { Off: not null } => "off its tempo",
             _ => Source(tempo),
         };
 
+    /// <summary>The tempo chip: how many tempos first, then how it was played (ADR 0116).</summary>
     private static TempoFlag? Flag(TrackTempo tempo) =>
         tempo switch
         {
+            { Tempos: { Count: > 1 } tempos } => new(
+                Played(tempo) is { } played ? Join("tempos", played) : "tempos",
+                Count: tempos.Count,
+                Hover: SectionHover(tempos)
+            ),
             { Drifts: true, Range: var (low, high) } => new(
                 "drifts",
-                Spread(low, high, tempo.Value)
+                Spread(low, high, tempo.Value),
+                Hover: Drift(tempo)
             ),
-            { Drifts: true } => new("tempo drifts"),
-            { ChangesTempo: true } => new("changes tempo"),
-            { PartChanges: true } => new("part changes tempo"),
+            { Drifts: true } => new("drifts"),
+            { PartDrifts: true } => new("part drifts", Hover: Stretch(tempo)),
             _ => null,
         };
 
@@ -298,6 +462,12 @@ public sealed record FormattedTempo(
     /// <summary>What the clipboard gets: the figure as shown, without the tilde.</summary>
     public string Figure => Text.TrimStart('~');
 
+    /// <summary>The figure up to a <c>.00</c> tail, which is drawn fainter after it.</summary>
+    public string Head => Zeros.Length > 0 ? Text[..^Zeros.Length] : Text;
+
+    /// <summary>A <c>.00</c> the figure ends in, drawn at 45% so a whole exact figure still reads as whole.</summary>
+    public string Zeros => Text.EndsWith(".00", StringComparison.Ordinal) ? ".00" : string.Empty;
+
     /// <summary>The invisible <c>.00</c> that aligns a whole figure on the decimal point.</summary>
     public string Padding => Text.Contains('.') ? string.Empty : ".00";
 
@@ -316,8 +486,34 @@ public enum OffMark
     Filled,
 }
 
-/// <summary>The Tracks flag beside the title; the spread, where there is one, is set in mono.</summary>
-public sealed record TempoFlag(string Words, string? Spread = null);
+/// <summary>The Tracks tempo chip; the count before the words and the spread after them are set in mono.</summary>
+/// <param name="Count">How many tempos, where there are two or more.</param>
+public sealed record TempoFlag(
+    string Words,
+    string? Spread = null,
+    int? Count = null,
+    string? Hover = null
+)
+{
+    /// <summary>The chip as one string: <c>2 tempos · drifts</c>, <c>drifts 5%</c>.</summary>
+    public string Text =>
+        string.Join(
+            ' ',
+            new[] { Count?.ToString(CultureInfo.InvariantCulture), Words, Spread }.OfType<string>()
+        );
+}
+
+/// <summary>A figure's colour: the user's warp, their turn to warp, or neither (ADR 0116).</summary>
+public enum FigureTone
+{
+    Warp,
+    YourTurn,
+    Dim,
+}
+
+/// <summary>One bracket under the tempo strip, in seconds from the file's start.</summary>
+/// <param name="IsMinor">Under 16 bars, drawn dotted.</param>
+public sealed record StripBracket(double Start, double End, string Label, bool IsMinor);
 
 /// <summary>One of the evidence panel's lines under the headline: a source, its figure if it has one, and how it relates.</summary>
 public sealed record SourceLine(

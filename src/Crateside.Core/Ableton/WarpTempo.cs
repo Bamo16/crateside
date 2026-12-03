@@ -5,8 +5,8 @@ using Crateside.Core.Warps;
 
 namespace Crateside.Core.Ableton;
 
-/// <summary>The tempo a finished warp holds, read bar by bar across its default clip (ADR 0038).</summary>
-/// <param name="Bpm">The stable tempo that holds for the most bars, or the median bar when none does.</param>
+/// <summary>The tempo a finished warp holds, read bar by bar across its default clip (ADR 0038, 0116).</summary>
+/// <param name="Bpm">The longest section's tempo where there are two; else the median bar of a drifting warp, or the stable tempo that holds for the most bars.</param>
 /// <param name="Low">The slowest audible bar.</param>
 /// <param name="High">The fastest audible bar.</param>
 /// <param name="Stable">Each stable tempo and its audible bars, most bars first.</param>
@@ -26,6 +26,9 @@ public sealed record WarpTempo(
 
     /// <summary>−50 dBFS.</summary>
     private const float SilencePeak = 0.00316f;
+
+    public TempoSections Sections { get; init; } =
+        new(Shape is TempoShape.Drifting ? Playing.Drifts : Playing.Steady, [], []);
 
     /// <summary>The bars <see cref="StableTempo.Bars"/> counts against, so a main tempo's share of the track.</summary>
     public int AudibleBars { get; init; }
@@ -94,9 +97,11 @@ public sealed record WarpTempo(
 
         var bars = lines
             .Zip(lines.Skip(1))
-            .Select(pair => new Bar(
+            .Select(pair => new SectionBar(
                 BeatsPerBar * 60 / (pair.Second.Seconds - pair.First.Seconds),
-                IsSilent(overview, pair.First.Seconds, pair.Second.Seconds, sampleRate)
+                IsSilent(overview, pair.First.Seconds, pair.Second.Seconds, sampleRate),
+                pair.First.Seconds,
+                pair.Second.Seconds
             ))
             .ToArray();
 
@@ -108,6 +113,7 @@ public sealed record WarpTempo(
             .Aggregate(new List<StableTempo>(), Group)
             .OrderByDescending(tempo => tempo.Bars)
             .ToList();
+        var sections = TempoSections.Of(bars, runs);
 
         WarpTempo tempo = stable switch
         {
@@ -123,6 +129,13 @@ public sealed record WarpTempo(
 
         return tempo with
         {
+            Bpm = sections switch
+            {
+                { Tempos: [var longest, _, ..] } => longest.Bpm,
+                { Playing: Playing.Drifts } => Median(audible),
+                _ => tempo.Bpm,
+            },
+            Sections = sections,
             AudibleBars = audible.Length,
             Windows = WindowsOf(lines, overview, sampleRate),
             Line = new GridLine(lines[0].Seconds, lines[0].Beat, lines[^1].Seconds, lines[^1].Beat),
@@ -165,7 +178,7 @@ public sealed record WarpTempo(
         && overview.PeakBetween((long)(from * sampleRate), (long)(to * sampleRate)) < SilencePeak;
 
     /// <summary>The bar tempos, or all of them when every bar is silent.</summary>
-    private static double[] Audible(IReadOnlyList<Bar> bars) =>
+    private static double[] Audible(IReadOnlyList<SectionBar> bars) =>
         bars.Where(bar => !bar.IsSilent).Select(bar => bar.Bpm).ToArray() is { Length: > 0 } heard
             ? heard
             : [.. bars.Select(bar => bar.Bpm)];
@@ -233,15 +246,7 @@ public sealed record WarpTempo(
         return groups;
     }
 
-    private static double Median(IReadOnlyList<double> values)
-    {
-        var sorted = values.Order().ToArray();
-        var middle = sorted.Length / 2;
-
-        return sorted.Length % 2 is 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-    }
-
-    private readonly record struct Bar(double Bpm, bool IsSilent);
+    private static double Median(double[] values) => TempoSections.Median(values);
 }
 
 /// <summary>A stretch of the audio and its tempo; times in seconds from the file's start.</summary>
