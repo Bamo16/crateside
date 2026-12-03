@@ -55,6 +55,9 @@ public sealed class VerdictRunnerRealDataTests
 
     private static List<string> Detected => [.. Set.TrackKeys.Where(Set.HasEvidence)];
 
+    /// <summary>Whether the running app's janitor threw this working set away after this test listed it.</summary>
+    private static bool Discarded(string trackKey) => !Set.HasEvidence(trackKey);
+
     [Fact]
     public void Real_evidence_is_small_enough_to_carry()
     {
@@ -62,10 +65,12 @@ public sealed class VerdictRunnerRealDataTests
 
         foreach (var trackKey in Detected)
         {
-            Assert.True(
-                Set.TryReadEvidence(trackKey, out var evidence),
-                $"{trackKey} produced evidence too large to inline"
-            );
+            var read = Set.TryReadEvidence(trackKey, out var evidence);
+
+            if (Discarded(trackKey))
+                continue;
+
+            Assert.True(read, $"{trackKey} produced evidence too large to inline");
 
             // Roughly four characters to the token; the order of magnitude is what matters.
             Assert.True(
@@ -91,6 +96,9 @@ public sealed class VerdictRunnerRealDataTests
                 given: [],
                 audio: Runner.SourceFor(Order(trackKey))
             );
+
+            if (Discarded(trackKey))
+                continue;
 
             Assert.Contains("\"algorithms\"", prompt);
             Assert.Contains("```json", prompt);

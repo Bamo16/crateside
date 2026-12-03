@@ -75,8 +75,9 @@ windows' drift as before. beatdetect 1.3.0 called GYARI – *アカリがやっ�
 Yattekita zo*), which holds within 4 ms, moving (`tempo_wander` 1.831 on the instrumental, 0.055 on
 its drums). MEASURED that day on the library's instrumentals with the maintainer's saved warp,
 read whole by 1.3.0 with `hpss=1`, each laid against its Live transients exactly as a starter's
-check is (`StarterGateRealLibraryTests` runs the same once crateside's kept readings are on that
-build):
+check is (`AutoWarpGateRealLibraryTests` runs the same on crateside's kept readings, which by
+2026-12-03 came from four builds; it checks the gap between the two groups, since their shares move:
+15 of 32 steady and 3 of 49 not steady held that day):
 
 - **Steady warps (471): 45 read as moving, and 25 of them hold within 10 ms**, 21 of the 31 read in
   the right octave. The moving gate refused those 25 a starter they would have passed.

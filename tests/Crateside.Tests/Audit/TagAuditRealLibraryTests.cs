@@ -69,13 +69,16 @@ public sealed class TagAuditRealLibraryTests
     [Fact]
     public void The_index_never_knows_less_than_the_xmp()
     {
-        // A file keyed in the XMP and not the index would mean ADR 0013 is wrong.
+        // A file keyed in the XMP and not the index would mean ADR 0013 is wrong. A file that has
+        // gone leaves its XMP entry behind (a re-cut recycles without touching the XMP), while Live
+        // drops it from the index, so only files still on disk count.
         var (_, library) = Roots();
         var index = new FileIndexReader(Paths.AbletonIndex).Read(library);
         var xmp = new FolderInfoReader().Read(library);
 
         var xmpOnly = xmp
             .Entries.Where(e => e.IsKeyTagged)
+            .Where(e => File.Exists(Path.Combine(library, e.RelativePath)))
             .Where(e => !(index.TryGet(e.RelativePath, out var i) && i.IsKeyTagged))
             .Select(e => e.RelativePath)
             .ToArray();
