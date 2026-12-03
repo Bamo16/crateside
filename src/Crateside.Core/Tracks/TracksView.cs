@@ -314,6 +314,7 @@ public sealed record TracksView
                 Judge = judge,
                 Acquisition = acquisition,
                 Release = known.Releases.GetValueOrDefault(primary.TrackKey),
+                ReleaseFill = known.ReleaseFills.GetValueOrDefault(primary.TrackKey),
                 TagArtist = known.TagNames.GetValueOrDefault(primary.TrackKey)?.Artist,
                 TagTitle = known.TagNames.GetValueOrDefault(primary.TrackKey)?.Title,
                 GpuPosition = members.Min(seed =>

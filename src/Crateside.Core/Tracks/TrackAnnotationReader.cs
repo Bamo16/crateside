@@ -3,6 +3,7 @@ using Crateside.Core.Genres;
 using Crateside.Core.Ledger;
 using Crateside.Core.Lrclib;
 using Crateside.Core.Marks;
+using Crateside.Core.MusicBrainz;
 using Crateside.Core.Naming;
 using Crateside.Core.Orchestration;
 using Crateside.Core.Orchestration.Jobs;
@@ -19,7 +20,8 @@ public sealed class TrackAnnotationReader(
     TrackMarkStore marks,
     IntakeStore? intake = null,
     MeasuringExclusionStore? exclusions = null,
-    LrclibStore? lrclib = null
+    LrclibStore? lrclib = null,
+    ReleaseFillStore? fills = null
 )
 {
     /// <summary>Everything recorded about the tracks, as if what was kept under a judged upload had moved to its song; reading saves nothing.</summary>
@@ -38,6 +40,7 @@ public sealed class TrackAnnotationReader(
                     .Where(record => record.Release is not null)
                     .ToDictionary(record => record.TrackKey, record => record.Release!)
                 ?? [],
+            ReleaseFills = fills?.Read() ?? new Dictionary<string, ReleaseFill>(),
             TagNames =
                 intake
                     ?.Read()

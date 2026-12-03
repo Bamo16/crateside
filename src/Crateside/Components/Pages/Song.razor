@@ -381,7 +381,7 @@
             string?[] parts =
             [
                 _row?.Genre is { Genres: [_, ..] genres } ? string.Join(", ", genres) : null,
-                .. _row?.Release?.Describe() ?? [],
+                .. _row?.ReleaseLine ?? [],
                 _row is { Uploads.Count: > 1 } ? "upload".ToQuantity(_row.Uploads.Count) : null,
                 _row is { HasUpload: true } && !IsOnYouTube ? "imported file" : null,
             ];

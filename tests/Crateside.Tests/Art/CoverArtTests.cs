@@ -1,5 +1,7 @@
 using Crateside.Core;
 using Crateside.Core.Art;
+using Crateside.Core.Ledger;
+using Crateside.Core.MusicBrainz;
 
 namespace Crateside.Tests.Art;
 
@@ -12,6 +14,7 @@ public sealed class CoverArtTests : IDisposable
     );
 
     private readonly CountingRunner _runner = new();
+    private readonly List<IDisposable> _disposables = [];
     private readonly CoverArt _art;
 
     public CoverArtTests()
@@ -22,7 +25,13 @@ public sealed class CoverArtTests : IDisposable
         _art = new CoverArt(_runner, new CratesidePaths { ArtFolder = Path.Combine(_root, "art") });
     }
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    public void Dispose()
+    {
+        foreach (var disposable in _disposables)
+            disposable.Dispose();
+
+        Directory.Delete(_root, recursive: true);
+    }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -148,6 +157,69 @@ public sealed class CoverArtTests : IDisposable
         Assert.Equal((300, 300), await FfmpegAudio.SizeOfAsync(lower!.Path));
         Assert.Equal((100, 100), await FfmpegAudio.SizeOfAsync(upper!.Path));
     }
+
+    [Fact]
+    public async Task A_youtube_track_with_a_fill_serves_the_fill_over_its_embedded_thumbnail()
+    {
+        var (art, fills, covers) = WithFills();
+        var thumbnail = Audio("thumbnail.flac");
+        await FfmpegAudio.MakeAsync(thumbnail, 320, 180);
+        await FfmpegAudio.MakePictureAsync(Path.Combine(covers, "abc123.mb.jpg"), 500, 500, "blue");
+        fills.Record(Filled("abc123", "abc123.mb.jpg"));
+
+        var cover = await art.FindAsync("abc123", [thumbnail], CoverSize.Full, Ct);
+
+        Assert.Equal((500, 500), await FfmpegAudio.SizeOfAsync(cover!.Path));
+    }
+
+    [Fact]
+    public async Task An_import_with_its_own_picture_serves_its_own_over_the_fill()
+    {
+        var (art, fills, covers) = WithFills();
+        var tagged = Audio("tagged.flac");
+        await FfmpegAudio.MakeAsync(tagged, 320, 320);
+        await FfmpegAudio.MakePictureAsync(Path.Combine(covers, "file~1.mb.jpg"), 500, 500, "blue");
+        fills.Record(Filled("file~1", "file~1.mb.jpg"));
+
+        var cover = await art.FindAsync("file~1", [tagged], CoverSize.Full, Ct);
+
+        Assert.Equal((320, 320), await FfmpegAudio.SizeOfAsync(cover!.Path));
+    }
+
+    [Fact]
+    public async Task An_import_with_no_picture_of_its_own_gets_the_fill()
+    {
+        var (art, fills, covers) = WithFills();
+        var plain = Audio("plain.flac");
+        await FfmpegAudio.MakeAsync(plain);
+        await FfmpegAudio.MakePictureAsync(Path.Combine(covers, "file~2.mb.jpg"), 500, 500, "blue");
+        fills.Record(Filled("file~2", "file~2.mb.jpg"));
+
+        var cover = await art.FindAsync("file~2", [plain], CoverSize.Full, Ct);
+
+        Assert.Equal((500, 500), await FfmpegAudio.SizeOfAsync(cover!.Path));
+    }
+
+    private (CoverArt Art, ReleaseFillStore Fills, string Covers) WithFills()
+    {
+        var covers = Path.Combine(_root, "covers");
+        var ledger = new LedgerStore(LedgerStore.InMemory, TimeProvider.System);
+        var fills = new ReleaseFillStore(ledger);
+
+        Directory.CreateDirectory(covers);
+        var art = new CoverArt(
+            _runner,
+            new CratesidePaths { ArtFolder = Path.Combine(_root, "art2"), CoversFolder = covers },
+            fills
+        );
+
+        _disposables.AddRange([ledger, art]);
+
+        return (art, fills, covers);
+    }
+
+    private static ReleaseFill Filled(string trackKey, string coverFile) =>
+        new(trackKey, ReleaseFillOutcome.Filled, DateTimeOffset.UnixEpoch, 0, CoverFile: coverFile);
 
     [Fact]
     public async Task A_track_with_no_file_on_disk_has_no_cover()

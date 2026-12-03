@@ -3,6 +3,7 @@ using Crateside.Core.Ableton;
 using Crateside.Core.Art;
 using Crateside.Core.Ledger;
 using Crateside.Core.Library;
+using Crateside.Core.MusicBrainz;
 using Crateside.Core.Naming;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Samples;
@@ -24,7 +25,8 @@ public sealed class TrackSwap(
     CoverArt? covers = null,
     ResolvedNameStore? names = null,
     ILibraryFiles? library = null,
-    ISetLinks? setLinks = null
+    ISetLinks? setLinks = null,
+    ReleaseFillStore? fills = null
 )
 {
     private readonly DeletionLog _deletions = deletions ?? DeletionLog.None;
@@ -123,6 +125,7 @@ public sealed class TrackSwap(
         // The cover and the resolved name belong to the old upload; both are fetched again from the new one.
         covers?.Forget(trackKey);
         names?.Forget(trackKey);
+        fills?.Forget(trackKey);
 
         instructions.RequestCut(trackKey, time.GetUtcNow());
 

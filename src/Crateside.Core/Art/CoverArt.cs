@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Text;
+using Crateside.Core.MusicBrainz;
 using Crateside.Core.Orchestration.Loop;
 
 namespace Crateside.Core.Art;
@@ -21,7 +22,11 @@ public sealed record CoverImage(string Path, string ContentType, string ETag);
 /// Takes the picture attached to a track's audio file with ffmpeg and keeps it under
 /// <see cref="CratesidePaths.ArtFolder"/> until the file it came from changes (#159).
 /// </summary>
-public sealed class CoverArt(IProcessRunner runner, CratesidePaths paths) : IDisposable
+public sealed class CoverArt(
+    IProcessRunner runner,
+    CratesidePaths paths,
+    ReleaseFillStore? fills = null
+) : IDisposable
 {
     private const int SmallSide = 160;
     private const string FileName = "ffmpeg";
@@ -37,7 +42,9 @@ public sealed class CoverArt(IProcessRunner runner, CratesidePaths paths) : IDis
 
     /// <summary>
     /// The cover of <paramref name="trackKey"/> from the first of <paramref name="audioPaths"/> that
-    /// carries one, extracted on the first call; null when none does or ffmpeg cannot be run.
+    /// carries one, extracted on the first call; null when none does or ffmpeg cannot be run. A
+    /// MusicBrainz cover replaces a YouTube track's embedded thumbnail, and only fills in for any
+    /// other track (ADR 0118).
     /// </summary>
     public async Task<CoverImage?> FindAsync(
         string trackKey,
@@ -51,6 +58,10 @@ public sealed class CoverArt(IProcessRunner runner, CratesidePaths paths) : IDis
             .Select(path => new FileInfo(path))
             .Where(file => file.Exists)
             .ToList();
+
+        if (FilledCover(trackKey) is { } filled)
+            files = TrackKeys.IsVideoId(trackKey) ? [filled] : [.. files, filled];
+
         var name = FileNameOf(trackKey);
         var turn = _tracks.GetOrAdd(name, _ => new SemaphoreSlim(1, 1));
 
@@ -84,6 +95,12 @@ public sealed class CoverArt(IProcessRunner runner, CratesidePaths paths) : IDis
                 // Still being read; the stamp no longer matches the new audio, which re-extracts.
             }
     }
+
+    private FileInfo? FilledCover(string trackKey) =>
+        fills?.Of(trackKey) is { CoverFile: { } fileName }
+        && new FileInfo(Path.Combine(paths.CoversFolder, fileName)) is { Exists: true } file
+            ? file
+            : null;
 
     private bool IsKept(string name, List<FileInfo> files) =>
         ReadStamp(name) switch
@@ -242,7 +259,7 @@ public sealed class CoverArt(IProcessRunner runner, CratesidePaths paths) : IDis
         Path.Combine(paths.ArtFolder, $"{name}.{kind}.tmp");
 
     /// <summary>The key as a file name; a capital is spelled out, because the file system folds case and video IDs do not.</summary>
-    private static string FileNameOf(string trackKey) =>
+    internal static string FileNameOf(string trackKey) =>
         trackKey
             .Aggregate(
                 new StringBuilder(),

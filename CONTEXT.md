@@ -41,7 +41,9 @@ the views, and running the workflow.
   subfolder named for one gives its files that recipe (ADR 0077).
 - **Release** — what a track's source says about the release it came from: album, album artist,
   track and disc numbers, genre, composer, organization, a year that says whether it is a release
-  year or an upload date, and the cover.
+  year or an upload date, and the cover. MusicBrainz's side is kept apart as a **release fill**
+  (year, label, cover of the matched recording's earliest official release); the song page shows
+  the source's value, else the fill's, and says which (ADR 0118).
 - **Inbox** — the folder crateside consumes: audio files and zips saved there become tracks.
 - **Source video ID** — the YouTube video identifier a YouTube track came from, embedded in each stem
   file at separation time and so surviving renames. The durable anchor from a stem on disk back

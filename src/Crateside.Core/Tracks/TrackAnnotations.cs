@@ -2,6 +2,7 @@ using Crateside.Core.Familiarity;
 using Crateside.Core.Genres;
 using Crateside.Core.Imports;
 using Crateside.Core.Marks;
+using Crateside.Core.MusicBrainz;
 using Crateside.Core.Naming;
 using Crateside.Core.Orchestration.Download;
 using Crateside.Core.Orchestration.Jobs;
@@ -23,6 +24,10 @@ public sealed record TrackAnnotations
     /// <summary>What the source of a track not taken from the playlist said about its release, by track key.</summary>
     public IReadOnlyDictionary<string, Release> Releases { get; init; } =
         new Dictionary<string, Release>();
+
+    /// <summary>What MusicBrainz said about each track's release, by track key (ADR 0118).</summary>
+    public IReadOnlyDictionary<string, ReleaseFill> ReleaseFills { get; init; } =
+        new Dictionary<string, ReleaseFill>();
 
     /// <summary>The artist and title a file's own tags give, by track key.</summary>
     public IReadOnlyDictionary<string, TagNames> TagNames { get; init; } =

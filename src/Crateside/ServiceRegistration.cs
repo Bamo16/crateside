@@ -13,6 +13,7 @@ using Crateside.Core.Library;
 using Crateside.Core.Loudness;
 using Crateside.Core.Lrclib;
 using Crateside.Core.Marks;
+using Crateside.Core.MusicBrainz;
 using Crateside.Core.Naming;
 using Crateside.Core.Orchestration;
 using Crateside.Core.Orchestration.Download;
@@ -180,6 +181,7 @@ public static class ServiceRegistration
             .AddLrclib()
             .AddSourceOffsets()
             .AddMarks()
+            .AddMusicBrainz()
             .AddNaming()
             .AddOrchestration()
             .AddPlaylist()
@@ -261,6 +263,16 @@ public static class ServiceRegistration
         services.AddSingleton<GenreStore>();
         services.AddSingleton<GenreLookup>();
         services.AddHostedService<GenreWorker>();
+
+        return services;
+    }
+
+    private static IServiceCollection AddMusicBrainz(this IServiceCollection services)
+    {
+        services.AddSingleton<MusicBrainzGate>();
+        services.AddSingleton<ReleaseFillStore>();
+        services.AddSingleton<ReleaseLookup>();
+        services.AddHostedService<ReleaseFillWorker>();
 
         return services;
     }

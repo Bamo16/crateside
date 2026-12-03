@@ -9,6 +9,7 @@ using Crateside.Core.Ledger;
 using Crateside.Core.Library;
 using Crateside.Core.Loudness;
 using Crateside.Core.Marks;
+using Crateside.Core.MusicBrainz;
 using Crateside.Core.Orchestration;
 using Crateside.Core.Orchestration.Download;
 using Crateside.Core.Orchestration.Jobs;
@@ -112,6 +113,14 @@ public sealed record TrackRow
 
     /// <summary>What the source said about the release this track is from; null for a playlist track.</summary>
     public Release? Release { get; init; }
+
+    /// <summary>What MusicBrainz said about the release, kept beside <see cref="Release"/> (ADR 0118).</summary>
+    public ReleaseFill? ReleaseFill { get; init; }
+
+    /// <summary>The release in short phrases for a header line, from the source and MusicBrainz together.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> ReleaseLine =>
+        MusicBrainz.ReleaseLine.Describe(Release, ReleaseFill);
 
     /// <summary>The names the search compares, folded when the row is built; null reads them on demand.</summary>
     internal SearchNames? SearchNames { get; init; }

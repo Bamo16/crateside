@@ -2631,6 +2631,86 @@
         },
         "description": "What a track's source says about the release it came from, kept whatever the source (ADR 0077)."
       },
+      "ReleaseFill": {
+        "required": [
+          "trackKey",
+          "outcome",
+          "askedAt",
+          "attempts"
+        ],
+        "type": "object",
+        "properties": {
+          "trackKey": {
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ReleaseFillOutcome"
+          },
+          "askedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "attempts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "recordingId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "releaseId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "year": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "releaseType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverFile": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isSettled": {
+            "type": "boolean",
+            "description": "Answered, or out of tries: nothing more is asked."
+          }
+        },
+        "description": "What MusicBrainz said of a track's release, kept beside what its source said (ADR 0118)."
+      },
+      "ReleaseFillOutcome": {
+        "enum": [
+          "Filled",
+          "NoMatch",
+          "NoAnswer"
+        ]
+      },
       "ResolvedName": {
         "required": [
           "displayTitle",
@@ -4580,6 +4660,17 @@
               {
                 "description": "What the source said about the release this track is from; null for a playlist track.",
                 "$ref": "#/components/schemas/Release"
+              }
+            ]
+          },
+          "releaseFill": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What MusicBrainz said about the release, kept beside Release? TrackRow.Release (ADR 0118).",
+                "$ref": "#/components/schemas/ReleaseFill"
               }
             ]
           },

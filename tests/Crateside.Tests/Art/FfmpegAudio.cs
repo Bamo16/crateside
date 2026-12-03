@@ -73,6 +73,25 @@ internal static partial class FfmpegAudio
         Assert.True(outcome?.Succeeded, outcome?.StandardError);
     }
 
+    /// <summary>A JPEG of one color and the given size.</summary>
+    public static async Task MakePictureAsync(string path, int width, int height, string color)
+    {
+        var outcome = await Run([
+            "-v",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            $"color=c={color}:s={width}x{height}:d=1,format=yuvj420p",
+            "-frames:v",
+            "1",
+            path,
+        ]);
+
+        Assert.True(outcome?.Succeeded, outcome?.StandardError);
+    }
+
     /// <summary>The width and height of the picture in <paramref name="path"/>.</summary>
     public static async Task<(int Width, int Height)> SizeOfAsync(string path)
     {
