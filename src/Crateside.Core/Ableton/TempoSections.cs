@@ -16,7 +16,7 @@ public sealed record TempoSections(
     private const int StraightBars = 8;
 
     private const double SteadyBand = 0.02;
-    private const double DriftingBand = 0.12;
+    private const double DriftingBand = 0.10;
 
     // A loose stretch whose 4-bar tempos spread wider than this is a ramp between sections, not drift.
     private const double DriftStretchBand = 0.10;
@@ -92,7 +92,7 @@ public sealed record TempoSections(
         return Math.Max(0, high - SectionBars)..high;
     }
 
-    /// <summary>Greedy stretches whose levels stay within the band: 2% while mostly straight, 12% otherwise.</summary>
+    /// <summary>Greedy stretches whose levels stay within the band: 2% while mostly straight, 10% otherwise.</summary>
     private static List<Range> Segments(double[] levels, bool[] straight)
     {
         List<Range> segments = [];

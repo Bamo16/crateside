@@ -35,7 +35,7 @@ public sealed class TempoSectionsTests
     }
 
     [Fact]
-    public void Drifting_sections_12_percent_or_more_apart_are_two_tempos()
+    public void Drifting_sections_10_percent_or_more_apart_are_two_tempos()
     {
         var tempo = Of(Warp(1, [.. Alternating(118, 122, 88), .. Alternating(136, 140, 98)]));
 
@@ -46,7 +46,7 @@ public sealed class TempoSectionsTests
     }
 
     [Fact]
-    public void A_drift_that_moves_under_12_percent_stays_one_tempo()
+    public void A_drift_that_moves_under_10_percent_stays_one_tempo()
     {
         // Speeds up from about 82 to about 88 and stays there.
         var tempo = Of(Warp(1, [.. Alternating(81, 83, 40), .. Alternating(87, 89, 80)]));

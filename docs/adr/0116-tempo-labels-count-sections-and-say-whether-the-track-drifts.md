@@ -2,9 +2,9 @@
 
 - Status: Accepted
 - Date: 2026-12-02
-- Decided by the maintainer on 2026-12-02, each call as design brief 32 recommended, the drifting
-  line at 12% rather than 10% (`docs/design/briefs/32-tempo-at-a-glance.md`, handoff 32; #243,
-  #244). Supersedes [ADR 0049](0049-a-bpm-shows-only-the-precision-crateside-can-vouch-for.md)'s
+- Decided by the maintainer on 2026-12-02, each call as design brief 32 recommended, except the
+  drifting line: set at 12% that day, and put back to the brief's 10% on 2026-12-03 after he saw
+  *Money* at 12% (`docs/design/briefs/32-tempo-at-a-glance.md`, handoff 32; #243, #244). Supersedes [ADR 0049](0049-a-bpm-shows-only-the-precision-crateside-can-vouch-for.md)'s
   "`128`, never `128.00`"; refines [ADR 0038](0038-a-warps-bpm-is-the-stable-tempo-that-holds-longest.md)'s
   *Mostly steady*.
 
@@ -44,7 +44,7 @@ Live's four-beat bars, silent ones left out):
 - A bar is **straight** when it lies in a straight run (ADR 0038's 8 bars within 3 ms of one line).
   A straight bar's level is its run's tempo; any other bar's is the median of the 16 bars around it.
 - A **tempo section** is a stretch of **16 bars or more** whose levels stay within **2%** while its
-  bars are mostly straight, **12%** otherwise; a new one starts where the band would break. A
+  bars are mostly straight, **10%** otherwise; a new one starts where the band would break. A
   section inside another's range (each median within the other's span ±1%) is the same tempo again.
   Under 16 bars is a **short part**.
 - A warp **drifts** when under half its bars are straight; it **partly drifts** when half or more
@@ -66,10 +66,10 @@ or a named short part, with its parts bracketed.
 - With the decided lines the library counts 640 rows with no chip, 58 `drifts`, 6 `2 tempos`, 2
   `2 tempos · drifts` and 5 `part drifts` (all 711 rows, staging included, 2026-12-02), the brief's
   table exactly.
-- The brief's section figures were measured with the drifting band at 10%. At 12% the greedy cut
-  in *Pink Floyd – Money* falls later: it reads `~126 for 107 bars, ~132 for 78` where the brief
-  had `~136 for 98 bars, ~125 for 87`, so its headline is `~126`, not `~136`. *Andromedik –
-  Oblivion*'s intro reads 15 bars, not 14. No chip changes.
+- The drifting line was 12% for a day (2026-12-02), where the greedy cut in *Pink Floyd – Money* fell
+  later and read `~126 for 107 bars, ~132 for 78`, so its headline was `~126`. At 10% it reads
+  `~136 for 96 bars, ~125 for 89` (2026-12-03), the brief's headline `~136`. The chips are unchanged
+  (640 rows with no chip when staging held one more row, then 639; 58, 6, 2 and 5).
 - `WarpTempo.Shape` keeps ADR 0038's classes for what still uses them (the grid check, the auto
   warp's fate, the Dashboard's drift panel); `TrackTempo.Drifts` now reads the playing instead.
-- `WarpTempoReader.Version` 10: every kept tempo is read again once.
+- `WarpTempoReader.Version` 11 (10 before the line went back to 10%): every kept tempo is read again once.

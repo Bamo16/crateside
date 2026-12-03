@@ -255,11 +255,11 @@ by hand; everything below describes candidates against it.
   straight grid every time while the average tempo holds.
 - **Tempo change** — an intended change: a ritardando, an accelerando, or a section at a new
   tempo. Rare; the user warps these by hand and wants no automation for them. In a warp it is two
-  **tempo sections** 2% or more apart (12% where they drift); closer than that is one tempo with
+  **tempo sections** 2% or more apart (10% where they drift); closer than that is one tempo with
   **splices** (ADR 0116).
 - **Tempo section** — a stretch of 16 audible bars or more whose tempo stays within a band: 2% where
   its bars are **straight** (in a straight run, eight bars or more whose bar lines sit within 3 ms
-  of one line), 12% where they drift. A section returning to an earlier one's tempo is that tempo
+  of one line), 10% where they drift. A section returning to an earlier one's tempo is that tempo
   again. Under 16 bars is a **short part** (an intro, outro, break or ramp), named on Track
   details but never labelled on the row. A track's **tempos** are its sections' tempos, longest
   first; its headline is the longest one's (ADR 0116).
