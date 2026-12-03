@@ -20,7 +20,7 @@ Open any `.dc.html` in a browser. They need `support.js` beside them. Each is a 
 | `Crateside Tools Page.dc.html` | 1a · Partners inside **Tools** · 1b–1d · Re-Pitch · 2a · Re-Pitch inside Partners' table (not recommended) | Handoff 09 (#57, #58). |
 | `Crateside Settings Page.dc.html` | 1a · Settings, everyday · 1b · first run · 1c · removal confirm and failures | Handoff 10 (#74). |
 | `Crateside Dashboard.dc.html` | 1a · Counts becomes the Dashboard, whole page, sections folding (#78) | Handoff 11, built with differences in `DESIGN.md`. *Latest activity* in its *Over time* row is superseded by Activity Panel (handoff 21). |
-| `Crateside BPM Display.dc.html` | 1 · how each tempo state reads, everywhere a BPM shows (1a–1f) · 2 · how much a drifting tempo drifts: range, spread, tempo strip (2a–2c) | Handoff 13 (#92). |
+| `Crateside BPM Display.dc.html` | 1 · how each tempo state reads, everywhere a BPM shows (1a–1f) · 2 · how much a drifting tempo drifts: range, spread, tempo strip (2a–2c) | Handoff 13 (#92). The figure's dropped `.00` and the strip drawn only for a drifting tempo are superseded by Tempo At A Glance (handoff 32). |
 | `Crateside Warp View.dc.html` | 1 · each stem's warp in Track details: two markers (1a), dense with a stem on its own (1b), 8-bar zoom (1c), every provenance state (1d), both controls step by step (1e), zoom and room to grow (1f) | Handoff 14 (#97). The zoom pills and the zoomed-only overview strip (1c, 1f) are superseded by Playback (handoff 22). |
 | `Crateside Off Its Tempo.dc.html` | 1 · a warp that sits off its tempo: the BPM-cell mark and filter (1a), Track details (1b), the Off the grid row and True up step by step (1c), the shape of each state (1d) | Handoff 16 (#96). Delivered as a bundle (v2), then as a `.dc.html` that needs `support.js` (v3, which also draws the warp view's bar numbers and time axis). |
 | `Crateside Mode Beside Its Tag.dc.html` | 1 · a verdict's mode beside its tag: the Tracks Key cell (1a), the Track details band (1b), Why this key with sections (1c), Partners (1d, a proposal, superseded by handoff 19) | Handoff 17 (#114). |
@@ -30,6 +30,7 @@ Open any `.dc.html` in a browser. They need `support.js` beside them. Each is a 
 | `Crateside Activity Panel.dc.html` | 1 · the dashboard's Activity section: in place at 2000px, live, with filters, paging and opened rows (1a), every row state (1b), narrow, paged away, empty and folded (1c) | Handoff 21 (#189). Supersedes *Latest activity* in the Dashboard canvas's *Over time* row. |
 | `Crateside Playback.dc.html` | 1 · Track details with a header strip and a player: full width (1a), pinned (1b), at 56rem (1c) · 2 · the player's states, the header's variants, the upload card without its embed (2a) · 3 · the warp view with an always-on window: live (3a), every state of the window (3b), seeking (3c) | Handoff 22 (#105). The Design artifact keeps one file per artboard; here they are stacked in one file. The warp view's head line gains *Edit the warp* in Warp Editing (handoff 24). |
 | `Crateside Warp Editing.dc.html` | 1 · Track details with the edit bar open on a starter (1a), the head line offered and refused (1b) · 2 · the edit bar: each kind of edit, the maintainer's warp, Close's question, *Saves to* (2a), at 56rem (2b) · 3 · the ruler and lanes holding a draft, the clip-start notch dragged, `/2` (3a) · 4 · saving, saved with Undo, *Not saved*, a failed write, the lane detail (4a), the leave prompt (4b) | Handoff 24 (#105, #103). |
+| `Crateside Tempo At A Glance.dc.html` | 1 · the BPM figure and the tempo chip: the Tracks rows, with the column test, every case, two hovers and the worst cases (1a), Track details' BPM cell and tempo strip with sections (1b), the reference (1c) | Handoff 32 (#243, #244). Supersedes the figure's dropped `.00` and the drift-only strip of BPM Display. The Design artifact keeps one file per artboard; here they are stacked in one file. |
 | `Crateside Brand.dc.html` | 1 · five marks · 2 · fifteen more | **1a chosen** (interim). The rest are kept in case the brand is revisited. |
 
 ### `handoffs/`: what was sent to the implementing agent each time
@@ -63,6 +64,7 @@ The written spec for each canvas turn, in the order it was sent. The later ones 
 | `21-activity.md` | Activity Panel | #189 |
 | `22-playback.md` | Playback | #105 |
 | `24-warp-editing.md` | Warp Editing | #105, #103 |
+| `32-tempo-at-a-glance.md` | Tempo At A Glance | #243, #244 |
 
 ### `brand/`: the 1a assets
 `mark.svg` (header), `favicon.svg` plus PNG fallbacks (browser tab), `lockup.svg` (README), `mark-tile.svg` (app icon). Usage rules are in `handoffs/04-brand.md`.
