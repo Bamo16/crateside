@@ -1,6 +1,6 @@
 # 0069 — A verdict is checked against its evidence before it is recorded
 
-- Status: Accepted
+- Status: Accepted; amended by [ADR 0119](0119-a-verdict-shows-what-it-rests-on-and-its-confidence-is-calculated-from-that.md) on 2026-12-04: the HIGH check and its cap go, since confidence is calculated from the verdict's basis
 - Date: 2026-10-28
 - Amends [ADR 0055](0055-crateside-owns-the-key-judge-and-its-ledger.md): what a verdict file is checked for. Amends [ADR 0067](0067-a-judge-off-the-claude-limit-is-not-held-by-it.md): how long a rate-limited endpoint is held.
 

@@ -23,12 +23,13 @@ The schema is EF Core's, changed only by a migration in `Ledger/Migrations/` and
 start. Enums are stored by name (`Dorian`, `ChordRecognizer`); times as round-trip text in UTC.
 
 - **Runs**: one verdict each. `Song` is the identity a later run supersedes (latest
-  `RecordedAt` wins), compared without case. The verdict is `Confidence` (`High`, `Medium`,
-  `Low`, `Withheld`) and a tonal center, `Tonic` (sharps only: `C#`, never `Db`) and `Mode`
+  `RecordedAt` wins), compared without case. The verdict is a tonal center, `Tonic` (sharps only: `C#`, never `Db`) and `Mode`
   (one of the seven diatonic modes), both null only when withheld. `DecidedBy` is who made the verdict:
   `Judge` (an agent session; every run recorded before the column, the imported history
   included), `Rules` (crateside's rules, which rule only on what the evidence and the pages agree on)
-  or `Person` (the key chosen on the song page); ADR 0076. `Mixed` marks two modes on
+  or `Person` (the key chosen on the song page); ADR 0076. `Confidence` (`High`, `Medium`, `Low`, `Withheld`, or `Unknown` where the judge wrote none) is what
+  the decider wrote: history that nothing acts on. The confidence in use is calculated when a run is
+  read, from its basis (ADR 0119), and never stored. `Mixed` marks two modes on
   one tonic, the center being the harmony's. `SourceUrl` is the upload the audio came from,
   or `track:<key>` for a track that is not on YouTube (ADR 0077); null only with `LocalSource`. `WithheldReasoning` is the reasoning of the first pass when it asked for windows, kept once here. `Direction` is the user's note sent with windows. `Evidence`
   is the detectors' report as JSON. `Lookups` is what the lookup found on each site before the
@@ -81,6 +82,11 @@ restores both. They change; a run does not.
   `LookupVersion` say when and by which matching it was asked; `Settled` is the person's answer. The
   value written is `Settled`, else what the two votes say of the numbers, unless the person took it off
   in Live. `Tagged`, `Rejected` and `RemovalsSeen` are kept as `Genres` keeps them.
+- **PageContributors**: how many contributors a Hooktheory page cited by a run has (`Contributors`, null
+  where the page is no TheoryTab), by `Url`, fetched once and read into a verdict's basis (ADR 0119).
+- **RefreshedPages**: the pages a later lookup found for a judged track, by `TrackKey` and `Origin`
+  (`refresh` or `working set`), as the lookup's JSON in `Lookups` and `Cited`. Read into a basis; no run
+  is rewritten.
 - **ReleaseFills**: what MusicBrainz said of a track's release ([ADR 0118](adr/0118-release-year-label-and-cover-are-filled-from-musicbrainz.md)),
   by `TrackKey`: `Outcome` (`Filled`, `NoMatch`, `NoAnswer`), `AskedAt`, `Attempts` (three unanswered
   tries settle it), and for a match `RecordingId`, `ReleaseId` (the earliest official release),
@@ -113,7 +119,7 @@ mode reduced to major or minor (A Dorian is tagged A minor).
 A run is refused only where a wrong value would be
 worse than no run:
 
-- a confidence outside the four, or a center missing on a verdict that is not withheld;
+- a center missing on a verdict that is not withheld;
 - a tonic not in the sharp spelling, or a mode outside the seven;
 - no source URL without `LocalSource`, or a source URL that is neither http(s) nor a `track:<key>`;
 - a source kind outside the five;

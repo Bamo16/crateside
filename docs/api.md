@@ -41,6 +41,11 @@ When no track matches a `search` exactly, `rows` are the closest in spelling (at
 a track's upload titles are not compared) and `nearMatches` is `true`; it is `false` for exact hits
 and for any request without a `search`.
 
+`confidence` is calculated from the verdict's `basis` (ADR 0119); `recordedConfidence` on the verdict is
+what the decider wrote, `Unknown` where the judge wrote none. A track's detail carries `basis` on its
+verdict (readings with their stance, pages with tier and stance, `yourCall`, `overDissent`,
+`placedSecondCentre`, `corpus`, `line`), and each row carries `basisWord` and `basisLine`.
+
 `decidedBy` says who made a row's verdict: `Judge`, `Rules` (crateside's own rules) or `Person`
 (chosen on the song page); `waitingForPerson` is true for a track the rules left open while no judge
 is set up (ADR 0076). `NeedsAttention` includes such a track.

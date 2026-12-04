@@ -40,6 +40,7 @@ MAJOR_MODES = {"major", "maj", "", "ionian", "lydian", "mixolydian"}
 KEY = re.compile(r"^\s*([A-Ga-g])([#♯b♭]?)\s*([A-Za-z]*)")
 DETECTORS = {"ffmpeg_keydetect": "keydetect", "madmom": "madmom", "essentia_edma": "Essentia"}
 CONFIDENT_MADMOM = 0.80
+FIRM_KEYDETECT = 0.80  # Bamo's call 3, 2026-12-03: keydetect and one backer below this, no page: LOW
 TAGGED = {"HIGH", "MEDIUM"}
 
 
@@ -331,6 +332,8 @@ def basis(v):
         madmom = stances["madmom"]
         if madmom[0] == "dissents" and (madmom[2] or 0) >= CONFIDENT_MADMOM:
             return 11, "LOW", counted, stances
+        if (stances["keydetect"][2] or 0) < FIRM_KEYDETECT:
+            return 11, "LOW", counted, stances
         return 10, "MEDIUM", counted, stances
     if mm and ed:
         return 12, "LOW", counted, stances
@@ -514,7 +517,7 @@ set were counted. Produced by `scripts/verdict_basis.py --working-set --refresh 
 
 **Bamo's call**: write the key you hear, "ok" to let it park, or "keep" to keep today's key tagged.
 **Row** is the calculation row that gave LOW (6: one silver page alone; 8: a page states another key;
-11: keydetect and one backer with madmom dissenting at 0.80 or more; 12: madmom and Essentia against
+11: keydetect and one backer with madmom dissenting at 0.80 or more, or keydetect r below 0.80; 12: madmom and Essentia against
 keydetect; 13: one detector or none). Tiers: gold, silver and bronze as keydetect-harness ranks pages;
 bronze pages are shown and never counted.
 

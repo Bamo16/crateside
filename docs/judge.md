@@ -7,6 +7,8 @@ the file and records it in the [ledger](ledger.md). Decided in
 
 ## Rules first
 
+The rules' thresholds below decide who rules; the confidence of any verdict is calculated from its basis (ADR 0119).
+
 The judge is the second thing asked. Once a track's evidence is complete and its pages are looked
 up, `VerdictRules` rules on it if it can (ADR 0076), recording a run with `DecidedBy = Rules` and
 running no session:
@@ -71,10 +73,10 @@ verdict stage counts it as a strike.
 **Checked against the evidence** (ADR 0069), after the ledger's rules: the center's key must appear
 in what the session was given or wrote (readings, runner-ups and key events, fetched pages, sources,
 candidates, sections; a mode collapses to its major or minor), or the file is refused like any
-other. A HIGH must be backed as the prompt asks: two of keydetect, madmom and Essentia on the
-center's key, a tonic check, a human source that agrees, and no recorded authoritative source
-stating another key (a Hooktheory page the work order marked thin excepted). After the one resume it is recorded
-as MEDIUM, with a line in its reasoning saying it was capped and why.
+other. The verdict file carries no confidence: it is calculated when the verdict is read, from what the
+verdict rests on ([ADR 0119](adr/0119-a-verdict-shows-what-it-rests-on-and-its-confidence-is-calculated-from-that.md)),
+and the HIGH check and cap of ADR 0069 are gone. A file may still write `"confidence": "WITHHELD"`; any
+other value it writes is kept as the recorded confidence and counts for nothing.
 
 **Windows.** A WITHHELD verdict may ask for up to four windows, in seconds. crateside detects
 over each, resumes the same session once with that evidence, and records whatever it writes
@@ -117,7 +119,7 @@ Under `Judge` in `appsettings.json`, user-secrets or the environment (`Judge__Mo
 |---|---|---|
 | `Kind` | `ClaudeCode` if a `claude` executable is on PATH, else `None` | which judge runs what crateside's rules leave open: `ClaudeCode` or `None`. With `None` no session ever runs and the song page asks the person; Re-judge and Judge from these bars are not offered ([ADR 0076](adr/0076-crateside-rules-first-and-the-person-is-the-judge-of-the-rest.md)). Read once at start |
 | `Model` | `sonnet` | passed to `claude --model` |
-| `Ear` | `Hint` | how much the user's own reading of a key counts: `Hint` (weighed, never raising confidence by itself) or `HumanSource` (counted like an authoritative source). Settings → **Your ear** overrides it, and is read on every run |
+| `Ear` | `Hint` | how much the user's own reading of a key counts: `Hint` (weighed, counted for nothing by itself) or `HumanSource` (counted as a silver page in the basis). Settings → **Your ear** overrides it, and is read on every run |
 | `Environment` | empty | variables set for the judge process only |
 
 ### The endpoint

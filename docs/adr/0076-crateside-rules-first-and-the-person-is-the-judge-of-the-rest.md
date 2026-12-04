@@ -1,6 +1,6 @@
 # 0076 - crateside rules on a key first, and the person is the judge of the rest
 
-- Status: Accepted
+- Status: Accepted; amended by [ADR 0119](0119-a-verdict-shows-what-it-rests-on-and-its-confidence-is-calculated-from-that.md) on 2026-12-04: one calculated confidence for the rules, the judge and the person
 - Date: 2026-11-03
 - For [#164](https://github.com/Bamo16/crateside/issues/164). Amends
   [ADR 0055](0055-crateside-owns-the-key-judge-and-its-ledger.md) (the judge is no longer the only

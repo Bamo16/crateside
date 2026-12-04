@@ -138,8 +138,8 @@ are shown and never counted. Keys are compared collapsed to major or minor.
 | 7 | a page states another key; two detectors agree, or more gold pages agree than dissent | MEDIUM | the judge prompt's cap, now for everyone. OWNED |
 | 8 | a page states another key, otherwise | LOW | |
 | 9 | no page; all three detectors | MEDIUM | 99.0% against the judge (note of 2026-11-19). MEASURED |
-| 10 | no page; keydetect and one backer, no confident madmom dissent | MEDIUM | 93.3%, and 96.8% at `r` ≥ 0.80 (same note). MEASURED |
-| 11 | no page; keydetect and one backer, madmom dissents at 0.80 or more | LOW | right on 2 of 6 (ADR 0076's amendment). MEASURED, small |
+| 10 | no page; keydetect and one backer, no confident madmom dissent, keydetect's `r` 0.80 or more | MEDIUM | 96.8% at `r` ≥ 0.80 (same note); 16 of 21 against pages (call 3's count). MEASURED |
+| 11 | no page; keydetect and one backer, and madmom dissents at 0.80 or more or keydetect's `r` is below 0.80 | LOW | right on 2 of 6 (ADR 0076's amendment); 17 of 27 below 0.80 (call 3, Bamo 2026-12-03). MEASURED, small |
 | 12 | no page; madmom and Essentia against keydetect | LOW | 71.4% (note of 2026-11-19). MEASURED |
 | 13 | no page; one detector or none | LOW | |
 | — | the run withheld | WITHHELD, an outcome | |
@@ -258,18 +258,17 @@ then the details folded under it.
 
 ## For Bamo to decide
 
-1. **The switch-over.** 113 verdicts drop below the tag line: they lose their key on the Tracks page
-   and gain the Key caveat in Live (key tags already written stay). Recommendation: refresh their
-   pages and read their missing detectors first, recount, then give the rest to Bamo once as a review
-   list with each basis and a blank for his call. Nothing parks before he has seen it; after that
-   the calculation acts on its own.
-2. **Your call is HIGH whatever the evidence says.** Recommendation: yes. The tag follows the person
+All three **decided 2026-12-03 (Bamo)**; the build is ADR 0119.
+
+1. **The switch-over: decided, as recommended.** 113 verdicts drop below the tag line: they lose their
+   key on the Tracks page and gain the Key caveat in Live (key tags already written stay). Their pages
+   are refreshed and their missing detectors read first, then recounted; the rest go to Bamo once as a
+   review list with each basis and a blank for his call. Nothing parks before he has seen it; after
+   that the calculation acts on its own.
+2. **Your call is HIGH whatever the evidence says: decided, yes.** The tag follows the person
    (ADR 0076), and the line shows when the detectors dissent. In the harness's terms it is bronze.
-3. **Decided 2026-12-03 (Bamo): LOW**, after the count below (right 17 of 27). The rest of this item
-   is the earlier proposal.
-   **keydetect and one backer below `r` 0.80, no page, is tagged (MEDIUM).** Recommendation: yes,
-   93.3% against the judge. LOW would park 31 more verdicts, and keep parked the 4 that row 10
-   lifts.
+3. **keydetect and one backer below `r` 0.80, no page: decided, LOW** (not MEDIUM), after the count
+   below (right 17 of 27). Row 10 is the `r` ≥ 0.80 case only; row 11 takes the rest.
 
 ## Call 3 counted (MEASURED, 2026-12-03)
 

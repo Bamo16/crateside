@@ -67,8 +67,8 @@ the views, and running the workflow.
   and is never the verdict itself.
 - **Decided by** — who made a verdict: the **judge** (an agent session), **rules** (crateside
   rules on a key by itself when two detectors and every page agree, or all three detectors
-  agree and no page states a key) or the **person** (chosen on the song page, recorded HIGH and
-  shown as "your call"). With no judge, a track the rules leave open waits for the person
+  agree and no page states a key) or the **person** (chosen on the song page, shown as "your call"
+  and HIGH by the calculation's first row). With no judge, a track the rules leave open waits for the person
   ([ADR 0076](docs/adr/0076-crateside-rules-first-and-the-person-is-the-judge-of-the-rest.md)).
 - **Tonal center** — a tonic and a **diatonic mode**: *A Dorian*, *E minor*. What the music
   is, as a person transcribing it would name it.
@@ -130,8 +130,22 @@ the views, and running the workflow.
   **authoritative** (human analysis, published sheet music), **corroborating** (human
   transcription), **chord recognizer** (its chords are evidence, its key never is) and
   **algorithmic** (shares the detectors' failure modes, so corroboration only). A kind, not a rank.
-- **Confidence** — HIGH, MEDIUM or LOW on a verdict, from detector agreement plus corroboration
-  by human sources. Governs whether a tag is recommended.
+- **Confidence** — HIGH, MEDIUM or LOW on a verdict, calculated from its **basis** by one table
+  whoever decided, when the verdict is read, never stored
+  ([ADR 0119](docs/adr/0119-a-verdict-shows-what-it-rests-on-and-its-confidence-is-calculated-from-that.md)).
+  Governs whether a tag is recommended. What the decider wrote is the **recorded confidence**, history
+  only; the judge writes none. **Withheld** is an outcome, "no single key to give", not a confidence.
+- **Basis** — what a verdict rests on: its **readings**, its **pages**, the person's call or ear, and the
+  **judge's part**. Derived when the verdict is read and shown on the song page as one line instead of a
+  grade, with the Tracks page's word for it: page-backed, detectors only, over a dissent, your call.
+- **Agrees / dissents / unread** — a detector's stance on a verdict's key. A missing reading is unread,
+  never a dissent. A **confident dissent** is madmom dissenting at 0.80 or more.
+- **Page tier** — gold, silver or bronze: keydetect-harness's ranking of a page, set by its site and what
+  the page shows (contributors, edition). Only gold and silver pages count. Beside the **source kind**,
+  which stays as the judge records it.
+- **Corpus confidence** — keydetect-harness's high, medium or low, computed from a basis's pages alone
+  (a page stating another key makes it disputed); detectors never enter it.
+- **Your call** — the person set the key. **Judge's part** — "over a dissent", or "placed a second centre".
 - **Tonic check** — the argument, against the chord progression and key flicker, for why the
   verdict's tonic is the tonic and not its relative. Owed on every run, and recorded apart from
   the reasoning because it is read against the chords it argues about. It says what the music
@@ -546,9 +560,9 @@ it. The two run types below are named after which of **evidence** and **verdict*
 - **Verdict file** — what a verdict run's session writes, and the only thing it writes: the
   verdict, its sources and its reasoning, or a WITHHELD asking for **windows**. crateside
   checks it and records it in the ledger ([docs/judge.md](docs/judge.md)). Besides the ledger's
-  rules it must name a key the evidence holds, and a HIGH in it must be backed, or it is resumed
-  once and then refused or capped at MEDIUM
-  ([ADR 0069](docs/adr/0069-a-verdict-is-checked-against-its-evidence-before-it-is-recorded.md)).
+  rules it must name a key the evidence holds, or it is resumed once and then refused
+  ([ADR 0069](docs/adr/0069-a-verdict-is-checked-against-its-evidence-before-it-is-recorded.md)); it
+  carries no confidence, which is calculated.
 - **Handoff** — the stage that moves a track's finished stems out of the transient
   stems output and into **Staging**, which is the line between the automated
   and the human halves of the workflow. It is what makes the stems output transient
