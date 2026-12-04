@@ -27,14 +27,6 @@
     color: var(--text-50);
 }
 
-/* Indented to the value it qualifies: the label's 88px and the line's 10px gap. */
-.tag-detail {
-    padding-left: 98px;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--text-50);
-}
-
 .choice-strip {
     display: flex;
     flex-direction: column;
@@ -76,4 +68,297 @@
     font-size: 12px;
     line-height: 1.5;
     color: var(--text-50);
+}
+
+/* The label's second line is a vocal stem's own name. */
+.tag-sub {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--text-75);
+}
+
+.tag-sub.inline {
+    display: inline;
+    margin-left: 8px;
+}
+
+.strip-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 28px;
+}
+
+.choice-strip .outline.clear {
+    margin-left: auto;
+}
+
+/* The origin line is the fold's opener: directly under the tag line, cancelling the group's 6px gap. */
+.tag-origin {
+    display: block;
+    margin-top: -6px;
+    padding-left: 98px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-50);
+}
+
+summary.tag-origin {
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+summary.tag-origin::-webkit-details-marker {
+    display: none;
+}
+
+summary.tag-origin:hover {
+    color: var(--text-75);
+}
+
+.origin-text {
+    display: inline-block;
+    max-width: calc(100% - 12px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+}
+
+summary.tag-origin.wraps .origin-text {
+    display: inline;
+    max-width: none;
+    white-space: normal;
+}
+
+summary.tag-origin::after {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-left: 6px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-1px) rotate(-45deg);
+    vertical-align: middle;
+}
+
+details[open] > summary.tag-origin::after {
+    transform: translateY(-3px) rotate(45deg);
+}
+
+.origin-text ::deep .pair {
+    white-space: nowrap;
+}
+
+.origin-text ::deep .pair-genre {
+    color: var(--text-75);
+}
+
+/* It pushes what is below down and never overlays. */
+.fold {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 8px 0 6px;
+    padding: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+}
+
+.fold ::deep .fold-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fold ::deep .fold-section + .fold-section {
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+}
+
+.fold ::deep .fold-label {
+    font-size: 10.5px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-40);
+}
+
+.fold ::deep .g-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+}
+
+.fold ::deep .g-name {
+    flex: none;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.fold ::deep .g-origin {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--text-50);
+}
+
+.fold ::deep .restore {
+    font: inherit;
+    font-size: 12px;
+    color: var(--text-50);
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    padding: 3px 10px;
+    cursor: pointer;
+}
+
+.fold ::deep .restore:hover:not(:disabled) {
+    border-color: var(--text-40);
+}
+
+.fold ::deep .styles {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-60);
+}
+
+.fold ::deep .own {
+    display: flex;
+    gap: 6px;
+}
+
+.fold ::deep .own-input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 6px;
+    padding: 4px 9px;
+}
+
+.fold ::deep .own-input.refused {
+    border-color: rgba(236, 231, 220, 0.75);
+}
+
+.fold ::deep .refusal {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text);
+}
+
+.fold ::deep .suggest {
+    display: flex;
+    flex-direction: column;
+    background: var(--raised);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 6px;
+}
+
+.fold ::deep .suggest button {
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    color: var(--text);
+    background: transparent;
+    border: 0;
+    padding: 4px 9px;
+    cursor: pointer;
+}
+
+.fold ::deep .suggest button.active,
+.fold ::deep .suggest button:hover {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.fold ::deep .nums {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto 8px;
+    column-gap: 8px;
+    row-gap: 6px;
+    align-items: center;
+}
+
+.fold ::deep .nums .label {
+    font-size: 11.5px;
+    color: var(--text-60);
+    white-space: nowrap;
+}
+
+.fold ::deep .nums .figure {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    font-weight: 400;
+    color: var(--text-60);
+}
+
+.fold ::deep .nums .figure.met {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.fold ::deep .nums .figure.none {
+    font-family: inherit;
+    font-size: 12px;
+}
+
+.fold ::deep .nums .cut {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11.5px;
+    color: var(--text-50);
+    white-space: pre;
+}
+
+.fold ::deep .nums .square {
+    width: 8px;
+    height: 8px;
+    box-sizing: border-box;
+    border: 1px solid var(--text-40);
+}
+
+.fold ::deep .nums .square.met {
+    background: var(--text);
+    border-color: var(--text);
+}
+
+.fold ::deep .result {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--text-60);
+}
+
+.fold ::deep .result.ruled {
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.fold ::deep .result b {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.fold ::deep .mono {
+    font-family: "IBM Plex Mono", monospace;
 }

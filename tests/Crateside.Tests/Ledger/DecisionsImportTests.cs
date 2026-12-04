@@ -96,6 +96,7 @@ public sealed class DecisionsImportTests : IDisposable
                     Tagged = [],
                     Rejected = [],
                     RemovalsSeen = [],
+                    Origins = actual.Origins,
                 },
                 actual with
                 {
@@ -106,6 +107,7 @@ public sealed class DecisionsImportTests : IDisposable
                     RemovalsSeen = [],
                 }
             );
+            Assert.Empty(actual.Origins);
             Assert.Equal(expected.Heard, actual.Heard);
             Assert.Equal(expected.Mine, actual.Mine);
             Assert.Equal(expected.Tagged, actual.Tagged);

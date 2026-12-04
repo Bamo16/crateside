@@ -9,17 +9,113 @@
 {
     @if (Row.Genre is { Genres: [_, ..] genres } record)
     {
-        <span class="cell-value" title="@Note(record)">@string.Join(", ", genres)</span>
+        <span class="cell-value" title="@TagOrigins.GenreWords(record)">@string.Join(", ", genres)</span>
     }
+}
+else if (TagOrigins.GenreNotLookedUp(Row.Genre))
+{
+    <ChoiceStrip Key="@("genre:" + Row.TrackKey)" Label="Genre" Choices="Choices" Quiet="true"
+                 EmptyText="@TagOrigins.NotLookedUp" />
 }
 else
 {
-    <ChoiceStrip Label="Genre" Choices="Choices" Value="@Chosen(Row.Genre)" Quiet="IsQuiet(Row.Genre)"
-                 Note="@Note(Row.Genre)" Disabled="_working" OnChoose="SettleGenre" />
+    var record = Row.Genre!;
+    var pairs = TagOrigins.GenreOrigins(record);
+    var mixed = pairs.Select(pair => pair.Origin).Distinct().Count() > 1;
+    var words = TagOrigins.GenreWords(record);
+
+    <ChoiceStrip Key="@("genre:" + Row.TrackKey)" Label="Genre" Choices="Choices"
+                 Value="@(record.Genres.Count > 0 ? string.Join(", ", record.Genres) : null)" EmptyText="No genre"
+                 OriginText="@words" OriginTitle="@words" Wraps="mixed" Disabled="_working" OnChoose="SettleGenre">
+        <OriginLine>
+            @if (mixed)
+            {
+                @for (var i = 0; i < pairs.Count; i++)
+                {
+                    var last = i == pairs.Count - 1;
+                    <span class="pair"><span class="pair-genre">@pairs[i].Genre</span> @(pairs[i].Origin + (last ? "" : " ·"))</span>
+                    @(last ? "" : " ")
+                }
+            }
+            else
+            {
+                @words
+            }
+        </OriginLine>
+        <Fold>
+            @if (pairs.Count > 0)
+            {
+                <div class="fold-section">
+                    @foreach (var (genre, origin) in pairs)
+                    {
+                        <div class="g-row">
+                            <span class="g-name">@genre</span>
+                            <span class="g-origin" title="@origin">@origin</span>
+                            <button class="outline" disabled="@_working" aria-label="@("Remove " + genre)"
+                                    @onclick="() => RemoveAsync(genre)">
+                                Remove
+                            </button>
+                        </div>
+                    }
+                </div>
+            }
+            @if (record.Removed is { Count: > 0 } removed)
+            {
+                <div class="fold-section">
+                    <span class="fold-label">Removed</span>
+                    @foreach (var genre in removed)
+                    {
+                        <div class="g-row">
+                            <button class="restore" disabled="@_working" aria-label="@("Restore " + genre)"
+                                    @onclick="() => RestoreAsync(genre)">
+                                @genre
+                            </button>
+                            <span class="g-origin">@TagOrigins.Removed</span>
+                        </div>
+                    }
+                </div>
+            }
+            @if (record.Styles.Count > 0)
+            {
+                <div class="fold-section">
+                    <span class="fold-label">Styles</span>
+                    <p class="styles">@string.Join(", ", record.Styles)</p>
+                </div>
+            }
+            <div class="fold-section">
+                <span class="fold-label">Your own genre</span>
+                <div class="own">
+                    <input class="own-input @(_refused ? "refused" : null)" aria-label="Your own genre" placeholder="Name"
+                           value="@_name" @oninput="Typed" @onkeydown="KeyPressed" />
+                    <button class="outline" disabled="@_working" @onclick="() => AddAsync(_name)">Add</button>
+                </div>
+                @if (_refused)
+                {
+                    <p class="refusal">@Refusal</p>
+                }
+                @if (Suggestions(record) is { Count: > 0 } offered)
+                {
+                    <div class="suggest">
+                        @for (var i = 0; i < offered.Count; i++)
+                        {
+                            var name = offered[i];
+
+                            <button class="@(i == _active ? "active" : null)" @onclick="() => AddAsync(name)">@name</button>
+                        }
+                    </div>
+                }
+            </div>
+        </Fold>
+    </ChoiceStrip>
 }
 
 @code {
+    public const string Refusal = "Not a genre name: no |, no control characters, no space at either end.";
+
     private bool _working;
+    private bool _refused;
+    private string _name = string.Empty;
+    private int _active = -1;
 
     [Parameter, EditorRequired]
     public required TrackRow Row { get; set; }
@@ -36,36 +132,91 @@ else
             )),
         ];
 
-    // The song's genres as written, crateside's as much as the person's (ADR 0087).
-    private static string? Chosen(GenreRecord? record) =>
-        record is { Genres: [_, ..] genres } ? string.Join(", ", genres) : null;
+    /// <summary>His own names on other songs that contain what is typed, minus the ones this song has.</summary>
+    private IReadOnlyList<string> Suggestions(GenreRecord record) =>
+        _name.Length is 0
+            ? []
+            : [
+                .. Genres
+                    .OwnNames()
+                    .Where(name =>
+                        name.Contains(_name, StringComparison.OrdinalIgnoreCase)
+                        && !record.Genres.Contains(name, StringComparer.OrdinalIgnoreCase)
+                    ),
+            ];
 
-    private static bool IsQuiet(GenreRecord? record) =>
-        record is null or { Genres.Count: 0, LookedUpAt: null };
+    private void Typed(ChangeEventArgs args)
+    {
+        _name = args.Value?.ToString() ?? string.Empty;
+        _refused = false;
+        _active = -1;
+    }
 
-    public static string Note(GenreRecord? record) =>
-        record switch
+    private async Task KeyPressed(KeyboardEventArgs args)
+    {
+        var offered = Row.Genre is { } record ? Suggestions(record) : [];
+
+        switch (args.Key)
         {
-            null or { LookedUpAt: null, Heard.Count: 0 } => "not looked up yet",
-            { IsTheUsersAnswer: true } => "your call",
-            { FromSources.Count: 0, LearnedFrom: { } artist } => $"from your answers for {artist}",
-            { Heard.Count: 0 } => "the sources know nothing of it",
-            { Genres.Count: 0, Rejected.Count: > 0 } => "you removed it",
-            { Genres.Count: 0 } => $"no genre for: {string.Join(", ", record.Styles.Take(4))}",
-            _ => $"looked up · styles: {string.Join(", ", record.Styles.Take(4))}",
-        };
+            case "ArrowDown" when offered.Count > 0:
+                _active = (_active + 1) % offered.Count;
+                break;
+            case "ArrowUp" when offered.Count > 0:
+                _active = (_active - 1 + offered.Count) % offered.Count;
+                break;
+            case "Enter":
+                await AddAsync(_active >= 0 && _active < offered.Count ? offered[_active] : _name);
+                break;
+        }
+    }
 
     private async Task SettleGenre(string? genre)
     {
         if (genre is null)
             return;
 
+        await Write(
+            () => Genres.Choose(Row.Song, genre),
+            UserActionKind.GenreSettled,
+            genre
+        );
+    }
+
+    private async Task AddAsync(string name)
+    {
+        if (name.Length is 0)
+            return;
+
+        // Not trimmed for him: a name with a space at either end is refused as typed.
+        if (!GenreVocabulary.IsName(name))
+        {
+            _name = name;
+            _refused = true;
+
+            return;
+        }
+
+        await Write(() => Genres.Choose(Row.Song, name), UserActionKind.GenreSettled, name);
+
+        _name = string.Empty;
+        _refused = false;
+        _active = -1;
+    }
+
+    private Task RemoveAsync(string genre) =>
+        Write(() => Genres.Remove(Row.Song, genre), UserActionKind.GenreRemoved, genre);
+
+    private Task RestoreAsync(string genre) =>
+        Write(() => Genres.Restore(Row.Song, genre), UserActionKind.GenreRestored, genre);
+
+    private async Task Write(Action change, UserActionKind kind, string genre)
+    {
         _working = true;
 
         try
         {
-            Genres.Choose(Row.Song, genre);
-            Actions.Record(Row.TrackKey, UserActionKind.GenreSettled, genre);
+            change();
+            Actions.Record(Row.TrackKey, kind, genre);
 
             await Tracks.RefreshAsync();
         }

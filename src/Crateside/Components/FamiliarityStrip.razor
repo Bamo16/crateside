@@ -5,9 +5,51 @@
 @inject TracksService Tracks
 @inject ActionLog Actions
 
-<ChoiceStrip Label="Familiarity" Choices="Choices" Value="@Row.Familiarity?.Written"
-             Quiet="Row.Familiarity is null or { Written: null, LookedUpAt: null }"
-             Note="@Note(Row.Familiarity)" Disabled="_working" OnChoose="Settle" />
+@if (Row.Familiarity is null or { Written: null, LookedUpAt: null })
+{
+    <ChoiceStrip Key="@("familiarity:" + Row.TrackKey)" Label="Familiarity" Choices="Choices" Quiet="true"
+                 EmptyText="@TagOrigins.NotLookedUp" />
+}
+else
+{
+    var record = Row.Familiarity!;
+    var words = TagOrigins.FamiliarityWords(record);
+    var byNumbers = FamiliarityVocabulary.FromReach(record.Listeners, record.Pageviews);
+    var listenersMet = record.Listeners >= FamiliarityVocabulary.ListenerCut;
+    var viewsMet = record.Pageviews >= FamiliarityVocabulary.PageviewCut;
+    var viewed = record.Pageviews is > 0 ? record.Pageviews : null;
+
+    <ChoiceStrip Key="@("familiarity:" + Row.TrackKey)" Label="Familiarity" Choices="Choices" Value="@record.Written"
+                 EmptyText="No familiarity" OriginText="@words" OriginTitle="@words"
+                 Disabled="_working" OnChoose="Settle">
+        <Fold>
+            <div class="nums">
+                <span class="label">ListenBrainz listeners</span>
+                @Figure(record.Listeners, listenersMet, "no match")
+                @Cut(record.Listeners, listenersMet, FamiliarityVocabulary.ListenerCut)
+                <span class="square @(listenersMet ? "met" : null)" role="img"
+                      aria-label="@(listenersMet ? "counted" : "not counted")"></span>
+
+                <span class="label">Wikipedia views a year</span>
+                @Figure(viewed, viewsMet, "no article")
+                @Cut(viewed, viewsMet, FamiliarityVocabulary.PageviewCut)
+                <span class="square @(viewsMet ? "met" : null)" role="img"
+                      aria-label="@(viewsMet ? "counted" : "not counted")"></span>
+            </div>
+            <div class="result ruled">
+                <span>By the numbers · <span class="mono">@((listenersMet ? 1 : 0) + (viewsMet ? 1 : 0))</span> of <span class="mono">2</span></span>
+                <b>@byNumbers</b>
+            </div>
+            @if (record.Written is { } written && written != byNumbers)
+            {
+                <div class="result">
+                    <span>Your call</span>
+                    <b>@written</b>
+                </div>
+            }
+        </Fold>
+    </ChoiceStrip>
+}
 
 @code {
     private bool _working;
@@ -24,25 +66,14 @@
             )),
         ];
 
-    /// <summary>What the value rests on: the song's listeners and its article's yearly views.</summary>
-    private static string Note(FamiliarityRecord? record) =>
-        record switch
-        {
-            null or { LookedUpAt: null } => "not looked up yet",
-            _ => string.Join(
-                " · ",
-                new[]
-                {
-                    record.Listeners is { } listeners
-                        ? $"{listeners:N0} listeners"
-                        : "no ListenBrainz match",
-                    record.Pageviews is > 0 and var views
-                        ? $"{views:N0} Wikipedia views a year"
-                        : "no Wikipedia article",
-                    record.Settled is null ? "from these numbers" : "your call",
-                }
-            ),
-        };
+    private static RenderFragment Figure(int? figure, bool met, string missing) =>
+        figure is { } number
+            ? @<span class="figure mono @(met ? "met" : null)">@number.ToString("N0")</span>
+            : @<span class="figure none">@missing</span>;
+
+    /// <summary>The cut it is measured against: <c>≥</c> when met, <c>&lt;</c> when not, the cut alone with no figure.</summary>
+    private static RenderFragment Cut(int? figure, bool met, int cut) =>
+        @<span class="cut">@(figure is null ? "  " : met ? "≥ " : "< ")@cut.ToString("N0")</span>;
 
     private async Task Settle(string? value)
     {

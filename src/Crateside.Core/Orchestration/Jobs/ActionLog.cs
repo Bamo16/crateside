@@ -156,4 +156,8 @@ public enum UserActionKind
     SourceRestored,
     Rejudged,
     MovedToLibrary,
+    GenreRemoved,
+    GenreRestored,
+    VocalSettled,
+    VocalCleared,
 }

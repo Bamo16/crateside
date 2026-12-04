@@ -1,60 +1,129 @@
-@if (Quiet)
+@implements IDisposable
+@inject TagChanges Changes
+
+@if (!Changing)
 {
-    <div class="tag-line">
-        <span class="tag-label">@Label</span>
-        <span class="tag-value quiet">@Note</span>
+    <div class="tag-line" title="@Title">
+        <span class="tag-label">@Label@if (SubLabel is { Length: > 0 }) {<span class="tag-sub">@SubLabel</span>}</span>
+        <span class="tag-value @(Value is null ? "quiet" : null)">@(Value ?? EmptyText)</span>
+        @if (!Quiet)
+        {
+            <button class="outline" disabled="@Disabled" aria-label="@(ButtonText + " " + Label.ToLowerInvariant())"
+                    @onclick="() => Changes.Show(Key)">
+                @ButtonText
+            </button>
+        }
     </div>
-}
-else if (Value is { } value && !_changing)
-{
-    <div class="tag-line">
-        <span class="tag-label">@Label</span>
-        <span class="tag-value">@value</span>
-        <button class="outline" disabled="@Disabled" @onclick="() => _changing = true">Change</button>
-    </div>
-    @if (Note is { Length: > 0 } note)
+    @if (Fold is not null)
     {
-        <span class="tag-detail">@note</span>
+        <details class="origin-fold">
+            <summary class="tag-origin @(Wraps ? "wraps" : null)">
+                <span class="origin-text" title="@OriginTitle">
+                    @if (OriginLine is not null)
+                    {
+                        @OriginLine
+                    }
+                    else
+                    {
+                        @OriginText
+                    }
+                </span>
+            </summary>
+            <div class="fold">@Fold</div>
+        </details>
+    }
+    else if (OriginText is { Length: > 0 } origin)
+    {
+        <span class="tag-origin plain">@origin</span>
     }
 }
 else
 {
     <div class="choice-strip">
-        <span class="tag-label">@Label</span>
+        <div class="strip-head">
+            <span class="tag-label">@Label@if (SubLabel is { Length: > 0 }) {<span class="tag-sub inline">@SubLabel</span>}</span>
+            <button class="outline" aria-label="@("Close " + Label.ToLowerInvariant())" @onclick="() => Changes.Close(Key)">
+                Close
+            </button>
+        </div>
         <div class="choices">
             @foreach (var choice in Choices)
             {
-                <button class="choice @choice.Tone" disabled="@Disabled" @onclick="() => Choose(choice.Value)">
+                <button class="choice @choice.Tone" disabled="@Disabled" aria-pressed="@(choice.Tone is not null)"
+                        @onclick="() => Choose(choice.Value)">
                     @choice.Text
                 </button>
             }
+            @if (CanClear)
+            {
+                <button class="outline clear" disabled="@Disabled" @onclick="Clear">Clear</button>
+            }
         </div>
-        @if (Note is { Length: > 0 } note)
+        @if (OriginText is { Length: > 0 } origin)
         {
-            <span class="choice-note">@note</span>
+            <span class="choice-note">@origin</span>
         }
     </div>
 }
 
 @code {
-    private bool _changing;
-
     [Parameter, EditorRequired]
     public required string Label { get; set; }
+
+    /// <summary>The stem a vocal line is for, under the label (or beside it, with the strip open).</summary>
+    [Parameter]
+    public string? SubLabel { get; set; }
+
+    /// <summary>The tag's own name among the group's strips, so only one Change strip is open at a time.</summary>
+    [Parameter, EditorRequired]
+    public required string Key { get; set; }
 
     [Parameter, EditorRequired]
     public required IReadOnlyList<Choice> Choices { get; set; }
 
-    /// <summary>The settled answer, which folds the strip to one line; null while it is still open.</summary>
+    /// <summary>The settled answer, drawn on the line; null draws <see cref="EmptyText"/> quietly.</summary>
     [Parameter]
     public string? Value { get; set; }
 
-    /// <summary>Nothing to choose from yet, so the strip is one line saying so, with no button.</summary>
+    /// <summary>What a line with no value says: <c>No genre</c>, <c>Not measured</c>.</summary>
+    [Parameter]
+    public string EmptyText { get; set; } = string.Empty;
+
+    /// <summary>Nothing to choose from yet, so the line is quiet with no button and no fold.</summary>
     [Parameter]
     public bool Quiet { get; set; }
 
+    /// <summary>The button that opens the pills: Change, or Set for a stem with no answer.</summary>
     [Parameter]
-    public string? Note { get; set; }
+    public string ButtonText { get; set; } = "Change";
+
+    /// <summary>The origin, or the reason there is no value, in words: the plain line, and the line while the pills are open.</summary>
+    [Parameter]
+    public string? OriginText { get; set; }
+
+    /// <summary>The origin line drawn with its genres named, when it has two origins; <see cref="OriginText"/> otherwise.</summary>
+    [Parameter]
+    public RenderFragment? OriginLine { get; set; }
+
+    /// <summary>The line wraps between pairs instead of cutting off: two origins among the genres.</summary>
+    [Parameter]
+    public bool Wraps { get; set; }
+
+    /// <summary>The origin line's full words, for its hover title.</summary>
+    [Parameter]
+    public string? OriginTitle { get; set; }
+
+    /// <summary>What the line's own hover title says, for a stem's full name.</summary>
+    [Parameter]
+    public string? Title { get; set; }
+
+    /// <summary>What waits behind the origin line, closed by default; null makes the origin line plain.</summary>
+    [Parameter]
+    public RenderFragment? Fold { get; set; }
+
+    /// <summary>The person has an answer to remove: the open strip draws Clear.</summary>
+    [Parameter]
+    public bool CanClear { get; set; }
 
     [Parameter]
     public bool Disabled { get; set; }
@@ -62,11 +131,29 @@ else
     [Parameter]
     public EventCallback<string?> OnChoose { get; set; }
 
+    [Parameter]
+    public EventCallback OnClear { get; set; }
+
+    private bool Changing => !Quiet && Changes.IsOpen(Key);
+
+    protected override void OnInitialized() => Changes.Changed += OnChanges;
+
+    public void Dispose() => Changes.Changed -= OnChanges;
+
+    private void OnChanges() => _ = InvokeAsync(StateHasChanged);
+
     private async Task Choose(string? value)
     {
-        _changing = false;
+        Changes.Close(Key);
 
         await OnChoose.InvokeAsync(value);
+    }
+
+    private async Task Clear()
+    {
+        Changes.Close(Key);
+
+        await OnClear.InvokeAsync();
     }
 
     /// <param name="Tone"><c>settled</c> (filled), or null.</param>
