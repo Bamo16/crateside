@@ -93,10 +93,35 @@
 
                 <div class="cell">
                     <div class="cell-head">
-                        <span class="label">Confidence</span>
+                        <span class="label">Basis</span>
                         <div class="line">
-                            <span class="mono value conf @KeyText.ConfidenceTone(Confidence) @(Verdict?.DecidedBy is DecidedBy.Person ? "call" : null)">@KeyText.Headline(Verdict?.DecidedBy, Confidence)</span>
+                            <span class="mono value conf @KeyText.ConfidenceTone(Confidence) @(Verdict?.DecidedBy is DecidedBy.Person ? "call" : null)">@KeyText.Headline(Verdict)</span>
                         </div>
+                        @if (Verdict?.Basis is { } basis)
+                        {
+                            <span class="note basis-line">@basis.Line@(basis.HeldForReview ? " (the calculation puts it below the tag line; it stays tagged until you have seen the review list)" : null)</span>
+                            <details class="basis-details">
+                                <summary>what it rests on</summary>
+                                <ul>
+                                    @foreach (var reading in basis.Readings)
+                                    {
+                                        <li>@reading.Name: @(reading.Stance is DetectorStance.Unread ? "never read it" : $"{KeyText.Spell(reading.Key)}{(reading.Confidence is { } r ? $" ({r:0.00})" : "")}, {reading.Stance.ToString().ToLowerInvariant()}")</li>
+                                    }
+                                    @foreach (var page in basis.Pages)
+                                    {
+                                        <li>@(page.IsCounted ? page.Why : $"{page.Why}, shown, not counted"): @(page.Stance is PageStance.Agrees ? "agrees" : $"states {KeyText.Spell(page.StatedKey)}")</li>
+                                    }
+                                    @if (basis.YourEar is { } ear)
+                                    {
+                                        <li>your ear: @ear</li>
+                                    }
+                                    @if (basis.Corpus is { } corpus)
+                                    {
+                                        <li>as keydetect-harness would rank these pages: @corpus.ToString().ToLowerInvariant()</li>
+                                    }
+                                </ul>
+                            </details>
+                        }
                         <span class="note">@ConfidenceNote</span>
                     </div>
                     <div class="cell-foot">
@@ -264,7 +289,7 @@
 
     private ShareSubject? ShareOf(RunEvidence run) =>
         Name is { } name
-            ? new(name, YouTubeId, HeadingKey, KeyText.Headline(Verdict?.DecidedBy, Confidence), Bpm?.Text)
+            ? new(name, YouTubeId, HeadingKey, KeyText.ShareHeadline(Verdict?.DecidedBy, Confidence), Bpm?.Text)
             : null;
 
     private string? Name => _row?.Title ?? _run?.DisplayName;

@@ -201,6 +201,12 @@ public sealed record TrackRow
 
     public KeyConfidence Confidence => Verdict?.Confidence ?? KeyConfidence.Unknown;
 
+    /// <summary>What the verdict rests on, in a word: page-backed, detectors only, over a dissent or your call (ADR 0119).</summary>
+    public string? BasisWord => Verdict?.Basis?.Word;
+
+    /// <summary>What the verdict rests on, as the song page's one line.</summary>
+    public string? BasisLine => Verdict?.Basis?.Line;
+
     /// <summary>Who made the current verdict; null when there is none (ADR 0076).</summary>
     public DecidedBy? DecidedBy => Verdict?.DecidedBy;
 

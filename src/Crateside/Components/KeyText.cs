@@ -15,8 +15,16 @@ public static class KeyText
     public static string Confidence(KeyConfidence confidence) =>
         confidence is KeyConfidence.Unknown ? "—" : confidence.ToString().ToUpperInvariant();
 
-    /// <summary>The song page's confidence tile: the band, or "your call", since the line under it names who decided.</summary>
-    public static string Headline(DecidedBy? by, KeyConfidence confidence) =>
+    public static string BasisWord(string? word) => word ?? "—";
+
+    /// <summary>The song page's basis tile: the basis word, or the outcome of a withheld verdict.</summary>
+    public static string Headline(LedgerRun? verdict) =>
+        verdict?.Basis is { Word: { } word } ? word
+        : verdict is { Confidence: KeyConfidence.Withheld } ? "no single key"
+        : "—";
+
+    /// <summary>The share card's confidence: the band, or "your call".</summary>
+    public static string ShareHeadline(DecidedBy? by, KeyConfidence confidence) =>
         by is DecidedBy.Person ? Byline(DecidedBy.Person) : Confidence(confidence);
 
     /// <summary>Who made the verdict, in a few words.</summary>

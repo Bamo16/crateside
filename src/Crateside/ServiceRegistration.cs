@@ -424,6 +424,8 @@ public static class ServiceRegistration
         services.AddSingleton<VerdictByRules>();
         services.AddSingleton<PageChoiceStore>();
         services.AddSingleton<PageChoices>();
+        services.AddSingleton<PageFacts>();
+        services.AddHostedService<BasisSwitchOverWorker>();
         services.AddSingleton<PersonsKey>();
         services.AddSingleton<JudgeSessions>();
         services.AddSingleton<JudgeDetection>();

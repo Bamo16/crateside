@@ -710,6 +710,90 @@
         },
         "description": "Bars int BarSpan.First to int BarSpan.Last, both included; shown as Live's selection, to the start of int BarSpan.End (ADR 0085)."
       },
+      "BasisPage": {
+        "required": [
+          "site",
+          "url",
+          "tier",
+          "stance",
+          "statedKey",
+          "contributors"
+        ],
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/PageTier"
+          },
+          "stance": {
+            "$ref": "#/components/schemas/PageStance"
+          },
+          "statedKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contributors": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "isCounted": {
+            "type": "boolean"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "description": "A human page that states a key, ranked, and whether it agrees with the verdict."
+      },
+      "BasisReading": {
+        "required": [
+          "name",
+          "stance",
+          "key",
+          "confidence"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "stance": {
+            "$ref": "#/components/schemas/DetectorStance"
+          },
+          "key": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "confidence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "isConfidentDissent": {
+            "type": "boolean",
+            "description": "madmom dissenting at 0.80 or more, the one dissent worth stopping for (ADR 0076)."
+          }
+        },
+        "description": "One of keydetect, madmom and Essentia, by where it stands on the verdict's key."
+      },
       "BeatCandidate": {
         "required": [
           "bpm",
@@ -932,6 +1016,15 @@
         },
         "description": "Where a default clip starts on Live's ruler, and whether that is a bar line."
       },
+      "CorpusConfidence": {
+        "enum": [
+          "Low",
+          "Medium",
+          "High",
+          "Disputed",
+          null
+        ]
+      },
       "DecidedBy": {
         "enum": [
           "Judge",
@@ -967,6 +1060,13 @@
           }
         },
         "description": "One sample crateside recycled."
+      },
+      "DetectorStance": {
+        "enum": [
+          "Unread",
+          "Agrees",
+          "Dissents"
+        ]
       },
       "DiatonicMode": {
         "enum": [
@@ -2043,7 +2143,22 @@
             "description": "The key as the song actually plays it (`D Dorian`), when it is modal."
           },
           "confidence": {
+            "description": "The confidence calculated from VerdictBasis? LedgerRun.Basis when the ledger was read (ADR 0119).",
             "$ref": "#/components/schemas/KeyConfidence"
+          },
+          "recordedConfidence": {
+            "description": "What the decider wrote; history, and nothing acts on it. Unknown where the judge wrote none.",
+            "$ref": "#/components/schemas/KeyConfidence"
+          },
+          "basis": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VerdictBasis"
+              }
+            ]
           },
           "decidedBy": {
             "$ref": "#/components/schemas/DecidedBy"
@@ -2231,6 +2346,21 @@
           }
         },
         "description": "A key as the page writes it, with the section it covers where the page says."
+      },
+      "PageStance": {
+        "enum": [
+          "Agrees",
+          "StatesAnother"
+        ],
+        "description": "What a page states of the verdict's key."
+      },
+      "PageTier": {
+        "enum": [
+          "Bronze",
+          "Silver",
+          "Gold"
+        ],
+        "description": "keydetect-harness's ranking of a page; only gold and silver pages count (ADR 0119)."
       },
       "ParkReason": {
         "enum": [
@@ -4781,6 +4911,20 @@
           "confidence": {
             "$ref": "#/components/schemas/KeyConfidence"
           },
+          "basisWord": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the verdict rests on, in a word: page-backed, detectors only, over a dissent or your call (ADR 0119)."
+          },
+          "basisLine": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the verdict rests on, as the song page's one line."
+          },
           "decidedBy": {
             "oneOf": [
               {
@@ -5503,6 +5647,98 @@
           "DoesNotHold",
           null
         ]
+      },
+      "VerdictBasis": {
+        "required": [
+          "row",
+          "confidence"
+        ],
+        "type": "object",
+        "properties": {
+          "row": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The row of the calculation that matched; 0 for a withheld verdict.",
+            "format": "int32"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/KeyConfidence"
+          },
+          "readings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BasisReading"
+            }
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BasisPage"
+            }
+          },
+          "yourCall": {
+            "type": "boolean",
+            "description": "The person set the key."
+          },
+          "yourEar": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the person said they hear, where it was sent with bars and counts for nothing here."
+          },
+          "overDissent": {
+            "type": "boolean",
+            "description": "The judge decided on a key the evidence stands against: fewer than two detectors name it, madmom dissents confidently, or a counted page states another."
+          },
+          "placedSecondCentre": {
+            "type": "boolean",
+            "description": "The judge placed a second key centre that something independent of it confirmed."
+          },
+          "corpus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CorpusConfidence"
+              }
+            ]
+          },
+          "heldForReview": {
+            "type": "boolean",
+            "description": "The calculation puts a tagged verdict below the tag line, and it stays tagged until the maintainer has seen the review list (ADR 0119)."
+          },
+          "countedPages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BasisPage"
+            }
+          },
+          "detectorsAgreeing": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "line": {
+            "type": "string",
+            "description": "The song page's one-line basis."
+          },
+          "word": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The Tracks page's word for the basis; null when the verdict is withheld."
+          }
+        },
+        "description": "What a verdict rests on, and the confidence calculated from it (ADR 0119). Derived when the verdict is read, never stored."
       },
       "WarpGrid": {
         "required": [

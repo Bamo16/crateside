@@ -58,7 +58,12 @@ static void Start(WebApplication app)
     if (respelled > 0)
         app.Logger.LogInformation("Respelled {Count} job lines to American spelling", respelled);
 
-    app.Services.GetRequiredService<Crateside.Core.Ledger.LedgerStore>().Start();
+    var ledger = app.Services.GetRequiredService<Crateside.Core.Ledger.LedgerStore>();
+
+    ledger.EarCounts =
+        app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Crateside.Core.Orchestration.Verdict.JudgeOptions>>().Value.Ear
+        is Crateside.Core.Orchestration.Verdict.EarWeight.HumanSource;
+    ledger.Start();
 
     foreach (
         var file in app.Services.GetRequiredService<Crateside.Core.Ledger.DecisionsImport>().Run()

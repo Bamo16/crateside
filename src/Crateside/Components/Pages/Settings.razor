@@ -754,6 +754,7 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
     private void SetEar(EarWeight ear)
     {
         Judge.Value.Ear = ear;
+        Ledger.EarCounts = ear is EarWeight.HumanSource;
         JudgeStore.RememberEar(ear);
     }
 

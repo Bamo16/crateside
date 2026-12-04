@@ -376,7 +376,7 @@
                 <span>Notes</span>
             }
             <span>Key</span>
-            <span>Confidence</span>
+            <span>Basis</span>
             <span class="right">BPM</span>
             <span>Genre</span>
             <span class="wide-cell">Familiarity</span>
@@ -492,7 +492,7 @@
                     }
                 </span>
 
-                <span class="mono conf @KeyText.ConfidenceTone(row.Confidence)" title="@(row.DecidedBy is { } by ? KeyText.Byline(by) : null)">@KeyText.Confidence(row.Confidence)</span>
+                <span class="mono conf @KeyText.ConfidenceTone(row.Confidence)" title="@row.BasisLine">@KeyText.BasisWord(row.BasisWord)</span>
 
                 <span class="mono bpm right @(row.Bpm is { } toned ? ToneClass(TempoFormat.Tone(toned, row.State is TrackState.ReadyToWarp)) : "none") @(bpm?.IsApproximate is true ? "approx" : null)" title="@bpm?.Note">@(bpm?.Head ?? "—")<span class="zeros">@bpm?.Zeros</span><span class="pad">@bpm?.Padding@if (bpm is { Mark: not OffMark.None })
                 {<OffMarkGlyph Mark="bpm.Mark" />}</span></span>
