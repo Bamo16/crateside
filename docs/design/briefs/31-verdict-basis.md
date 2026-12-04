@@ -265,7 +265,9 @@ then the details folded under it.
    the calculation acts on its own.
 2. **Your call is HIGH whatever the evidence says.** Recommendation: yes. The tag follows the person
    (ADR 0076), and the line shows when the detectors dissent. In the harness's terms it is bronze.
-3. **keydetect and one backer below `r` 0.80, no page, is tagged (MEDIUM).** Recommendation: yes,
+3. **Decided 2026-12-03 (Bamo): LOW**, after the count below (right 17 of 27). The rest of this item
+   is the earlier proposal.
+   **keydetect and one backer below `r` 0.80, no page, is tagged (MEDIUM).** Recommendation: yes,
    93.3% against the judge. LOW would park 31 more verdicts, and keep parked the 4 that row 10
    lifts.
 
