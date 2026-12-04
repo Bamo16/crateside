@@ -40,7 +40,8 @@ public sealed class FamiliarityStore(LedgerStore ledger)
         );
 
     /// <summary>The user's answer, which outranks whatever the numbers say.</summary>
-    public void Settle(string song, string value)
+    /// <param name="origin">Where the person gave it: the page, or Live.</param>
+    public void Settle(string song, string value, AnswerOrigin origin = AnswerOrigin.Page)
     {
         if (!FamiliarityVocabulary.IsValue(value))
             throw new ArgumentException($"'{value}' is not a familiarity.", nameof(value));
@@ -51,6 +52,7 @@ public sealed class FamiliarityStore(LedgerStore ledger)
                 record with
                 {
                     Settled = value,
+                    SettledOrigin = origin,
                     Rejected = [.. record.Rejected.Where(rejected => rejected != value)],
                 }
         );
@@ -68,6 +70,7 @@ public sealed class FamiliarityStore(LedgerStore ledger)
                 record with
                 {
                     Settled = record.Settled == value ? null : record.Settled,
+                    SettledOrigin = record.Settled == value ? null : record.SettledOrigin,
                     Rejected = [.. record.Rejected.Union([value])],
                     RemovalsSeen = [.. record.RemovalsSeen.Union([removal])],
                 }
@@ -176,8 +179,17 @@ public sealed class FamiliarityStore(LedgerStore ledger)
                 {
                     Song = song,
                     Settled = held.Settled ?? moved.Settled,
+                    SettledOrigin = held.Settled is not null
+                        ? held.SettledOrigin
+                        : moved.SettledOrigin,
                 },
-                _ => held with { Settled = held.Settled ?? moved.Settled },
+                _ => held with
+                {
+                    Settled = held.Settled ?? moved.Settled,
+                    SettledOrigin = held.Settled is not null
+                        ? held.SettledOrigin
+                        : moved.SettledOrigin,
+                },
             }
         ) with
         {
@@ -243,6 +255,17 @@ public sealed record FamiliarityRecord
     /// <summary>The user's answer, or null when they have not given one.</summary>
     public string? Settled { get; init; }
 
+    /// <summary>Where the settled value was given; null for one kept before it was recorded, which reads as the person's call (#193).</summary>
+    public AnswerOrigin? SettledOrigin { get; init; }
+
+    /// <summary>Where the written value came from, for the page to say; null when there is none (#193).</summary>
+    [JsonIgnore]
+    public FamiliarityOrigin? Origin =>
+        Written is null ? null
+        : Settled is null ? FamiliarityOrigin.LookedUp
+        : SettledOrigin is AnswerOrigin.Live ? FamiliarityOrigin.SetInLive
+        : FamiliarityOrigin.YourCall;
+
     /// <summary>Every value crateside has asked to be written onto the song's files.</summary>
     public IReadOnlyList<string> Tagged { get; init; } = [];
 
@@ -269,6 +292,14 @@ public sealed record FamiliarityRecord
     /// <summary>Values crateside asked to be written before that the song no longer has.</summary>
     [JsonIgnore]
     public IReadOnlyList<string> Retired => [.. Tagged.Where(value => value != Written)];
+}
+
+/// <summary>Where a song's familiarity came from, as the song page says it (#193).</summary>
+public enum FamiliarityOrigin
+{
+    LookedUp,
+    YourCall,
+    SetInLive,
 }
 
 /// <summary>What the sources said about one song.</summary>

@@ -14,7 +14,7 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204044328_PageFacts";
+    public override string LastMigrationId => "20261204142518_OriginPerAnswer";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -48,6 +48,9 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<string>("Settled")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("SettledOrigin")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("Tagged")
@@ -84,6 +87,12 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Mine")
                     .IsRequired()
                     .HasColumnType("TEXT");
+
+                b.Property<string>("Origins")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("{}");
 
                 b.Property<string>("RecordingMbid")
                     .HasColumnType("TEXT");
@@ -556,6 +565,9 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Answer")
                     .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Origin")
                     .HasColumnType("TEXT");
 
                 b.HasKey("Stem");

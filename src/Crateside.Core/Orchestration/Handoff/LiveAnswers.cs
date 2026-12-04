@@ -1,5 +1,6 @@
 using Crateside.Core.Familiarity;
 using Crateside.Core.Genres;
+using Crateside.Core.Ledger;
 using Crateside.Core.Vocals;
 
 namespace Crateside.Core.Orchestration.Handoff;
@@ -72,7 +73,7 @@ public sealed class LiveAnswers(
                 )
                     return false;
 
-                genres.Choose(edit.Song, genre);
+                genres.Choose(edit.Song, genre, AnswerOrigin.Live);
 
                 return true;
 
@@ -85,7 +86,7 @@ public sealed class LiveAnswers(
                 )
                     return false;
 
-                familiarity.Settle(edit.Song, value);
+                familiarity.Settle(edit.Song, value, AnswerOrigin.Live);
 
                 return true;
 
@@ -96,7 +97,7 @@ public sealed class LiveAnswers(
                 )
                     return false;
 
-                vocals.Settle(edit.Stem, vocal);
+                vocals.Settle(edit.Stem, vocal, AnswerOrigin.Live);
 
                 return true;
         }

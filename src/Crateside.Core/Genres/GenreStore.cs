@@ -41,30 +41,110 @@ public sealed class GenreStore(LedgerStore ledger)
     /// The person's genre: one of the 29 replaces the one they chose before, one of their own is
     /// added to the rest.
     /// </summary>
-    public void Choose(string song, string genre)
+    /// <remarks>A name that matches one of the 29 with its case ignored is that genre (#193).</remarks>
+    /// <param name="origin">Where the person gave it: the page, or Live.</param>
+    public void Choose(string song, string genre, AnswerOrigin origin = AnswerOrigin.Page)
     {
         if (!GenreVocabulary.IsName(genre))
             throw new ArgumentException($"'{genre}' cannot be a genre.", nameof(genre));
 
-        var isListed = GenreVocabulary.IsGenre(genre);
+        genre = GenreVocabulary.Canonical(genre);
 
+        Update(song, record => Chosen(record, genre, origin));
+    }
+
+    /// <summary>
+    /// Brings back a genre the person removed, leaving every other genre as it is. Only when that
+    /// does not bring it back (it was their own, or the sources no longer give it) is it chosen,
+    /// which for one of the 29 replaces the rest (#193).
+    /// </summary>
+    public void Restore(string song, string genre) =>
         Update(
             song,
             record =>
-                record with
+            {
+                var restored = record with
                 {
-                    Mine =
-                    [
-                        .. record
-                            .Mine.Where(mine => !isListed || !GenreVocabulary.IsGenre(mine))
-                            .Where(mine => mine != genre),
-                        genre,
-                    ],
-                    Learned = isListed ? null : record.Learned,
-                    LearnedFrom = isListed ? null : record.LearnedFrom,
                     Rejected = [.. record.Rejected.Where(rejected => rejected != genre)],
-                }
+                };
+
+                return restored.Genres.Contains(genre)
+                    ? restored
+                    : Chosen(restored, genre, AnswerOrigin.Page);
+            }
         );
+
+    /// <summary>
+    /// The person removed the genre on the song page: it stops being the song's and is not assigned
+    /// again until they bring it back. No removal id, because no file said it; the next write to
+    /// Live takes it off the files (#193).
+    /// </summary>
+    public void Remove(string song, string genre) => Update(song, record => Removed(record, genre));
+
+    /// <summary>The person's own genres on every song, each once, for offering as they type a name (#193).</summary>
+    public IReadOnlyList<string> OwnNames()
+    {
+        lock (_gate)
+            return
+            [
+                .. (_cached ??= Load())
+                    .Values.SelectMany(record => record.Mine)
+                    .Where(name => !GenreVocabulary.IsGenre(name))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Order(StringComparer.OrdinalIgnoreCase),
+            ];
+    }
+
+    private static GenreRecord Chosen(GenreRecord record, string genre, AnswerOrigin origin)
+    {
+        var isListed = GenreVocabulary.IsGenre(genre);
+        var mine = (
+            (IReadOnlyList<string>)
+                [
+                    .. record
+                        .Mine.Where(held => !isListed || !GenreVocabulary.IsGenre(held))
+                        .Where(held => held != genre),
+                    genre,
+                ]
+        );
+
+        return record with
+        {
+            Mine = mine,
+            Origins = OriginsAmong(record, mine, (genre, origin)),
+            Learned = isListed ? null : record.Learned,
+            LearnedFrom = isListed ? null : record.LearnedFrom,
+            Rejected = [.. record.Rejected.Where(rejected => rejected != genre)],
+        };
+    }
+
+    private static GenreRecord Removed(GenreRecord record, string genre)
+    {
+        var mine = (IReadOnlyList<string>)[.. record.Mine.Where(held => held != genre)];
+
+        return record with
+        {
+            Mine = mine,
+            Origins = OriginsAmong(record, mine, null),
+            Rejected = [.. record.Rejected.Union([genre])],
+        };
+    }
+
+    /// <summary>The origins of the genres still the person's, with the one just given.</summary>
+    private static IReadOnlyDictionary<string, AnswerOrigin> OriginsAmong(
+        GenreRecord record,
+        IReadOnlyList<string> mine,
+        (string Genre, AnswerOrigin Origin)? given
+    )
+    {
+        var origins = record
+            .Origins.Where(pair => mine.Contains(pair.Key) && pair.Key != given?.Genre)
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
+
+        if (given is { } now)
+            origins[now.Genre] = now.Origin;
+
+        return origins;
     }
 
     /// <summary>
@@ -76,10 +156,8 @@ public sealed class GenreStore(LedgerStore ledger)
         Update(
             song,
             record =>
-                record with
+                Removed(record, genre) with
                 {
-                    Mine = [.. record.Mine.Where(mine => mine != genre)],
-                    Rejected = [.. record.Rejected.Union([genre])],
                     RemovalsSeen = [.. record.RemovalsSeen.Union([removal])],
                 }
         );
@@ -233,6 +311,10 @@ public sealed class GenreStore(LedgerStore ledger)
                 .. (held.IsTheUsersAnswer ? held : moved).Mine.Where(GenreVocabulary.IsGenre),
                 .. held.Mine.Union(moved.Mine).Where(mine => !GenreVocabulary.IsGenre(mine)),
             ],
+            Origins = moved
+                .Origins.Concat(held.Origins)
+                .GroupBy(pair => pair.Key)
+                .ToDictionary(group => group.Key, group => group.Last().Value),
             Tagged = [.. held.Tagged.Union(moved.Tagged)],
             Rejected = [.. held.Rejected.Union(moved.Rejected)],
             RemovalsSeen = [.. held.RemovalsSeen.Union(moved.RemovalsSeen)],
@@ -300,6 +382,24 @@ public sealed record GenreRecord
     /// <summary>Each removal already acted on, per stem file, so a choice made since is not undone by the same removal.</summary>
     public IReadOnlyList<string> RemovalsSeen { get; init; } = [];
 
+    /// <summary>Where each of the person's genres was given. A genre of theirs it does not name was kept before this was recorded (#193).</summary>
+    public IReadOnlyDictionary<string, AnswerOrigin> Origins { get; init; } =
+        new Dictionary<string, AnswerOrigin>();
+
+    /// <summary>Where one genre of the song came from, for the page to say (#193).</summary>
+    public GenreOrigin OriginOf(string genre) =>
+        Rejected.Contains(genre) ? GenreOrigin.Removed
+        : Mine.Contains(genre)
+            ? Origins.TryGetValue(genre, out var origin) && origin is AnswerOrigin.Live
+                    ? GenreOrigin.SetInLive
+                : GenreOrigin.YourCall
+        : Learned == genre && !FromSources.Contains(genre) ? GenreOrigin.Learned
+        : GenreOrigin.LookedUp;
+
+    /// <summary>Genres the person took off that the song does not have, in the order they were removed.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> Removed => [.. Rejected.Except(Genres)];
+
     /// <summary>The sources' labels, kept as the song's styles and never written as tags.</summary>
     public IReadOnlyList<string> Styles => Heard;
 
@@ -329,6 +429,16 @@ public sealed record GenreRecord
     /// <summary>Genres crateside asked to be written before that the song no longer has.</summary>
     [JsonIgnore]
     public IReadOnlyList<string> Retired => [.. Tagged.Except(Genres)];
+}
+
+/// <summary>Where a song's genre came from, as the song page says it (#193).</summary>
+public enum GenreOrigin
+{
+    LookedUp,
+    Learned,
+    YourCall,
+    SetInLive,
+    Removed,
 }
 
 /// <summary>What one lookup found: the labels of every source, and the recording MusicBrainz matched.</summary>

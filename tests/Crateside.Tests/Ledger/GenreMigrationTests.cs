@@ -14,7 +14,7 @@ public sealed class GenreMigrationTests : IDisposable
     private const string Before = "20261108192456_MeasuringExclusions";
 
     // The copy is named after the newest pending migration, which is the one that follows genre.
-    private const string Migration = "20261204044328_PageFacts";
+    private const string Migration = "20261204142518_OriginPerAnswer";
 
     private readonly string _folder = Path.Combine(
         Path.GetTempPath(),

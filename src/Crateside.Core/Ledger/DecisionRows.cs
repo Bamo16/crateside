@@ -128,6 +128,9 @@ internal sealed class GenreRow
     public string Rejected { get; set; } = "[]";
     public string RemovalsSeen { get; set; } = "[]";
 
+    /// <summary>Where each of the person's genres was given, as a JSON object by genre; a genre it does not name is unknown (#193).</summary>
+    public string Origins { get; set; } = "{}";
+
     public static GenreRow From(GenreRecord record) =>
         new()
         {
@@ -141,6 +144,13 @@ internal sealed class GenreRow
             Tagged = Json(record.Tagged),
             Rejected = Json(record.Rejected),
             RemovalsSeen = Json(record.RemovalsSeen),
+            Origins = JsonSerializer.Serialize(
+                record.Origins.ToDictionary(
+                    pair => pair.Key,
+                    pair => AnswerOrigins.Name(pair.Value)
+                ),
+                DecisionJsonContext.Default.DictionaryStringString
+            ),
         };
 
     public GenreRecord ToRecord() =>
@@ -156,6 +166,14 @@ internal sealed class GenreRow
             Tagged = List(Tagged),
             Rejected = List(Rejected),
             RemovalsSeen = List(RemovalsSeen),
+            Origins = (
+                JsonSerializer.Deserialize(
+                    Origins,
+                    DecisionJsonContext.Default.DictionaryStringString
+                ) ?? []
+            )
+                .Where(pair => AnswerOrigins.Parse(pair.Value) is not null)
+                .ToDictionary(pair => pair.Key, pair => AnswerOrigins.Parse(pair.Value)!.Value),
         };
 
     private static string Json(IReadOnlyList<string> values) =>
@@ -175,6 +193,9 @@ internal sealed class FamiliarityRow
     public int LookupVersion { get; set; }
     public string? Settled { get; set; }
 
+    /// <summary>Where the settled value was given; null for one kept before it was recorded (#193).</summary>
+    public string? SettledOrigin { get; set; }
+
     /// <summary>Every value crateside has asked to be written onto the song's files, as a JSON list.</summary>
     public string Tagged { get; set; } = "[]";
 
@@ -191,6 +212,7 @@ internal sealed class FamiliarityRow
             LookedUpAt = record.LookedUpAt,
             LookupVersion = record.LookupVersion,
             Settled = record.Settled,
+            SettledOrigin = record.SettledOrigin is { } origin ? AnswerOrigins.Name(origin) : null,
             Tagged = Json(record.Tagged),
             Rejected = Json(record.Rejected),
             RemovalsSeen = Json(record.RemovalsSeen),
@@ -206,6 +228,7 @@ internal sealed class FamiliarityRow
             LookedUpAt = LookedUpAt,
             LookupVersion = LookupVersion,
             Settled = Settled,
+            SettledOrigin = AnswerOrigins.Parse(SettledOrigin),
             Tagged = List(Tagged),
             Rejected = List(Rejected),
             RemovalsSeen = List(RemovalsSeen),
@@ -222,6 +245,9 @@ internal sealed class VocalAnswerRow
 {
     public string Stem { get; set; } = string.Empty;
     public string Answer { get; set; } = string.Empty;
+
+    /// <summary>Where the answer was given; null for one kept before it was recorded (#193).</summary>
+    public string? Origin { get; set; }
 }
 
 internal sealed class LrclibAnswerRow
@@ -411,4 +437,5 @@ internal sealed class PlaylistSettingsRow
 [JsonSerializable(typeof(StemPlan))]
 [JsonSerializable(typeof(Release))]
 [JsonSerializable(typeof(List<string>))]
+[JsonSerializable(typeof(Dictionary<string, string>))]
 internal sealed partial class DecisionJsonContext : JsonSerializerContext { }

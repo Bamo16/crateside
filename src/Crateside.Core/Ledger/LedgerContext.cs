@@ -164,6 +164,7 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
             genre.ToTable("Genres");
             genre.HasKey(row => row.Song);
             genre.Property(row => row.Song).UseCollation("NOCASE");
+            genre.Property(row => row.Origins).HasDefaultValue("{}");
         });
 
         model.Entity<FamiliarityRow>(familiarity =>

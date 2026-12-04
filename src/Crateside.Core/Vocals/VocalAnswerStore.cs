@@ -12,16 +12,28 @@ public sealed class VocalAnswerStore(LedgerStore ledger)
 {
     private readonly Lock _gate = new();
 
-    private Dictionary<string, string>? _cached;
+    private Dictionary<string, VocalAnswer>? _cached;
 
     /// <summary>Every answer, by stem identity.</summary>
     public IReadOnlyDictionary<string, string> Read()
     {
         lock (_gate)
-            return new Dictionary<string, string>(_cached ??= Load(), StringComparer.Ordinal);
+            return (_cached ??= Load()).ToDictionary(
+                pair => pair.Key,
+                pair => pair.Value.Value,
+                StringComparer.Ordinal
+            );
     }
 
-    public void Settle(string stem, string value)
+    /// <summary>Every answer with where it was given, by stem identity (#193).</summary>
+    public IReadOnlyDictionary<string, VocalAnswer> ReadAnswers()
+    {
+        lock (_gate)
+            return new Dictionary<string, VocalAnswer>(_cached ??= Load(), StringComparer.Ordinal);
+    }
+
+    /// <param name="origin">Where the person gave it: the page, or Live.</param>
+    public void Settle(string stem, string value, AnswerOrigin origin = AnswerOrigin.Page)
     {
         if (!VocalVocabulary.All.Contains(value))
             throw new ArgumentException($"'{value}' is not Lead or Sparse.", nameof(value));
@@ -30,18 +42,23 @@ public sealed class VocalAnswerStore(LedgerStore ledger)
         {
             var answers = _cached ??= Load();
 
-            answers[stem] = value;
+            answers[stem] = new VocalAnswer(value, origin);
             ledger.Save(context =>
                 context.Upsert(
                     context.VocalAnswers,
                     row => row.Stem == stem,
-                    new VocalAnswerRow { Stem = stem, Answer = value }
+                    new VocalAnswerRow
+                    {
+                        Stem = stem,
+                        Answer = value,
+                        Origin = AnswerOrigins.Name(origin),
+                    }
                 )
             );
         }
     }
 
-    /// <summary>Takes the answer back, once the person has taken their tag off in Live.</summary>
+    /// <summary>Takes the answer back, once the person has taken their tag off in Live or cleared it on the page.</summary>
     public void Clear(string stem)
     {
         lock (_gate)
@@ -59,8 +76,15 @@ public sealed class VocalAnswerStore(LedgerStore ledger)
         }
     }
 
-    private Dictionary<string, string> Load() =>
+    private Dictionary<string, VocalAnswer> Load() =>
         ledger
             .Query(context => context.VocalAnswers.AsNoTracking().ToList())
-            .ToDictionary(row => row.Stem, row => row.Answer, StringComparer.Ordinal);
+            .ToDictionary(
+                row => row.Stem,
+                row => new VocalAnswer(row.Answer, AnswerOrigins.Parse(row.Origin)),
+                StringComparer.Ordinal
+            );
 }
+
+/// <summary>A stem's Lead or Sparse and where it was given; no origin is an answer kept before it was recorded, which reads as the person's call.</summary>
+public sealed record VocalAnswer(string Value, AnswerOrigin? Origin);

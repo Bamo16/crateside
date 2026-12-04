@@ -12,7 +12,7 @@ namespace Crateside.Tests.Ledger;
 public sealed class FamiliarityMigrationTests : IDisposable
 {
     private const string Before = "20261109223108_GenresFromAbleton";
-    private const string Migration = "20261204044328_PageFacts";
+    private const string Migration = "20261204142518_OriginPerAnswer";
 
     private readonly string _folder = Path.Combine(
         Path.GetTempPath(),

@@ -49,6 +49,10 @@ public static class GenreVocabulary
     public static bool IsGenre(string? value) =>
         value is not null && All.Contains(value, StringComparer.Ordinal);
 
+    /// <summary>The listed genre a name matches with its case ignored (<c>hip hop</c> is <c>Hip Hop</c>), else the name as typed.</summary>
+    public static string Canonical(string name) =>
+        All.FirstOrDefault(genre => genre.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? name;
+
     /// <summary>Whether this can be a genre of the person's own: a name that is a whole keyword value.</summary>
     public static bool IsName(string? value) =>
         value is { Length: > 0 }
