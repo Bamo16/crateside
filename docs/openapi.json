@@ -538,6 +538,13 @@
         },
         "description": "One detector's answer."
       },
+      "AnswerOrigin": {
+        "enum": [
+          "Page",
+          "Live"
+        ],
+        "description": "Where one of the person's answers was given: on the song page, or in Live and read by the backing pass (#193)."
+      },
       "ArtistTitle": {
         "type": "object",
         "properties": {
@@ -1283,6 +1290,17 @@
             ],
             "description": "The user's answer, or null when they have not given one."
           },
+          "settledOrigin": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Where the settled value was given; null for one kept before it was recorded, which reads as the person's call (#193).",
+                "$ref": "#/components/schemas/AnswerOrigin"
+              }
+            ]
+          },
           "tagged": {
             "type": "array",
             "items": {
@@ -1539,6 +1557,13 @@
               "type": "string"
             },
             "description": "Each removal already acted on, per stem file, so a choice made since is not undone by the same removal."
+          },
+          "origins": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AnswerOrigin"
+            },
+            "description": "Where each of the person's genres was given. A genre of theirs it does not name was kept before this was recorded (#193)."
           },
           "styles": {
             "type": "array",
