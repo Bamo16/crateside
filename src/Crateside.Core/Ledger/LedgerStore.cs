@@ -99,6 +99,40 @@ public sealed class LedgerStore : IDisposable
         }
     }
 
+    /// <summary>Whether the Ear setting counts the person's ear as a silver page in a basis (ADR 0119); set from the settings.</summary>
+    public bool EarCounts
+    {
+        get;
+        set
+        {
+            lock (_gate)
+            {
+                if (field != value)
+                    _snapshot = null;
+
+                field = value;
+            }
+        }
+    }
+
+    /// <summary>Where the maintainer's sight of the review list is recorded: until it is, a verdict the calculation puts below the tag line keeps its tag (ADR 0119).</summary>
+    public string? ReviewPath =>
+        IsFile
+            ? Path.Combine(
+                Path.GetDirectoryName(Path.GetFullPath(_databasePath))!,
+                "basis-review.json"
+            )
+            : null;
+
+    /// <summary>Drops the read ledger so the next read derives every basis again, after a page choice or fetched page changes one.</summary>
+    internal void Invalidate()
+    {
+        lock (_gate)
+        {
+            _snapshot = null;
+        }
+    }
+
     /// <summary>The ledger as it stands.</summary>
     public KeyLedger Read()
     {
@@ -221,6 +255,7 @@ public sealed class LedgerStore : IDisposable
 
             latest.Evidence = edited;
             context.SaveChanges();
+            _snapshot = null;
 
             return true;
         }
@@ -252,6 +287,9 @@ public sealed class LedgerStore : IDisposable
                 }
 
             context.SaveChanges();
+
+            if (edited > 0)
+                _snapshot = null;
 
             return edited;
         }
@@ -492,6 +530,7 @@ public sealed class LedgerStore : IDisposable
                     Title = row.Title,
                     SourceUrl = row.SourceUrl,
                     Confidence = row.Confidence,
+                    RecordedConfidence = row.Confidence,
                     DecidedBy = row.DecidedBy,
                     Center = row is { Tonic: { } tonic, Mode: { } mode } ? new(tonic, mode) : null,
                     Mixed = row.Mixed,
@@ -511,6 +550,11 @@ public sealed class LedgerStore : IDisposable
 
         foreach (var (id, classified) in Classified(context, runs))
             runs[id] = runs[id] with { Sections = classified };
+
+        var reviewed = ReviewPath is { } review && File.Exists(review);
+
+        foreach (var (id, basis) in VerdictBasisReader.Read(context, runs, EarCounts, reviewed))
+            runs[id] = runs[id] with { Basis = basis, Confidence = basis.Confidence };
 
         var restated = context
             .Restatements.AsNoTracking()

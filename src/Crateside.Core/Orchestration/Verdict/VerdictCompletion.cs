@@ -11,15 +11,11 @@ public sealed class VerdictCompletion(
     TimeProvider time
 )
 {
-    private const string HighNeeds =
-        "HIGH needs backed detectors, a tonic check in favor and a human source that agrees, "
-        + "with no authoritative source stating another key";
-
     private readonly JudgeOptions _options = options.Value;
 
     /// <summary>
     /// A recordable run the ledger would refuse, or whose key the evidence never held, is unusable,
-    /// so the session is told why; a HIGH without its backing is capped once the session has had its resume (ADR 0069).
+    /// so the session is told why (ADR 0069); the confidence is calculated when the verdict is read, not checked here (ADR 0119).
     /// </summary>
     internal VerdictCheck Assess(
         VerdictCheck check,
@@ -28,8 +24,7 @@ public sealed class VerdictCompletion(
         JudgeDirection? direction,
         string? audio,
         IReadOnlyList<DetectedWindow> detected,
-        IReadOnlyList<SiteLookup> lookups,
-        bool canResume
+        IReadOnlyList<SiteLookup> lookups
     )
     {
         if (check is not VerdictCheck.Recordable(var run, _))
@@ -48,31 +43,7 @@ public sealed class VerdictCompletion(
         if (RecordTimeCheck.PrimaryOutsideWindows(complete, _options.Ear) is { } outside)
             return new VerdictCheck.Unusable(outside);
 
-        if (RecordTimeCheck.LeansOnHypothesis(complete, _options.Ear))
-            return new VerdictCheck.Recordable(
-                run with
-                {
-                    Confidence = KeyConfidence.Low,
-                },
-                "crateside capped this verdict at LOW: nothing but sections no source, window or "
-                    + "detector placed supports it."
-            );
-
-        if (RecordTimeCheck.MissingForHigh(complete, _options.Ear, lookups) is not { } missing)
-            return check;
-
-        return canResume
-            ? new VerdictCheck.Unusable(
-                $"confidence: {HighNeeds}; missing {missing}. "
-                    + "Write the confidence the evidence supports, or add what is missing."
-            )
-            : new VerdictCheck.Recordable(
-                run with
-                {
-                    Confidence = KeyConfidence.Medium,
-                },
-                $"crateside capped this verdict at MEDIUM: {HighNeeds}, and it lacked {missing}."
-            );
+        return check;
     }
 
     internal static RunRecord WithNote(RunRecord run, string? note) =>

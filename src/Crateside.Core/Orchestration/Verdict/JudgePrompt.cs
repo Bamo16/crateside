@@ -273,11 +273,11 @@ public sealed class JudgePrompt(WorkingSet workingSet, IOptions<JudgeOptions> op
         {
             EarWeight.HumanSource =>
                 "The maintainer's own reading of the key, where given (crateside records it with kind `ear`), "
-                    + "counts like an authoritative source: a dissent from it caps the verdict at "
-                    + "MEDIUM, and agreement with a backed keydetect can reach HIGH.",
+                    + "counts as a silver page: crateside counts a dissent from it against the verdict "
+                    + "and agreement with it for the verdict.",
             _ =>
                 "The maintainer's own reading of the key, where given (crateside records it with kind `ear`), "
-                    + "is a hint: weigh it, but it never raises confidence by itself.",
+                    + "is a hint: weigh it, but crateside counts it for nothing by itself.",
         };
 
     internal static string ForWindows(IReadOnlyList<DetectedWindow> detected, string verdictPath)

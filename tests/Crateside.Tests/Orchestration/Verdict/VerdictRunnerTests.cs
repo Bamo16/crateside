@@ -440,102 +440,6 @@ public sealed class VerdictRunnerTests : IDisposable
     }
 
     [Fact]
-    public async Task A_high_without_backed_detectors_is_resumed_once_then_capped_at_medium()
-    {
-        GiveEvidence(
-            BackedByBoth.Replace(
-                "\"key\": \"A minor\", \"confidence\"",
-                "\"key\": \"C major\", \"confidence\""
-            )
-        );
-        Session(Verdict);
-        Session(Verdict);
-
-        var result = await RunAsync();
-
-        Assert.True(result.IsSuccess, result.Error);
-        Assert.Equal(2, Sessions.Requests.Count);
-        Assert.Contains("HIGH needs", Sessions.Requests[1].StandardInput);
-        Assert.Contains("backed detectors", Sessions.Requests[1].StandardInput);
-        Assert.True(Ledger.Read().TryGetLatestByTrackKey(TrackKey, out var run));
-        Assert.Equal(KeyConfidence.Medium, run.Confidence);
-        Assert.Equal("A minor", run.Center!.Collapsed);
-        Assert.Contains(
-            "Backed by both, and Hooktheory agrees.",
-            Ledger.EvidenceFor("yes - owner of a lonely heart")!.Reasoning
-        );
-        Assert.Contains(
-            "capped this verdict at MEDIUM",
-            Ledger.EvidenceFor("yes - owner of a lonely heart")!.Reasoning
-        );
-    }
-
-    [Fact]
-    public async Task A_high_without_a_human_source_is_capped_at_medium_and_says_what_it_lacked()
-    {
-        GiveEvidence();
-        var noHumanSource = Verdict.Replace(
-            "\"kind\": \"authoritative\"",
-            "\"kind\": \"chord_recognizer\""
-        );
-        Session(noHumanSource);
-        Session(noHumanSource);
-
-        await RunAsync();
-
-        Assert.True(Ledger.Read().TryGetLatestByTrackKey(TrackKey, out var run));
-        Assert.Equal(KeyConfidence.Medium, run.Confidence);
-        Assert.Contains(
-            "a human source that agrees on A minor",
-            Ledger.EvidenceFor("yes - owner of a lonely heart")!.Reasoning
-        );
-    }
-
-    [Fact]
-    public async Task Cratesides_capped_paragraph_does_not_count_against_the_judges_budget()
-    {
-        GiveEvidence();
-        var nearTheBudget = Verdict
-            .Replace("\"kind\": \"authoritative\"", "\"kind\": \"chord_recognizer\"")
-            .Replace(
-                "Backed by both, and Hooktheory agrees.",
-                string.Join(' ', Enumerable.Repeat("word", 95))
-            );
-        Session(nearTheBudget);
-        Session(nearTheBudget);
-
-        await RunAsync();
-
-        Assert.Contains(
-            "capped this verdict at MEDIUM",
-            Ledger.EvidenceFor("yes - owner of a lonely heart")!.Reasoning
-        );
-        Assert.DoesNotContain(_log.Lines, line => line.Contains("reasoning is"));
-    }
-
-    [Fact]
-    public async Task A_high_over_an_authoritative_source_stating_another_key_is_resumed_then_capped()
-    {
-        GiveEvidence();
-        var dissented = Verdict.Replace(
-            "\"sections\": [\"Chorus\"] }]",
-            "\"sections\": [\"Chorus\"] }, { \"url\": \"https://www.musicnotes.com/sheetmusic/mtd.asp?ppn=MN1\", \"kind\": \"authoritative\", \"statesKey\": \"C major\" }]"
-        );
-        Session(dissented);
-        Session(dissented);
-
-        await RunAsync();
-
-        Assert.Contains("states C major", Sessions.Requests[1].StandardInput);
-        Assert.True(Ledger.Read().TryGetLatestByTrackKey(TrackKey, out var run));
-        Assert.Equal(KeyConfidence.Medium, run.Confidence);
-        Assert.Contains(
-            "MN1 states C major",
-            Ledger.EvidenceFor("yes - owner of a lonely heart")!.Reasoning
-        );
-    }
-
-    [Fact]
     public async Task The_lookup_is_kept_with_the_run_and_each_cited_tab_comes_back_under_its_source()
     {
         GiveEvidence();
@@ -606,22 +510,19 @@ public sealed class VerdictRunnerTests : IDisposable
     }
 
     [Fact]
-    public async Task A_thin_hooktheory_page_stating_another_key_does_not_stop_a_high()
+    public async Task A_verdict_with_no_confidence_is_recorded_with_none_written_and_the_ledger_calculates_one()
     {
         GiveEvidence();
-        Pages.WithThinPage = true;
-        Session(
-            Verdict.Replace(
-                "\"sections\": [\"Chorus\"] }]",
-                $"\"sections\": [\"Chorus\"] }}, {{ \"url\": \"{ThinPage}/\", \"kind\": \"authoritative\", \"statesKey\": \"C major\" }}]"
-            )
-        );
+        Session(Verdict.Replace("  \"confidence\": \"HIGH\",\n", string.Empty));
 
-        await RunAsync();
+        var result = await RunAsync();
 
+        Assert.True(result.IsSuccess, result.Error);
         Assert.Single(Sessions.Requests);
         Assert.True(Ledger.Read().TryGetLatestByTrackKey(TrackKey, out var run));
-        Assert.Equal(KeyConfidence.High, run.Confidence);
+        Assert.Equal(KeyConfidence.Unknown, run.RecordedConfidence);
+        Assert.NotEqual(KeyConfidence.Unknown, run.Confidence);
+        Assert.NotNull(run.Basis);
     }
 
     [Fact]
@@ -1124,17 +1025,17 @@ public sealed class VerdictRunnerTests : IDisposable
     {
         GiveEvidence();
 
-        Assert.Contains("never raises confidence", PromptFor(Order()));
+        Assert.Contains("counts it for nothing by itself", PromptFor(Order()));
 
         Judge.Ear = EarWeight.HumanSource;
 
-        Assert.Contains("caps the verdict at MEDIUM", PromptFor(Order()));
+        Assert.Contains("counts as a silver page", PromptFor(Order()));
     }
 
     [Fact]
     public void The_instructions_carry_the_two_fixed_rules()
     {
-        Assert.Contains("caps the verdict at MEDIUM", JudgePrompt.Instructions);
+        Assert.Contains("counts it against the verdict", JudgePrompt.Instructions);
         Assert.Contains("Tunebat", JudgePrompt.Instructions);
     }
 
@@ -1319,7 +1220,7 @@ public sealed class VerdictRunnerTests : IDisposable
         Assert.Equal(SourceKind.Ear, ear.Kind);
         Assert.Equal("C# minor", ear.StatesKey);
         Assert.Equal("counted as a human source", ear.Note);
-        Assert.Contains("counts like an authoritative source", Sessions.Requests[0].StandardInput);
+        Assert.Contains("counts as a silver page", Sessions.Requests[0].StandardInput);
         Assert.Contains("What they hear: C# minor", Sessions.Requests[0].StandardInput);
     }
 

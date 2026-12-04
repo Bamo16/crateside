@@ -252,35 +252,6 @@ public sealed class SectionSupportsTests
     }
 
     [Fact]
-    public void An_unconfirmed_section_cannot_lift_a_verdict_the_evidence_would_not_carry()
-    {
-        var run = Run([Verse, Outro], evidence: Evidence());
-
-        Assert.True(RecordTimeCheck.LeansOnHypothesis(run, EarWeight.Hint));
-    }
-
-    [Fact]
-    public void A_confirmed_section_can_lift_a_verdict_and_so_can_evidence_for_the_primary_alone()
-    {
-        var confirmed = Run(
-            [Verse, Outro],
-            sources:
-            [
-                new()
-                {
-                    Kind = SourceKind.Authoritative,
-                    StatesKey = "F# major",
-                    Sections = ["Outro"],
-                },
-            ]
-        );
-        var backed = Run([Verse, Outro], evidence: Evidence("E major"));
-
-        Assert.False(RecordTimeCheck.LeansOnHypothesis(confirmed, EarWeight.Hint));
-        Assert.False(RecordTimeCheck.LeansOnHypothesis(backed, EarWeight.Hint));
-    }
-
-    [Fact]
     public void A_primary_only_an_unbacked_whole_file_read_holds_is_refused_once_windows_were_judged()
     {
         var windows = new[] { new RunWindow(10, 40, null, WindowAsker.User) };

@@ -1,0 +1,306 @@
+using System.Text.Json;
+using Crateside.Core.Orchestration.Verdict;
+using Crateside.Core.Pairing;
+using Microsoft.EntityFrameworkCore;
+
+namespace Crateside.Core.Ledger;
+
+/// <summary>Reads each run's stored parts into a <see cref="VerdictBasis"/> (ADR 0119).</summary>
+internal static class VerdictBasisReader
+{
+    /// <summary>Runs recorded before this moment come from the judge's own confidence; those below the tag line stay tagged until the review list has been seen (ADR 0119).</summary>
+    public static readonly DateTimeOffset SwitchOver = new(2026, 12, 4, 0, 0, 0, TimeSpan.Zero);
+
+    private const string ObservedKey = "Original Published Key";
+
+    /// <summary>The basis of every run in <paramref name="runs"/> (by run id), with the held ones marked.</summary>
+    public static Dictionary<long, VerdictBasis> Read(
+        LedgerContext context,
+        IReadOnlyDictionary<long, LedgerRun> runs,
+        bool earCounts,
+        bool reviewed
+    )
+    {
+        var contributors = context
+            .PageContributors.AsNoTracking()
+            .Where(row => row.Contributors != null)
+            .ToDictionary(row => Normal(row.Url), row => row.Contributors!.Value);
+        var refreshed = Refreshed(context);
+        var choices = context
+            .PageChoices.AsNoTracking()
+            .Where(choice => choice.UndoneAt == null)
+            .AsEnumerable()
+            .ToLookup(choice => choice.TrackKey);
+        var removals = context
+            .SourceRemovals.AsNoTracking()
+            .Where(removal => removal.UndoneAt == null)
+            .AsEnumerable()
+            .ToLookup(removal => removal.TrackKey, removal => Normal(removal.Source));
+        var result = new Dictionary<long, VerdictBasis>();
+
+        foreach (
+            var run in context
+                .Runs.AsNoTracking()
+                .Select(run => new
+                {
+                    run.Id,
+                    run.Evidence,
+                    run.Lookups,
+                    run.SourceUrl,
+                    Sources = run.Sources.Select(source => new
+                    {
+                        source.Url,
+                        source.Kind,
+                        source.States,
+                        source.StatesKey,
+                    }),
+                })
+                .AsEnumerable()
+        )
+        {
+            if (!runs.TryGetValue(run.Id, out var held))
+                continue;
+
+            var trackKey = TrackKeys.TryParse(run.SourceUrl, out var parsed) ? parsed : null;
+            var pages = new Dictionary<string, BasisPageInput>();
+            var lookups = ReadLookups(run.Lookups);
+            var found = lookups.SelectMany(Found).ToList();
+
+            foreach (
+                var source in run.Sources.Where(source =>
+                    source
+                        is {
+                            Url: { Length: > 0 },
+                            Kind: SourceKind.Authoritative or SourceKind.Corroborating
+                        }
+                )
+            )
+            {
+                var lookup = found.FirstOrDefault(page => Normal(page.Url) == Normal(source.Url!));
+
+                Merge(
+                    pages,
+                    new BasisPageInput(
+                        source.Url!,
+                        SiteOf(source.Url!, lookup?.Site),
+                        source.Kind,
+                        [source.StatesKey ?? source.States ?? string.Empty, .. KeysOf(lookup)],
+                        ContributorsOf(lookup),
+                        false
+                    )
+                );
+            }
+
+            foreach (var page in found)
+                Merge(pages, From(page));
+
+            if (trackKey is not null)
+            {
+                foreach (
+                    var choice in choices[trackKey]
+                        .Where(choice => choice.Kind is not PageChoiceKind.Rejected)
+                )
+                {
+                    if (
+                        JsonSerializer.Deserialize(
+                            choice.Page,
+                            DecisionJsonContext.Default.FetchedPage
+                        ) is
+                        { } chosen
+                    )
+                        Merge(pages, From(chosen));
+                }
+
+                foreach (var page in refreshed.GetValueOrDefault(trackKey) ?? [])
+                    Merge(pages, From(page));
+            }
+
+            var rejected = trackKey is null
+                ? []
+                : choices[trackKey]
+                    .Where(choice => choice.Kind is PageChoiceKind.Rejected)
+                    .Select(choice => Normal(choice.Url))
+                    .Concat(removals[trackKey])
+                    .ToHashSet();
+
+            var inputs = pages
+                .Where(page => !rejected.Contains(page.Key))
+                .Select(page =>
+                    page.Value with
+                    {
+                        Contributors =
+                            page.Value.Site is "Hooktheory"
+                            && contributors.TryGetValue(page.Key, out var stored)
+                                ? Math.Max(stored, page.Value.Contributors ?? 0)
+                                : page.Value.Contributors,
+                    }
+                )
+                .ToList();
+
+            var ear = run.Sources.FirstOrDefault(source => source.Kind is SourceKind.Ear);
+
+            if (earCounts && ear is { StatesKey: { Length: > 0 } stated })
+                inputs.Add(new(string.Empty, EarSite, null, [stated], null, false));
+
+            var input = new BasisInput(
+                held.Center is { } center ? MusicKey.Of(center) : null,
+                held.RecordedConfidence is KeyConfidence.Withheld,
+                held.DecidedBy,
+                Readings(run.Evidence),
+                inputs,
+                held.Sections.Any(section => section.IsConfirmed),
+                ear?.StatesKey ?? ear?.States
+            );
+            var basis = VerdictBasis.Derive(input);
+
+            result[run.Id] =
+                !reviewed
+                && held.Timestamp < SwitchOver
+                && held.RecordedConfidence is KeyConfidence.High or KeyConfidence.Medium
+                && basis.Confidence is KeyConfidence.Low
+                    ? basis with
+                    {
+                        Confidence = held.RecordedConfidence,
+                        HeldForReview = true,
+                    }
+                    : basis;
+        }
+
+        return result;
+    }
+
+    public const string EarSite = "Your ear";
+
+    private static IEnumerable<FetchedPage> Found(SiteLookup lookup) =>
+        lookup.Status is LookupStatus.Found ? lookup.Pages : [];
+
+    private static BasisPageInput From(FetchedPage page) =>
+        new(
+            page.Url,
+            SiteOf(page.Url, page.Site),
+            null,
+            KeysOf(page),
+            ContributorsOf(page),
+            page.Keys.Any(key => key.Section is ObservedKey)
+        );
+
+    private static List<string> KeysOf(FetchedPage? page) =>
+        [.. page?.Keys.Select(key => key.Key) ?? []];
+
+    private static int? ContributorsOf(FetchedPage? page) =>
+        page?.Tab is { } tab ? tab.Contributors.Count : null;
+
+    /// <summary>Adds a page, or fills what the page held lacks: contributors and keys.</summary>
+    private static void Merge(Dictionary<string, BasisPageInput> pages, BasisPageInput page)
+    {
+        var url = Normal(page.Url);
+
+        if (!pages.TryGetValue(url, out var held))
+        {
+            pages[url] = page;
+
+            return;
+        }
+
+        pages[url] = held with
+        {
+            Contributors =
+                held.Contributors is { } had && page.Contributors is { } now
+                    ? Math.Max(had, now)
+                    : held.Contributors ?? page.Contributors,
+            Keys = [.. held.Keys, .. page.Keys.Where(key => !held.Keys.Contains(key))],
+            PublishedKey = held.PublishedKey || page.PublishedKey,
+        };
+    }
+
+    internal static string Normal(string url) =>
+        url.Trim()
+            .ToLowerInvariant()
+            .TrimEnd('/')
+            .Replace("http://", "https://", StringComparison.Ordinal);
+
+    internal static string SiteOf(string url, string? given)
+    {
+        var normal = Normal(url);
+
+        return normal.Contains("hooktheory.com", StringComparison.Ordinal) ? "Hooktheory"
+            : normal.Contains("musicnotes.com", StringComparison.Ordinal) ? "Musicnotes"
+            : normal.Contains("ultimate-guitar.com", StringComparison.Ordinal) ? "Ultimate Guitar"
+            : given is { Length: > 0 } ? given
+            : Uri.TryCreate(normal, UriKind.Absolute, out var uri)
+                ? uri.Host.Replace("www.", "", StringComparison.Ordinal)
+            : normal;
+    }
+
+    private static IReadOnlyList<BasisReadingInput> Readings(string? evidence)
+    {
+        var machine = Machine(evidence);
+        var results = AlgorithmResult.FromDto(machine?.Algorithms);
+
+        return
+        [
+            .. new[] { "ffmpeg keydetect", "madmom", "Essentia edma" }.Select(name =>
+                results.FirstOrDefault(result => result.Name == name) is { } read
+                    ? new BasisReadingInput(
+                        read.Label,
+                        RecordTimeCheck.KeyOf(read.Key),
+                        read.Confidence
+                    )
+                    : new BasisReadingInput(AlgorithmResult.LabelOf(name), null, null)
+            ),
+        ];
+    }
+
+    private static MachineDto? Machine(string? json)
+    {
+        try
+        {
+            return json is { Length: > 0 }
+                ? JsonSerializer.Deserialize(json, RunEvidenceJsonContext.Default.MachineDto)
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static IReadOnlyList<SiteLookup> ReadLookups(string? json)
+    {
+        try
+        {
+            return json is null
+                ? []
+                : JsonSerializer.Deserialize(
+                    json,
+                    SiteLookupJsonContext.Default.IReadOnlyListSiteLookup
+                ) ?? [];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
+    private static Dictionary<string, List<FetchedPage>> Refreshed(LedgerContext context)
+    {
+        var result = new Dictionary<string, List<FetchedPage>>();
+
+        foreach (var row in context.RefreshedPages.AsNoTracking().AsEnumerable())
+        {
+            var pages = ReadLookups(row.Lookups).SelectMany(Found).ToList();
+
+            pages.AddRange(
+                JsonSerializer.Deserialize(
+                    row.Cited,
+                    SiteLookupJsonContext.Default.IReadOnlyListFetchedPage
+                ) ?? []
+            );
+
+            if (!result.TryAdd(row.TrackKey, pages))
+                result[row.TrackKey].AddRange(pages);
+        }
+
+        return result;
+    }
+}

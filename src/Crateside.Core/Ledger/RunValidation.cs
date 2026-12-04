@@ -79,7 +79,7 @@ internal static partial class RunValidation
                 "this arrived mis-encoded and could not be repaired; write the file as UTF-8"
             );
 
-        if (run.Confidence is KeyConfidence.Unknown)
+        if (run is { Confidence: KeyConfidence.Unknown, Center: null })
             return new(
                 "confidence",
                 $"expected {string.Join(" | ", LedgerVocabulary.Confidences)}"

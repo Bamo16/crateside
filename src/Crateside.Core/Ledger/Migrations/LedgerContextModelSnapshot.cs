@@ -14,7 +14,7 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203191219_ReleaseFills";
+    public override string LastMigrationId => "20261204044328_PageFacts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -254,6 +254,23 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
                 b.ToTable("PageChoices");
             });
 
+        modelBuilder.Entity("Crateside.Core.Ledger.PageContributorRow", b =>
+            {
+                b.Property<string>("Url")
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("Contributors")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("FetchedAt")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Url");
+
+                b.ToTable("PageContributors");
+            });
+
         modelBuilder.Entity("Crateside.Core.Ledger.PlaylistSettingsRow", b =>
             {
                 b.Property<int>("Id")
@@ -274,6 +291,31 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_PlaylistSettings_Only", "Id = 1");
                     });
+            });
+
+        modelBuilder.Entity("Crateside.Core.Ledger.RefreshedPageRow", b =>
+            {
+                b.Property<string>("TrackKey")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Origin")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("At")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Cited")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Lookups")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("TrackKey", "Origin");
+
+                b.ToTable("RefreshedPages");
             });
 
         modelBuilder.Entity("Crateside.Core.Ledger.ReleaseFillRow", b =>

@@ -115,9 +115,14 @@ public sealed record VerdictFile
 
         var confidence = LedgerRun.ParseConfidence(Confidence);
 
-        if (confidence is KeyConfidence.Unknown)
+        if (confidence is KeyConfidence.Unknown && !string.IsNullOrWhiteSpace(Confidence))
             return new VerdictCheck.Unusable(
-                $"confidence must be one of {string.Join(", ", LedgerVocabulary.Confidences)}"
+                $"confidence must be one of {string.Join(", ", LedgerVocabulary.Confidences)}, or left out"
+            );
+
+        if (confidence is KeyConfidence.Unknown && Center is null)
+            return new VerdictCheck.Unusable(
+                "a verdict with no center says \"confidence\": \"WITHHELD\"; one with a center writes none"
             );
 
         TonalCenter? center = null;

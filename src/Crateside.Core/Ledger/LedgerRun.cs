@@ -74,7 +74,13 @@ public sealed record LedgerRun
     /// <summary>The key as the song actually plays it (<c>D Dorian</c>), when it is modal.</summary>
     public string? ModalKey => Center is { IsModal: true, Name: var name } ? name : null;
 
+    /// <summary>The confidence calculated from <see cref="Basis"/> when the ledger was read (ADR 0119).</summary>
     public KeyConfidence Confidence { get; init; }
+
+    /// <summary>What the decider wrote; history, and nothing acts on it. Unknown where the judge wrote none.</summary>
+    public KeyConfidence RecordedConfidence { get; init; }
+
+    public VerdictBasis? Basis { get; init; }
 
     public DecidedBy DecidedBy { get; init; } = DecidedBy.Judge;
 

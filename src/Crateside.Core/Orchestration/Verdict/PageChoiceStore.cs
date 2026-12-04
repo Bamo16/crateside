@@ -108,6 +108,7 @@ public sealed class PageChoiceStore
             Persist(trackKey);
         }
 
+        _ledger.Invalidate();
         Changed?.Invoke(trackKey);
     }
 
@@ -139,6 +140,7 @@ public sealed class PageChoiceStore
             Persist(trackKey);
         }
 
+        _ledger.Invalidate();
         Changed?.Invoke(trackKey);
 
         return true;
@@ -177,6 +179,7 @@ public sealed class PageChoiceStore
             Persist(trackKey);
         }
 
+        _ledger.Invalidate();
         Changed?.Invoke(trackKey);
 
         return true;
@@ -210,6 +213,7 @@ public sealed class PageChoiceStore
             Persist(trackKey);
         }
 
+        _ledger.Invalidate();
         Changed?.Invoke(trackKey);
 
         return true;

@@ -126,8 +126,7 @@ public sealed class VerdictRunner(
                     direction,
                     audio,
                     detected,
-                    lookups,
-                    canResume: !resumedToWrite
+                    lookups
                 )
             )
             {

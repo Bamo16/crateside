@@ -931,4 +931,5 @@ internal sealed partial class SourcePagesJsonContext : JsonSerializerContext { }
     UseStringEnumConverter = true
 )]
 [JsonSerializable(typeof(IReadOnlyList<SiteLookup>))]
+[JsonSerializable(typeof(IReadOnlyList<FetchedPage>))]
 internal sealed partial class SiteLookupJsonContext : JsonSerializerContext { }

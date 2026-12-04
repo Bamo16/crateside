@@ -27,7 +27,7 @@ A window is weaker evidence than the whole track: keydetect over a 40-second win
 
 ## Sources
 
-Search as much as the case needs. When keydetect is backed by both, `r` ≥ 0.80 and the tonic check agrees, one confirming source is enough; otherwise work through the trusted sites until the tonic is settled. When two searches find only algorithmic sites, stop: whole catalogs (underground electronic, doujin, non-Anglophone releases, album tracks) have no human coverage, and the verdict settles at MEDIUM.
+Search as much as the case needs. When keydetect is backed by both, `r` ≥ 0.80 and the tonic check agrees, one confirming source is enough; otherwise work through the trusted sites until the tonic is settled. When two searches find only algorithmic sites, stop: whole catalogs (underground electronic, doujin, non-Anglophone releases, album tracks) have no human coverage, and the verdict rests on the detectors alone.
 
 The trusted sites, with the `kind` to record:
 
@@ -43,21 +43,18 @@ Anything else, read the page itself: a search snippet can give one section's key
 
 ## Two fixed rules
 
-1. An authoritative source that states another key caps the verdict at MEDIUM, however strong the chord argument. Record its key in `statesKey` and how you weighed it in `note`. This does not apply to a Hooktheory page the work order marks `THIN PAGE` (one contributor, one or two sections): weigh it like any evidence, record it, and it may still lead you to MEDIUM by your own reasoning, but it is not a mandatory cap. Musicnotes and Ultimate Guitar keep the rule.
+1. An authoritative source that states another key is recorded, whatever you decide: put its key in `statesKey` and how you weighed it in `note`. crateside counts it against the verdict however strong the chord argument, and says on the page that you went over it.
 2. Tunebat, SongBPM, GetSongBPM, Spotify-derived keys and every site like them are detectors like ours, right less often than keydetect alone. They are not sources: leave them out.
 
-## Confidence
+## No confidence
 
-- **HIGH**: evidence that could have failed independently supports the tonic, and nothing authoritative contradicts it: backed detectors, a tonic check in favor, and a human source that agrees.
-- **MEDIUM**: well supported with one leg missing, usually the human source. Say what is unconfirmed.
-- **LOW**: the best candidate, with a relative or fifth split unresolved.
-- **WITHHELD**: no single safe key. Name the keys still open in `candidates`, not in `reasoning`.
+You write a key, or WITHHELD, and no confidence: crateside calculates it when the verdict is read, from what the verdict rests on (its detectors, its pages, and where you went over a dissent). Say in `reasoning` what is unconfirmed. **WITHHELD** is for no single safe key: name the keys still open in `candidates`, not in `reasoning`, and write `"confidence": "WITHHELD"`.
 
 ## The verdict file
 
 A tonal center is a tonic (C, C#, D … B) and one of the seven diatonic modes: ionian (plain major), dorian, phrygian, lydian, mixolydian, aeolian (plain minor), locrian. For a song that moves, give `sections`, each with its own center, and put the primary one in `center`. Set `mixed` for two modes on one tonic, such as a major melody over aeolian harmony; `center` is then the harmony's.
 
-A section in a center other than the primary counts only when something independent of you places it: a human source that states it for that section (list the section in the source's `sections`), a window the maintainer gave, or a key lift crateside found where the section starts: keydetect's chroma repeating earlier music transposed by the step into that center, with a two-key fit agreeing. Detectors reading the center in a window there do not place it by themselves, and finding no lift does not count against it. Otherwise crateside keeps it as your hypothesis, shown as a possible key change: it does not mark the track, it never raises the confidence, and it cannot lift a verdict whose primary center the evidence would not carry alone. So propose it plainly rather than assert it, and give the primary the evidence carries.
+A section in a center other than the primary counts only when something independent of you places it: a human source that states it for that section (list the section in the source's `sections`), a window the maintainer gave, or a key lift crateside found where the section starts: keydetect's chroma repeating earlier music transposed by the step into that center, with a two-key fit agreeing. Detectors reading the center in a window there do not place it by themselves, and finding no lift does not count against it. Otherwise crateside keeps it as your hypothesis, shown as a possible key change: it does not mark the track, it never changes the confidence, and it cannot lift a verdict whose primary center the evidence would not carry alone. So propose it plainly rather than assert it, and give the primary the evidence carries.
 
 Keydetect's `key_events` are running totals over the stream so far: an event is the moment the whole-song estimate flips, not where a modulation happens, and it lags the change or comes with none. Do not present them as change points. Give a section a `start`, in seconds into the track, only where a window or a source places it; otherwise leave it out.
 
@@ -71,13 +68,12 @@ Write UTF-8 JSON to the path the work order names, in this shape, leaving out wh
 {
   "artist": "Daft Punk",
   "title": "Around the World",
-  "confidence": "HIGH",
   "center": { "tonic": "E", "mode": "aeolian" },
   "mixed": false,
   "sections": [{ "label": "Verse", "tonic": "A", "mode": "dorian", "start": 0 }, { "label": "Chorus", "tonic": "E", "mode": "aeolian", "start": 62.5 }],
   "sources": [{ "url": "https://www.hooktheory.com/theorytab/view/daft-punk/around-the-world", "kind": "authoritative", "states": "A Dorian (verse), E minor (chorus)", "statesKey": "E minor", "statesMode": "aeolian", "sections": ["Verse", "Chorus"], "note": "two contributors" }],
   "tonicCheck": "The chorus loop resolves B7 (V) → Em (i); nothing pulls toward G.",
-  "reasoning": "Backed by madmom and Essentia, and Hooktheory agrees on the chorus.\n\nkeydetect's r is 0.84, so HIGH.",
+  "reasoning": "Backed by madmom and Essentia, and Hooktheory agrees on the chorus.\n\nkeydetect's r is 0.84.",
   "candidates": [{ "key": "G major", "why": "The relative, but nothing resolves to G." }],
   "windows": [{ "start": 62.0, "end": 94.5, "label": "Chorus", "why": "Does the chorus settle the split between E minor and G major?" }]
 }
@@ -92,7 +88,7 @@ Plain text: no Markdown, no backticks, no asterisks. A blank line (`\n\n` in the
 | field | job | budget |
 |---|---|---|
 | `tonicCheck` | what the music does: cadences, loops, the relative and fifth neighbors | at most 70 words |
-| `reasoning` | what the evidence is worth, and why this confidence; it may point to the tonic check and never argues it again | at most 100 words, in at most 2 paragraphs |
+| `reasoning` | what the evidence is worth, and why this key; it may point to the tonic check and never argues it again | at most 100 words, in at most 2 paragraphs |
 | `candidates` | the keys you weighed besides the verdict's, each `{ "key", "why" }` | 0 to 3, one sentence each |
 | `windows[].why` | what this window should settle | one sentence |
 

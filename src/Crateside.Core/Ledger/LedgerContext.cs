@@ -31,6 +31,10 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
 
     public DbSet<ReleaseFillRow> ReleaseFills => Set<ReleaseFillRow>();
 
+    public DbSet<PageContributorRow> PageContributors => Set<PageContributorRow>();
+
+    public DbSet<RefreshedPageRow> RefreshedPages => Set<RefreshedPageRow>();
+
     public DbSet<TrackInstructionRow> TrackInstructions => Set<TrackInstructionRow>();
 
     public DbSet<IntakeRow> Intake => Set<IntakeRow>();
@@ -186,6 +190,18 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
         {
             answer.ToTable("LrclibAnswers");
             answer.HasKey(row => row.TrackKey);
+        });
+
+        model.Entity<PageContributorRow>(contributors =>
+        {
+            contributors.ToTable("PageContributors");
+            contributors.HasKey(row => row.Url);
+        });
+
+        model.Entity<RefreshedPageRow>(refreshed =>
+        {
+            refreshed.ToTable("RefreshedPages");
+            refreshed.HasKey(row => new { row.TrackKey, row.Origin });
         });
 
         model.Entity<ReleaseFillRow>(fill =>

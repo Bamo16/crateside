@@ -325,7 +325,7 @@ public sealed class KeyLedgerTests : IDisposable
     }
 
     [Fact]
-    public void A_confidence_the_ledger_does_not_know_is_refused()
+    public void A_confidence_the_ledger_does_not_know_is_a_verdict_the_decider_gave_none()
     {
         File.WriteAllLines(
             _path,
@@ -333,7 +333,7 @@ public sealed class KeyLedgerTests : IDisposable
         );
         using var store = TestLedger.Store(_path);
 
-        Assert.Empty(store.Read().Runs);
+        Assert.Equal(KeyConfidence.Unknown, Assert.Single(store.Read().Runs).RecordedConfidence);
     }
 
     [Fact]

@@ -233,6 +233,31 @@ internal sealed class LrclibAnswerRow
     public bool ChangedPlan { get; set; }
 }
 
+/// <summary>How many contributors a cited TheoryTab has, fetched once and kept beside the runs (ADR 0119).</summary>
+internal sealed class PageContributorRow
+{
+    public string Url { get; set; } = string.Empty;
+    public int? Contributors { get; set; }
+    public DateTimeOffset FetchedAt { get; set; }
+}
+
+/// <summary>The pages a later lookup found for a judged track, kept beside its runs; none of its runs is rewritten (ADR 0119).</summary>
+internal sealed class RefreshedPageRow
+{
+    public string TrackKey { get; set; } = string.Empty;
+
+    /// <summary><c>refresh</c> for a lookup made again, <c>working set</c> for one an earlier lookup left on disk.</summary>
+    public string Origin { get; set; } = string.Empty;
+
+    public DateTimeOffset At { get; set; }
+
+    /// <summary>The sites' lookup, as JSON.</summary>
+    public string Lookups { get; set; } = "[]";
+
+    /// <summary>Cited pages the lookup did not find again, as JSON.</summary>
+    public string Cited { get; set; } = "[]";
+}
+
 internal sealed class ReleaseFillRow
 {
     public string TrackKey { get; set; } = string.Empty;
