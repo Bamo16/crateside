@@ -6,7 +6,7 @@ For a Claude Design session (`docs/agents/design.md`, ADR 0057), then a build ag
 Read `docs/design/DESIGN.md` (*Side stack*, the Tags bullet) and the canvas
 `docs/design/canvases/Crateside Actions Layout.dc.html` first, and `docs/design/handoffs/06-actions-layout.md` (*Tags*).
 ADRs touched: 0082 (the person's decisions live in the ledger database), 0087 (the person corrects in
-crateside or in Live), 0088 (genre), 0089 (familiarity), 0090 (Lead/Sparse), 0077 (recipes; stems are
+crateside or in Live), 0088 (genre), 0089 (familiarity), 0090 (Lead/Sparse), 0018 (the plan, recipes and presets; stems are
 per preset). Related: #194 (measure Lead/Sparse on hand-tagged stems), #195 (tag every vocal stem from
 the accepted cuts), #196 (re-measure familiarity cuts). #190, #191 and #192 are landed.
 
@@ -57,7 +57,9 @@ one place on the song page, with no queue and no prompt.
   as the page already uses) holding the numbers, styles and the remove/add controls. The Design
   session decides the visuals; the constraints are one group, no queue, nothing that appears unasked.
 - **Origin marker:** a nullable `Origin` column (`Page` or `Live`) on the genre, familiarity and
-  vocal answer rows, one EF migration after `20261110212347_LiveAnswers`, set by the caller
+  vocal answer rows, one EF migration after `20261203191219_ReleaseFills` (done as it was: the generated `Up`
+  and `Down`, its `Designer`, the updated `LedgerContextModelSnapshot`, and the newest-migration
+  constant in the three ledger migration tests bumped), set by the caller
   (`LiveAnswers.Record` writes `Live`; the page writes `Page`); existing rows read as unknown and
   show as "your call". `ActionLog` already has `GenreSettled` and `FamiliaritySettled` (`ActionLog.cs:130-131`).
 - **Remove from the page:** `Reject` takes its Live removal id; add a page path that records the
