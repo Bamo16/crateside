@@ -548,9 +548,35 @@ Remove). A group with nothing to show is not drawn. Findings stay full width abo
   at the right, then the video ID in mono at `--text-75`.
 - **Status + action.** A label line (label left, one or two buttons right), then the value, then
   the status as prose. A button never sits inside a sentence.
-- **Tags.** Settled is one line with **Change**; unsettled, or Change pressed, shows every chip, and a
-  pick folds it again. Not looked up yet is one quiet line with no button. Familiarity counts a
-  derived value as settled, since it is what gets written.
+- **Tags** (#193, handoff 29; canvas `Crateside Song Page Corrections`). Order: Genre, Familiarity,
+  one **Vocal** line per vocal stem (`VocalStrips`), then the marks lines. Every value says where it
+  came from in one quiet origin line under it (12/1.5 `--text-50`, indented 98px, hover `--text-75`);
+  for genre and familiarity that line is the `<summary>` of a `<details>` fold closed by default, with
+  a 6px chevron after the words, and the fold holds the rest. The six origins: *looked up*, *from
+  your answers for {artist}*, *measured* (Lead/Sparse, once #195 lands), *your call*, *set in Live*,
+  *you removed it*. Nothing is colored. Two origins among a song's genres read
+  `Hip Hop looked up · Meme your call`, each pair `nowrap`, the line wrapping only between pairs; all
+  agreeing, the origin once. The origin is kept **per genre** in the ledger (`Genres.Origins`,
+  `Familiarities.SettledOrigin`, `VocalAnswers.Origin`); a row from before it was recorded reads as
+  *your call*. No value is a quiet value with its reason (`No genre` · *the sources know nothing of it*,
+  *none of the 29 fits {labels}*, *you removed it*; `No familiarity` · *you removed it*), still with
+  **Change**; `Not looked up yet` has no button and no fold.
+  - **Genre fold**: each genre a row (name, origin, **Remove**); *Removed* (each an unfilled pill,
+    `Restore {genre}`, which takes the genre off `Rejected` through `GenreStore.Restore` and only
+    chooses it when that does not bring it back, so it never replaces the others); *Styles*, every
+    label the sources gave, comma-joined, never pills; *Your own genre*, an input with **Add**, offering
+    his own names from other songs under it. A name `IsName` refuses keeps its text and says
+    `Not a genre name: no |, no control characters, no space at either end.`; a name that matches one
+    of the 29 without case picks that one (`hip hop` is `Hip Hop`). After a removal the fold stays open.
+  - **Familiarity fold**: the two numbers as a grid (figure, cut, a square that is filled when it
+    counts), `By the numbers · 1 of 2` with what they give, and a `Your call` line when his value differs.
+  - **Change** opens the pills under the label with **Close** (a way back that picks nothing); one
+    Change strip is open at a time per page (`TagChanges`). Picking one of the 29 replaces crateside's
+    genre and his previous pick of the 29, keeps his own names, and folds.
+  - **Vocal**: the label is two lines, `VOCAL` and the stem's name (`Full`, `Balanced`, `Acappella`,
+    `Acappella 2`), plan order with acappellas last; `Not measured` with **Set**, or `Lead` / `Sparse` with
+    **Change** and the origin. The open strip has **Clear** when there is an answer to remove. A page
+    answer is kept in the ledger (`VocalAnswerStore`); #195 writes it to the stems in Live.
 - **Meter** (#154, `MeterStrip`): in Tags, where the *Odd bars* mark was. A tag line `Meter` · the
   Meter tags set in Live (`7/8, 3/4`) · `Set in Live`, or `The stems disagree` with what to do; with
   no Meter tag, the *Odd bars* mark as before. An `AutoWarp` line follows when the auto warp's fate is known.

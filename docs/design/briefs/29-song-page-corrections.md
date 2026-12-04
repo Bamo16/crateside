@@ -245,6 +245,21 @@ none.
    measurement.
 5. Designed here first, built from your result.
 
+## Decided for the build (Bamo, 4 Dec: take all of the design's corrections and additions)
+
+Where the handoff (`handoffs/29-song-page-corrections.md`) differs from this brief, the handoff wins.
+
+1. Restoring a removed genre has its own store method (`GenreStore.Restore`), never `Choose`: the pill
+   takes the genre off `Rejected` and leaves the others; only if that does not bring it back does it
+   `Choose` it.
+2. Origin is stored per genre (a JSON object by genre on the Genres row), not as one `Origin` column per
+   row. Familiarity and a vocal answer have one value each, so each has one nullable column.
+3. The two-origin case is drawn on Huey with `Meme` added, since *9mm* is already *your call*.
+4. A long mixed origin line wraps between its genre-and-origin pairs, to two lines at 304 px.
+5. Close buttons on the Change and Set strips.
+6. A `No familiarity` state, *you removed it*, for a familiarity taken off in Live.
+7. Typing `hip hop` picks the existing `Hip Hop` instead of making a genre of his own.
+
 ## Constraints
 
 - DESIGN.md's palette and tiers only. Color means state (teal working, amber his turn, red attention,
