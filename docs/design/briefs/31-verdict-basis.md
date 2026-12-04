@@ -269,6 +269,23 @@ then the details folded under it.
    93.3% against the judge. LOW would park 31 more verdicts, and keep parked the 4 that row 10
    lifts.
 
+## Call 3 counted (MEASURED, 2026-12-03)
+
+`scripts/basis_row10_count.py`, over the ledger's latest verdicts, Sample Staging left out (696), no
+judging. The basis: no page, keydetect and exactly one backer agree, no confident madmom dissent,
+keydetect's `r` below 0.80. Truth is report 21's trusted key (counted pages all state one key): 244
+tracks.
+
+| | occurs | right | wrong | unknown |
+|---|---|---|---|---|
+| `r` < 0.80, the 244 trusted | 27 | 17 | 10 | 0 |
+| `r` < 0.80, the other 452 | 50 | | | 50 |
+| `r` ≥ 0.80, the 244 trusted (for comparison) | 21 | 16 | 5 | 0 |
+
+The basis is right 17 of 27 (63%) where truth exists, and 77 verdicts have it in all (27 + 50). Report
+21's 3 of 6 was not a fluke of the pick. The 93.3% above was agreement with a judge that saw the same
+detectors, not with pages. MEDIUM at 63% is weak; LOW would park the 50 with no page to check against.
+
 ## Next
 
 - **The ADR** records the basis and its parts, the tier table, the calculation table, and what
