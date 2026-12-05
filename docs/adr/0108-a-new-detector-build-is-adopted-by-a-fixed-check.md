@@ -50,6 +50,11 @@ new keydetect build" with the old and new decision. A track the maintainer accep
 is never decided again. An entry from before builds were recorded takes the current build without a read. Where the
 new build cannot read the track, the earlier decision stands.*
 
+*Amended 2026-12-05: the key lifts gap is closed ([#210](https://github.com/Bamo16/crateside/issues/210)). A re-read
+on a new build replaces the evidence's lifts with the ones it scans (it already did when the scan succeeded). Where the
+scan fails, the old build's lifts are dropped rather than kept, and `DetectorBackfill` asks for them again on a later
+tick, like any evidence with none.*
+
 The harnesses, [keydetect-harness](https://github.com/Bamo16/keydetect-harness) and
 [beatdetect-harness](https://github.com/Bamo16/beatdetect-harness), score each build in numbered
 reports under `docs/`; FiLL's contract changelog for keydetect is `docs/contract-changelog.md` in

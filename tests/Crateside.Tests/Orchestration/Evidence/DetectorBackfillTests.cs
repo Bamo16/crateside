@@ -456,6 +456,54 @@ public sealed class DetectorBackfillTests : IDisposable
         );
     }
 
+    private const string OldLift =
+        "\"key_lifts\":[{\"at\":10,\"length\":20,\"shift\":1,\"strength\":0.5,\"fit\":0.3}]";
+
+    [Fact]
+    public async Task A_re_read_replaces_the_key_lifts_with_the_new_builds()
+    {
+        Judge(ReadBy("old").Replace("\"key_lifts\":[]", OldLift));
+        _detectors.Sha256 = "new";
+        _detectors.Fresh = ReadBy("new")
+            .Replace(
+                "\"key_lifts\":[]",
+                "\"key_lifts\":[{\"at\":124,\"length\":65,\"shift\":1,\"strength\":0.949,\"fit\":0.2785}]"
+            );
+
+        var backfill = Backfill();
+        await backfill.ReadAsync(
+            (await backfill.NextAsync(TestContext.Current.CancellationToken))!,
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.Contains("\"at\":124", _store.LatestEvidenceJson()[Song]);
+        Assert.DoesNotContain("\"at\":10,", _store.LatestEvidenceJson()[Song]);
+    }
+
+    [Fact]
+    public async Task A_re_read_whose_key_lift_scan_failed_drops_the_old_lifts_and_scans_them_again()
+    {
+        Judge(ReadBy("old").Replace("\"key_lifts\":[]", OldLift));
+        _detectors.Sha256 = "new";
+        _detectors.Fresh = ReadBy("new").Replace(",\"key_lifts\":[]", "");
+        var backfill = Backfill();
+        var ct = TestContext.Current.CancellationToken;
+
+        await backfill.ReadAsync((await backfill.NextAsync(ct))!, ct);
+
+        Assert.DoesNotContain("key_lifts", _store.LatestEvidenceJson()[Song]);
+
+        var target = (await backfill.NextAsync(ct))!;
+
+        Assert.False(target.Rereads);
+        Assert.Equal([KeyLifts.Name], target.Detectors);
+
+        await backfill.ReadAsync(target, ct);
+
+        Assert.Contains("\"at\":124", _store.LatestEvidenceJson()[Song]);
+        Assert.Null(await backfill.NextAsync(ct));
+    }
+
     [Fact]
     public async Task A_run_with_chords_but_no_chord_times_gets_the_times_and_nothing_else()
     {

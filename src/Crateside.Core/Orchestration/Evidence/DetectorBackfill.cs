@@ -350,6 +350,20 @@ public sealed class DetectorBackfill(
         return evidence.ToJsonString(Relaxed);
     }
 
+    /// <summary>The refreshed evidence without the key lifts another build scanned, when the re-read's own scan gave none; <see cref="Wanted"/> then asks for them again (ADR 0108).</summary>
+    private static string WithoutOldLifts(string refreshed, string fresh)
+    {
+        if (
+            JsonNode.Parse(fresh) is not JsonObject { } read
+            || read["key_lifts"] is not null
+            || JsonNode.Parse(refreshed) is not JsonObject { } evidence
+            || !evidence.Remove("key_lifts")
+        )
+            return refreshed;
+
+        return evidence.ToJsonString(Relaxed);
+    }
+
     /// <summary>Replaces the latest run's readings with all three read afresh, unless one of them reads no key this time.</summary>
     private async Task<BackfillResult> RereadAsync(BackfillTarget target, CancellationToken ct)
     {
@@ -370,7 +384,7 @@ public sealed class DetectorBackfill(
                 target.Song,
                 json =>
                     Refreshed(json, fresh) is { } refreshed
-                        ? LateReading.Stamped(refreshed, clock.GetUtcNow())
+                        ? LateReading.Stamped(WithoutOldLifts(refreshed, fresh), clock.GetUtcNow())
                         : null
             )
         )
