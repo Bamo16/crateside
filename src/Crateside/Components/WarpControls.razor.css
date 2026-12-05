@@ -1,8 +1,10 @@
 .zoom {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 6px;
     margin-left: auto;
+    min-width: 0;
 }
 
 .nav {
