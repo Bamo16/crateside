@@ -50,6 +50,18 @@ public enum TrackFilter
     All,
 }
 
+/// <summary>The Tracks page's address: <c>/tracks?q=...&amp;filter=...</c>, so Back returns to the same list (#249).</summary>
+public static class TracksQuery
+{
+    /// <summary>The query values for <c>GetUriWithQueryParameters</c>: a blank search drops <c>q</c>.</summary>
+    public static Dictionary<string, object?> For(string search, TrackFilter filter) =>
+        new()
+        {
+            ["q"] = string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
+            ["filter"] = filter.ToString().ToLowerInvariant(),
+        };
+}
+
 public static class TrackFilters
 {
     /// <summary>Not a partition: a row can be in two views at once.</summary>

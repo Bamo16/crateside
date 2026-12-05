@@ -632,6 +632,10 @@ Remove). A group with nothing to show is not drawn. Findings stay full width abo
   track page's header says it (*your call*, *from the detectors, ruled by crateside*, or the
   judge's own basis). The four verdict-source views (*Judged*, *Ruled by crateside*, *Your call*,
   *No verdict*) open by link, `?filter=`, and are not in the tab loop.
+- **The search box sits above the filter chips, and both live in the address** (#249):
+  `/tracks?q=<text>&filter=<chip>`, read on load. Typing and chip clicks replace the history entry
+  (no entry per keystroke), so Back from a song page returns to the same filtered list; clearing the
+  box drops `q`.
 - A **Tempo drifts** filter (#75): tracks not warped yet whose tempo beatdetect reads drifting.
 - An **Off its tempo** filter (handoff 16, #96) beside it: steady warps whose grid falls away from
   the audio, the furthest first. Columns Song · Key · BPM · **Runs** (`0.017 slow`, mono 13

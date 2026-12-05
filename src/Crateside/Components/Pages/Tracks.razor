@@ -25,6 +25,7 @@
 @using Humanizer
 
 @inject TracksService Source
+@inject NavigationManager Navigation
 @inject CachedPlaylist Playlist
 @inject JobStore Jobs
 @inject TrackAdd Adding
@@ -135,6 +136,15 @@
     </PageHeader>
 
     <div class="filters">
+        <div class="search">
+            <input type="search" placeholder="Find a track" aria-label="Find a track"
+                   value="@_initialSearch" @key="_searchBox" @oninput="OnSearch" />
+            @if (_search.Length > 0)
+            {
+                <button class="clear" @onclick="ClearSearch" title="Clear">×</button>
+            }
+        </div>
+        <span class="break" aria-hidden="true"></span>
         @foreach (var filter in Enum.GetValues<TrackFilter>().Where(filter => (filter is not TrackFilter.ClipOffBarLine || Warps.Value.FlagClipOffBarLine) && (!filter.IsVerdictSource() || filter == Viewing)))
         {
             <button class="pill @(filter == Viewing ? "on " + Tone(filter) : "off")"
@@ -165,14 +175,6 @@
         {
             <span class="gist">default clips that start between two bars of Live's ruler</span>
         }
-        <div class="search">
-            <input type="search" placeholder="Find a track" aria-label="Find a track"
-                   @key="_searchBox" @oninput="OnSearch" />
-            @if (_search.Length > 0)
-            {
-                <button class="clear" @onclick="ClearSearch" title="Clear">×</button>
-            }
-        </div>
         <button class="pill off" @onclick="ToggleAddTrack" disabled="@_working">
             + Add track
         </button>
@@ -606,6 +608,13 @@
     /// <summary>A filter to open on, by name, as the dashboard's tiles link to one.</summary>
     [SupplyParameterFromQuery(Name = "filter")]
     public string? OpenOn { get; set; }
+
+    /// <summary>The search to open on, so Back from a song page returns to the same list (#249).</summary>
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? OpenSearch { get; set; }
+
+    /// <summary>The box's starting text only: the box stays uncontrolled after that.</summary>
+    private string _initialSearch = string.Empty;
     private QuotaSnapshot _quota = QuotaSnapshot.Unknown;
 
     private static string? ModeBadge(TrackRow row) =>
@@ -1084,6 +1093,7 @@
     {
         _filter = filter;
         EmptySearch();
+        SyncUrl();
 
         await ResetSpacerAsync();
     }
@@ -1101,6 +1111,8 @@
 
         if (Enum.TryParse<TrackFilter>(OpenOn, ignoreCase: true, out var filter))
             _filter = filter;
+
+        _search = _initialSearch = OpenSearch?.Trim() ?? string.Empty;
 
         await Source.EnsureFreshAsync(TimeSpan.FromSeconds(30));
 
@@ -1258,9 +1270,14 @@
         }
 
         _search = typed;
+        SyncUrl();
 
         await ResetSpacerAsync();
     }
+
+    /// <summary>Puts the search and chip in the address, replacing the history entry so Back is one step (#249).</summary>
+    private void SyncUrl() =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(TracksQuery.For(_search, _filter)), replace: true);
 
     private void EmptySearch()
     {
@@ -1272,6 +1289,7 @@
     private async Task ClearSearch()
     {
         EmptySearch();
+        SyncUrl();
 
         await ResetSpacerAsync();
     }
