@@ -15,7 +15,9 @@ So the brief goes out through the repo, and the result comes back as a commit.
 1. Write the brief to `docs/design/briefs/NN-<topic>.md`, numbered after the last one, with
    `Issue: #NN` as the first line under its title, and **commit and push it**. Keep it
    self-contained: restate what the design needs rather than pointing at the issue, so a session
-   that cannot read issues can still work from it.
+   that cannot read issues can still work from it. Describe needs, data, states and decisions, and
+   leave the choice of each control to a UX pass (`docs/design/ux-passes/NN-<slug>.md`, the
+   `ux-pass` skill), which picks a documented pattern for it before Design.
 2. Point it at what already exists: `docs/design/DESIGN.md` (the rules as built) and the canvases
    in `docs/design/canvases/`.
 3. Track the work on an issue labeled `needs-design`, linking the brief. Do not build before the
