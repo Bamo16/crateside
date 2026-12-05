@@ -69,6 +69,13 @@ public static class CratesideApi
             );
 
         tracks
+            .MapPost("/{trackKey}/rename", RenameAsync)
+            .WithName("RenameTrack")
+            .WithSummary(
+                "Rename a song as the song page's rename button does, recorded under who asked; dryRun=true returns the plan and changes nothing."
+            );
+
+        tracks
             .MapPut("/{trackKey}/marks/{mark}", SetMarkAsync)
             .WithName("SetTrackMark")
             .WithSummary("Mark a track (ChangesKey or OddBars), recorded under who asked.");
@@ -135,6 +142,52 @@ public static class CratesideApi
             ),
             _ => throw new UnreachableException(),
         };
+    }
+
+    private static async Task<
+        Results<Ok<RenameResult>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > RenameAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        RenameRequest request,
+        ITrackRenameRequests renames,
+        TracksService tracks,
+        [Description("Return the plan (files, sets, any refusal) and change nothing.")]
+            bool dryRun = false,
+        CancellationToken ct = default
+    )
+    {
+        await tracks.EnsureFreshAsync(Freshness, ct);
+
+        if (
+            tracks.Current?.Rows.FirstOrDefault(row =>
+                row.TrackKey.Equals(trackKey, StringComparison.Ordinal)
+            )
+            is not { } found
+        )
+            return TypedResults.NotFound(
+                new ProblemDetails
+                {
+                    Status = StatusCodes.Status404NotFound,
+                    Title = $"crateside has no track for {trackKey}",
+                }
+            );
+
+        switch (renames.Request(found, request, dryRun))
+        {
+            case RenameApiOutcome.Done(var result):
+                if (!dryRun)
+                    await tracks.RefreshAsync(ct);
+
+                return TypedResults.Ok(result);
+            case RenameApiOutcome.Refused(var status, var why):
+                return TypedResults.Problem(
+                    why,
+                    statusCode: status,
+                    title: "The rename did not happen"
+                );
+            default:
+                throw new UnreachableException();
+        }
     }
 
     private static Task<
@@ -292,4 +345,6 @@ public static class CratesideApi
 [JsonSerializable(typeof(StagesView))]
 [JsonSerializable(typeof(RejudgeRequest))]
 [JsonSerializable(typeof(RejudgeAccepted))]
+[JsonSerializable(typeof(RenameRequest))]
+[JsonSerializable(typeof(RenameResult))]
 internal sealed partial class ApiJsonContext : JsonSerializerContext { }

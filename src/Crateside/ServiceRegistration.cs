@@ -552,6 +552,7 @@ public static class ServiceRegistration
         services.AddSingleton<IStagesReader, StagesReader>();
         services.AddSingleton<IRejudgeRequests, RejudgeRequests>();
         services.AddSingleton<ITrackMarkRequests, TrackMarkRequests>();
+        services.AddSingleton<ITrackRenameRequests, TrackRenameRequests>();
         services.AddSingleton<StemDetailsReader>();
         services.AddSingleton<FiledRecordsReader>();
 

@@ -667,6 +667,28 @@ A judge that is not configured is a 409 and an unknown track a 404. Each is a ju
 37k tokens, so an agent asks only when the maintainer has OK'd re-judging that track, or the track's
 earlier judging had a real flaw it can name.
 
+## `POST /api/tracks/{trackKey}/rename`
+
+Renames a song as the song page's rename button does (#212, ADR 0099's single-track case), through
+`TrackRename`: the files in the library and Staging, Ableton's tag store, folder info, and the ledger's
+song name, with the sets that use the files relinked. The body names the new `Artist - Title` and who
+asked; it is recorded in the song's activity and `actions.jsonl` (`by`) as `Renamed`.
+
+```json
+{ "name": "Artist - Title", "requestedBy": "agent: coordination" }
+```
+
+- **`requestedBy`** is required free text; blank is a 400. So is a `name` that is blank or holds
+  `\ / : * ? " < > |`.
+- A name equal to the track's derived one reverts the rename, as the page does (`RenameReverted`).
+- **`?dryRun=true`** returns the plan and changes and records nothing. It is a 200 even when the
+  rename is refused: `possible` is false and `refusal` says why.
+- The answer (200) gives `videoId` (a song with no upload is keyed by its name, so a rename moves it),
+  `dryRun`, `name`, the page's `scope` and `detail`, `possible`, `refusal`, `renaming` (the files that
+  change name), `sets`, `renamed` (files moved) and `note` (warp markers or tags that did not follow).
+- What the page refuses is a 409 and nothing changes: a file already holding the new name, an open
+  Ableton set that uses the files, a file Live has open. An unknown track is a 404.
+
 ## `PUT` and `DELETE /api/tracks/{trackKey}/marks/{mark}`
 
 Sets or clears one of the song page's marks, `ChangesKey` or `OddBars` (any casing), through the store

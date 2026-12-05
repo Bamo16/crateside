@@ -190,6 +190,67 @@
         }
       }
     },
+    "/api/tracks/{trackKey}/rename": {
+      "post": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Rename a song as the song page's rename button does, recorded under who asked; dryRun=true returns the plan and changes nothing.",
+        "operationId": "RenameTrack",
+        "parameters": [
+          {
+            "name": "trackKey",
+            "in": "path",
+            "description": "The track key, as in /song/{trackKey}.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "description": "Return the plan (files, sets, any refusal) and change nothing.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenameResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tracks/{trackKey}/marks/{mark}": {
       "put": {
         "tags": [
@@ -2865,6 +2926,100 @@
           "NoMatch",
           "NoAnswer"
         ]
+      },
+      "RenameRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The new `Artist - Title`, as typed into the song page's rename box."
+          },
+          "requestedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who is asking, as free text: `agent: coordination`, `maintainer`."
+          }
+        }
+      },
+      "RenameResult": {
+        "required": [
+          "videoId",
+          "dryRun",
+          "name",
+          "scope",
+          "detail",
+          "possible",
+          "renaming",
+          "sets"
+        ],
+        "type": "object",
+        "properties": {
+          "videoId": {
+            "type": "string",
+            "description": "The track's key now; a song with no upload is keyed by its name, so a rename moves it."
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name as stored: trimmed."
+          },
+          "scope": {
+            "type": "string",
+            "description": "What the song page's rename button says it touches."
+          },
+          "detail": {
+            "type": "string",
+            "description": "The sentence the song page shows beside the button."
+          },
+          "possible": {
+            "type": "boolean",
+            "description": "Whether the rename can happen now; false carries string? RenameResult.Refusal."
+          },
+          "refusal": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "renaming": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The files that change name."
+          },
+          "sets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The user's Ableton sets that use those files, relinked by a real rename."
+          },
+          "renamed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many files were renamed; 0 for a dry run.",
+            "format": "int32"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What did not follow the files, such as warp markers or tags."
+          }
+        },
+        "description": "What a rename did, or with `dryRun` what it would do."
       },
       "ResolvedName": {
         "required": [

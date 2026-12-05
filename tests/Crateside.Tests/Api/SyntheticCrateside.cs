@@ -3,6 +3,7 @@ using AbleKit.Analysis;
 using AbleKit.Tags;
 using Crateside.Api;
 using Crateside.Core;
+using Crateside.Core.Ableton;
 using Crateside.Core.Art;
 using Crateside.Core.Familiarity;
 using Crateside.Core.Genres;
@@ -11,10 +12,12 @@ using Crateside.Core.Loudness;
 using Crateside.Core.Marks;
 using Crateside.Core.Naming;
 using Crateside.Core.Orchestration;
+using Crateside.Core.Orchestration.Edits;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Loop;
 using Crateside.Core.Orchestration.Verdict;
 using Crateside.Core.Playback;
+using Crateside.Core.Staging;
 using Crateside.Core.Tracks;
 using Crateside.Core.Warps;
 using Crateside.Core.WorkLists;
@@ -70,6 +73,8 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
     public ActionLog Actions { get; private set; } = null!;
 
     public TrackMarkStore Marks { get; private set; } = null!;
+
+    public TrackInstructionStore Instructions { get; private set; } = null!;
 
     public RecordingBarRuns BarRuns { get; } = new();
 
@@ -322,6 +327,22 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
         );
         Marks = marks;
         builder.Services.AddSingleton<ITrackMarkRequests>(new TrackMarkRequests(marks, Actions));
+        Instructions = new TrackInstructionStore(ledger);
+        builder.Services.AddSingleton<ITrackRenameRequests>(
+            new TrackRenameRequests(
+                new TrackRename(
+                    Instructions,
+                    new StagedOfJudged(Instrumental),
+                    new FolderInfoWriter(),
+                    new CratesidePaths
+                    {
+                        StagingFolder = Path.Combine(_root, "Staging"),
+                        LibraryFolder = Path.Combine(_root, "Library"),
+                    }
+                ),
+                Actions
+            )
+        );
         builder.Services.AddSingleton(new MeasuringExclusionsReader(_tracks, exclusions));
         builder.Services.AddSingleton(
             new CoverArt(
@@ -396,6 +417,15 @@ internal sealed class RecordingBarRuns : IBarRuns
 
         return true;
     }
+}
+
+/// <summary>Staging holds one stem, the judged track's.</summary>
+internal sealed class StagedOfJudged(string path) : IStagedFiles
+{
+    public IReadOnlyList<StagedFile> Of(string trackKey) =>
+        trackKey == SyntheticCrateside.Judged
+            ? [new StagedFile { Path = path, FileName = Path.GetFileName(path) }]
+            : [];
 }
 
 /// <summary>Stands in for the stages reader, which needs the whole queue to build.</summary>
