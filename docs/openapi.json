@@ -1577,7 +1577,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The genres to write: the person's choice among the 29, else crateside's, and always the person's own; never one they took off."
+            "description": "The genres to write: crateside's with the person's beside them; never one they took off."
           }
         },
         "description": "One song's genres: what the sources said, what crateside took from it, and what the person chose."

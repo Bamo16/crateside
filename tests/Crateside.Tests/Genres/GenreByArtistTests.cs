@@ -72,7 +72,7 @@ public sealed class GenreByArtistTests : IDisposable
     }
 
     [Fact]
-    public void Answering_a_learned_song_makes_it_the_users_own()
+    public void Answering_a_learned_song_makes_it_the_users_own_beside_the_learned_genre()
     {
         var store = new GenreStore(_ledger);
 
@@ -82,7 +82,8 @@ public sealed class GenreByArtistTests : IDisposable
         var record = store.Read()["song"];
 
         Assert.True(record.IsTheUsersAnswer);
-        Assert.Null(record.Learned);
+        Assert.Equal(["Hip Hop", "Pop"], record.Genres);
+        Assert.Equal("Pop", record.Teaches);
     }
 
     [Fact]

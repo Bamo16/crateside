@@ -46,7 +46,7 @@ public sealed class GenreStoreTests : IDisposable
     }
 
     [Fact]
-    public void A_choice_among_the_29_replaces_crateside_and_the_one_before_it()
+    public void A_choice_among_the_29_is_added_beside_crateside_and_the_one_before_it()
     {
         var store = new GenreStore(_ledger);
 
@@ -56,9 +56,25 @@ public sealed class GenreStoreTests : IDisposable
 
         var record = new GenreStore(_ledger).Read()["xg - woke up"];
 
-        Assert.Equal(["Funk"], record.Genres);
+        Assert.Equal(["Hip Hop", "Pop", "Funk"], record.Genres);
         Assert.Equal(["Hip Hop"], record.FromSources);
         Assert.True(record.IsTheUsersAnswer);
+    }
+
+    [Fact]
+    public void The_newest_pick_among_the_29_is_the_one_that_teaches()
+    {
+        var store = new GenreStore(_ledger);
+
+        store.Choose("song", "Pop");
+        store.Choose("song", "Meme");
+        store.Choose("song", "Funk");
+
+        Assert.Equal("Funk", store.Read()["song"].Teaches);
+
+        store.Remove("song", "Funk");
+
+        Assert.Equal("Pop", store.Read()["song"].Teaches);
     }
 
     [Fact]
@@ -84,7 +100,7 @@ public sealed class GenreStoreTests : IDisposable
         store.Choose("song", "Meme");
         store.Hear("song", new GenreHearing(["pop"], null), At);
 
-        Assert.Equal(["Rock", "Meme"], store.Read()["song"].Genres);
+        Assert.Equal(["Pop", "Rock", "Meme"], store.Read()["song"].Genres);
     }
 
     [Theory]

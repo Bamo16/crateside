@@ -1,0 +1,54 @@
+<div class="tag @(Wide ? "wide" : null)">
+    <div class="tag-line" title="@Title">
+        <span class="tag-label">@Label@if (SubLabel is { Length: > 0 }) {<span class="tag-sub">@SubLabel</span>}</span>
+        @if (!Wide)
+        {
+            <div class="tag-value">@ChildContent</div>
+        }
+        @Action
+    </div>
+    @if (Wide)
+    {
+        <div class="tag-body">@ChildContent</div>
+    }
+    @if (OriginLine is not null)
+    {
+        <div class="tag-origin">@OriginLine</div>
+    }
+    @if (Under is not null)
+    {
+        <div class="tag-under">@Under</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required string Label { get; set; }
+
+    /// <summary>The stem a vocal line is for, as the label's second line.</summary>
+    [Parameter]
+    public string? SubLabel { get; set; }
+
+    /// <summary>The line's hover title, for a stem's full name.</summary>
+    [Parameter]
+    public string? Title { get; set; }
+
+    /// <summary>The value takes its own full-width line under the label, for three segments (#251).</summary>
+    [Parameter]
+    public bool Wide { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The button at the label line's right.</summary>
+    [Parameter]
+    public RenderFragment? Action { get; set; }
+
+    /// <summary>Where the value came from, or why there is none, in one quiet line.</summary>
+    [Parameter]
+    public RenderFragment? OriginLine { get; set; }
+
+    /// <summary>What stays shown under the origin: the evidence and the controls that add or restore.</summary>
+    [Parameter]
+    public RenderFragment? Under { get; set; }
+}

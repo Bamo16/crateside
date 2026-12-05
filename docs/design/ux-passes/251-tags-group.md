@@ -244,18 +244,20 @@ row action; [NN/g](https://www.nngroup.com/articles/confirmation-dialog/): rever
 `Clear` for a vocal until #195 (then `Use the measurement`). **Cost.** One round-trip.
 **Reuse.** `ChoiceStrip` `CanClear` / `OnClear`.
 
-## Decisions for Bamo
+## Decisions
 
-1. **Adding one of the 29 adds it beside crateside's genres, instead of replacing them.** Today a
-   pick of the 29 replaces crateside's genres and his previous pick (`GenreStore.Choose`, brief 29
-   section 2). With Remove visible, replacing is Remove then Add, and an add that silently removes
-   others is the kind of surprise #251 is about. Recommended: yes. Cost: `Choose` changes, and since
-   his pick of the 29 is "the only answer that teaches" the artist learner (ADR 0033), decide which
-   of several picks teaches (recommended: the newest). Alternative: keep replace, and the add
-   button reads `Replace` whenever crateside has genres.
-2. **Change, Close and the one-strip-at-a-time rule go** (brief 29 decision for the build 5): every
-   control is shown in place. Recommended: yes.
-3. **Familiarity's order becomes Obscure · Niche · Mainstream.** Recommended: yes (#251).
+Bamo took all three as recommended on 2026-12-05.
+
+1. **Adding one of the 29 puts it beside crateside's genres, and the newest pick teaches the artist
+   learner** (ADR 0033). Before, a pick of the 29 replaced crateside's genres and his previous pick
+   (`GenreStore.Choose`, brief 29 section 2); with Remove visible, replacing is Remove then Add, and
+   an add that silently removes others is the kind of surprise #251 is about. Now `Choose` adds,
+   keeps his earlier picks and a genre learned from the artist, and `GenreRecord.Teaches` (his newest
+   pick of the 29 still on the song) is what the learner reads. A genre added in Live goes beside the
+   others the same way.
+2. **Change and Close go, and the one-strip rule with them** (brief 29 decision for the build 5):
+   every control is shown in place. `TagChanges` is gone.
+3. **Familiarity reads Obscure · Niche · Mainstream** (#251).
 
 ## Hand to Design
 

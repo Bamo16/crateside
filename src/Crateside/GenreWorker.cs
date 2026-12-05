@@ -123,11 +123,8 @@ public sealed class GenreWorker(
 
         var learned = GenreByArtist.Learn(
             songs
-                .Where(song => song.Record is { IsTheUsersAnswer: true })
-                .SelectMany(song =>
-                    song.Record!.Mine.Where(GenreVocabulary.IsGenre)
-                        .Select(genre => (song.Artist, (string?)genre))
-                )
+                .Where(song => song.Record is { Teaches: not null })
+                .Select(song => (song.Artist, song.Record!.Teaches))
         );
 
         var changed = 0;

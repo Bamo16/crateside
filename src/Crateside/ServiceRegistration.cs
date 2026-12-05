@@ -385,7 +385,6 @@ public static class ServiceRegistration
         services.AddSingleton<IReopenedWork, ReopenedWork>();
         services.AddSingleton<DeletionLog>();
         services.AddSingleton<ActionLog>();
-        services.AddScoped<Components.TagChanges>();
         services.AddSingleton<StageNotes>();
 
         services.AddSingleton<StageHub>();

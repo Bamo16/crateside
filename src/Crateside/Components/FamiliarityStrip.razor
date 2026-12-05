@@ -7,85 +7,85 @@
 
 @if (Row.Familiarity is null or { Written: null, LookedUpAt: null })
 {
-    <ChoiceStrip Key="@("familiarity:" + Row.TrackKey)" Label="Familiarity" Choices="Choices" Quiet="true"
-                 EmptyText="@TagOrigins.NotLookedUp" />
+    <TagLine Label="Familiarity">
+        <span class="quiet">@TagOrigins.NotLookedUp</span>
+    </TagLine>
 }
 else
 {
     var record = Row.Familiarity!;
-    var words = TagOrigins.FamiliarityWords(record);
     var byNumbers = FamiliarityVocabulary.FromReach(record.Listeners, record.Pageviews);
-    var listenersMet = record.Listeners >= FamiliarityVocabulary.ListenerCut;
-    var viewsMet = record.Pageviews >= FamiliarityVocabulary.PageviewCut;
     var viewed = record.Pageviews is > 0 ? record.Pageviews : null;
 
-    <ChoiceStrip Key="@("familiarity:" + Row.TrackKey)" Label="Familiarity" Choices="Choices" Value="@record.Written"
-                 EmptyText="No familiarity" OriginText="@words" OriginTitle="@words"
-                 Disabled="_working" OnChoose="Settle">
-        <Fold>
-            <div class="nums">
-                <span class="label">ListenBrainz listeners</span>
-                @Figure(record.Listeners, listenersMet, "no match")
-                @Cut(record.Listeners, listenersMet, FamiliarityVocabulary.ListenerCut)
-                <span class="square @(listenersMet ? "met" : null)" role="img"
-                      aria-label="@(listenersMet ? "counted" : "not counted")"></span>
-
-                <span class="label">Wikipedia views a year</span>
-                @Figure(viewed, viewsMet, "no article")
-                @Cut(viewed, viewsMet, FamiliarityVocabulary.PageviewCut)
-                <span class="square @(viewsMet ? "met" : null)" role="img"
-                      aria-label="@(viewsMet ? "counted" : "not counted")"></span>
-            </div>
-            <div class="result ruled">
-                <span>By the numbers · <span class="mono">@((listenersMet ? 1 : 0) + (viewsMet ? 1 : 0))</span> of <span class="mono">2</span></span>
-                <b>@byNumbers</b>
-            </div>
-            @if (record.Written is { } written && written != byNumbers)
+    <TagLine Label="Familiarity" Wide="true">
+        <Action>
+            @if (record.Settled is not null)
             {
-                <div class="result">
-                    <span>Your call</span>
-                    <b>@written</b>
-                </div>
+                <button class="outline" disabled="@_working" @onclick="UseTheNumbers">Use the numbers</button>
             }
-        </Fold>
-    </ChoiceStrip>
+        </Action>
+        <ChildContent>
+            <ChoiceStrip Name="Familiarity" Choices="Choices(record, byNumbers)" Disabled="_working" OnChoose="Settle" />
+        </ChildContent>
+        <OriginLine>
+            @(record.Written is null ? $"No familiarity · {TagOrigins.FamiliarityWords(record)}" : TagOrigins.FamiliarityWords(record))
+        </OriginLine>
+        <Under>
+            <dl class="nums">
+                @Reach("ListenBrainz listeners", record.Listeners, FamiliarityVocabulary.ListenerCut, "no match")
+                @Reach("Wikipedia views a year", viewed, FamiliarityVocabulary.PageviewCut, "no article")
+            </dl>
+        </Under>
+    </TagLine>
 }
 
 @code {
+    public const string NumbersMark = "numbers";
+
     private bool _working;
 
     [Parameter, EditorRequired]
     public required TrackRow Row { get; set; }
 
-    private IReadOnlyList<ChoiceStrip.Choice> Choices =>
+    /// <summary>Low to high, the numbers' value marked on its segment (#251).</summary>
+    private static IReadOnlyList<ChoiceStrip.Choice> Choices(FamiliarityRecord record, string byNumbers) =>
         [
-            .. FamiliarityVocabulary.All.Select(value => new ChoiceStrip.Choice(
+            .. FamiliarityVocabulary.All.Reverse().Select(value => new ChoiceStrip.Choice(
                 value,
                 value,
-                Row.Familiarity?.Written == value ? "settled" : null
+                record.Written == value,
+                value == byNumbers ? NumbersMark : null
             )),
         ];
 
-    private static RenderFragment Figure(int? figure, bool met, string missing) =>
-        figure is { } number
-            ? @<span class="figure mono @(met ? "met" : null)">@number.ToString("N0")</span>
-            : @<span class="figure none">@missing</span>;
+    private static RenderFragment Reach(string key, int? figure, int cut, string missing) =>
+        @<div class="num">
+            <dt>@key</dt>
+            @if (figure is { } number)
+            {
+                <dd class="figure mono">@number.ToString("N0")</dd>
+                <dd class="result">needs <span class="mono">@cut.ToString("N0")</span> · @(number >= cut ? "counts" : "below")</dd>
+            }
+            else
+            {
+                <dd class="result">needs <span class="mono">@cut.ToString("N0")</span> · @missing</dd>
+            }
+        </div>;
 
-    /// <summary>The cut it is measured against: <c>≥</c> when met, <c>&lt;</c> when not, the cut alone with no figure.</summary>
-    private static RenderFragment Cut(int? figure, bool met, int cut) =>
-        @<span class="cut">@(figure is null ? "  " : met ? "≥ " : "< ")@cut.ToString("N0")</span>;
+    private Task Settle(string value) =>
+        Write(() => Familiarity.Settle(Row.Song, value), UserActionKind.FamiliaritySettled, value);
 
-    private async Task Settle(string? value)
+    private Task UseTheNumbers() =>
+        Write(() => Familiarity.Unsettle(Row.Song), UserActionKind.FamiliarityCleared, null);
+
+    private async Task Write(Action change, UserActionKind kind, string? detail)
     {
-        if (value is null)
-            return;
-
         _working = true;
 
         try
         {
-            Familiarity.Settle(Row.Song, value);
-            Actions.Record(Row.TrackKey, UserActionKind.FamiliaritySettled, value);
+            change();
+            Actions.Record(Row.TrackKey, kind, detail);
 
             await Tracks.RefreshAsync();
         }

@@ -172,7 +172,7 @@ public sealed class LiveAnswersTests : IDisposable
     }
 
     [Fact]
-    public void A_later_answer_in_crateside_replaces_an_earlier_one_from_Live()
+    public void A_later_answer_in_crateside_goes_beside_one_from_Live_until_that_is_removed()
     {
         Store(Vocal, "Key|A", "Key|Minor", "Genres|Jazz");
         Record();
@@ -180,12 +180,16 @@ public sealed class LiveAnswersTests : IDisposable
 
         _genres.Choose(Song, "Rock");
 
+        Assert.Equal(["Jazz", "Rock"], _genres.Read()[Song].Genres);
+
+        _genres.Remove(Song, "Jazz");
+
         Assert.Equal(["Rock"], _genres.Read()[Song].Genres);
         Assert.Equal(["Jazz"], _genres.Read()[Song].Retired);
     }
 
     [Fact]
-    public void A_later_answer_from_Live_replaces_an_earlier_one_in_crateside()
+    public void A_later_answer_from_Live_goes_beside_an_earlier_one_in_crateside()
     {
         _genres.Choose(Song, "Rock");
         _genres.MarkTagged([(Song, ["Rock"])]);
@@ -193,8 +197,8 @@ public sealed class LiveAnswersTests : IDisposable
 
         Record();
 
-        Assert.Equal(["Jazz"], _genres.Read()[Song].Genres);
-        Assert.Equal(["Rock"], _genres.Read()[Song].Retired);
+        Assert.Equal(["Rock", "Jazz"], _genres.Read()[Song].Genres);
+        Assert.Empty(_genres.Read()[Song].Retired);
     }
 
     [Fact]

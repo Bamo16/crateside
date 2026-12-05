@@ -71,7 +71,7 @@ public sealed class TrackAnnotationReaderTests : IDisposable
     }
 
     [Fact]
-    public void The_users_answer_under_the_upload_outranks_a_suggestion_under_the_song()
+    public void The_users_answer_under_the_upload_goes_beside_a_suggestion_under_the_song()
     {
         GenreStore genres = new(_fixture.Decisions);
         genres.Choose(Video, "Rock");
@@ -79,18 +79,21 @@ public sealed class TrackAnnotationReaderTests : IDisposable
 
         var record = Row(_fixture.Judged(), _fixture.Reader()).Genre;
 
-        Assert.Equal(["Rock"], record?.Genres);
+        Assert.Equal(["Pop", "Rock"], record?.Genres);
         Assert.Equal(["Pop"], record?.FromSources);
     }
 
     [Fact]
-    public void The_users_answer_under_the_song_outranks_one_under_the_upload()
+    public void The_users_answer_under_the_song_teaches_and_one_under_the_upload_is_kept()
     {
         GenreStore genres = new(_fixture.Decisions);
         genres.Choose(Video, "Rock");
         genres.Choose(Song, "Pop");
 
-        Assert.Equal(["Pop"], Row(_fixture.Judged(), _fixture.Reader()).Genre?.Mine);
+        var record = Row(_fixture.Judged(), _fixture.Reader()).Genre;
+
+        Assert.Equal(["Rock", "Pop"], record?.Mine);
+        Assert.Equal("Pop", record?.Teaches);
     }
 
     [Fact]

@@ -429,9 +429,10 @@ by hand; everything below describes candidates against it.
 - **Genre** — what kind of music a **song** is: up to two of the 29 tags of Ableton's own *Genres*
   group, the ones most of the song's **styles** map onto through a table shipped with crateside,
   plus any the person adds of their own (`Genres|Meme`). A property of the song, not the file:
-  every **sample** of a song carries the same ones. The person's choice among the 29 replaces
-  crateside's; one of their own is added beside it. Learned from the person's answers for the song's
-  primary artist where the styles map onto nothing
+  every **sample** of a song carries the same ones. A genre the person adds, of the 29 or their
+  own, goes beside crateside's and their earlier ones, and only a removal takes one off (#251).
+  Learned from the person's answers for the song's primary artist (their newest pick of the 29 on
+  each song) where the styles map onto nothing
   ([ADR 0088](docs/adr/0088-genre-is-abletons-own-genres-filled-from-the-sources.md)). A genre added
   in Live to a **sample** crateside did not write is the person's answer for the song; one crateside
   wrote and the person took off is not assigned again

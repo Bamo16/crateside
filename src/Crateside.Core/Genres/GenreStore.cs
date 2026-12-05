@@ -37,11 +37,7 @@ public sealed class GenreStore(LedgerStore ledger)
                 }
         );
 
-    /// <summary>
-    /// The person's genre: one of the 29 replaces the one they chose before, one of their own is
-    /// added to the rest.
-    /// </summary>
-    /// <remarks>A name that matches one of the 29 with its case ignored is that genre (#193).</remarks>
+    /// <summary>Adds the person's genre beside the song's others; a name matching one of the 29 without case is that genre (#251).</summary>
     /// <param name="origin">Where the person gave it: the page, or Live.</param>
     public void Choose(string song, string genre, AnswerOrigin origin = AnswerOrigin.Page)
     {
@@ -54,9 +50,8 @@ public sealed class GenreStore(LedgerStore ledger)
     }
 
     /// <summary>
-    /// Brings back a genre the person removed, leaving every other genre as it is. Only when that
-    /// does not bring it back (it was their own, or the sources no longer give it) is it chosen,
-    /// which for one of the 29 replaces the rest (#193).
+    /// Brings back a genre the person removed, leaving every other genre as it is; when that does
+    /// not bring it back (the sources no longer give it) it is chosen (#193).
     /// </summary>
     public void Restore(string song, string genre) =>
         Update(
@@ -97,23 +92,12 @@ public sealed class GenreStore(LedgerStore ledger)
 
     private static GenreRecord Chosen(GenreRecord record, string genre, AnswerOrigin origin)
     {
-        var isListed = GenreVocabulary.IsGenre(genre);
-        var mine = (
-            (IReadOnlyList<string>)
-                [
-                    .. record
-                        .Mine.Where(held => !isListed || !GenreVocabulary.IsGenre(held))
-                        .Where(held => held != genre),
-                    genre,
-                ]
-        );
+        var mine = (IReadOnlyList<string>)[.. record.Mine.Where(held => held != genre), genre];
 
         return record with
         {
             Mine = mine,
             Origins = OriginsAmong(record, mine, (genre, origin)),
-            Learned = isListed ? null : record.Learned,
-            LearnedFrom = isListed ? null : record.LearnedFrom,
             Rejected = [.. record.Rejected.Where(rejected => rejected != genre)],
         };
     }
@@ -306,11 +290,7 @@ public sealed class GenreStore(LedgerStore ledger)
             LookedUpAt = lookup.LookedUpAt,
             Learned = learned.Learned,
             LearnedFrom = learned.LearnedFrom,
-            Mine =
-            [
-                .. (held.IsTheUsersAnswer ? held : moved).Mine.Where(GenreVocabulary.IsGenre),
-                .. held.Mine.Union(moved.Mine).Where(mine => !GenreVocabulary.IsGenre(mine)),
-            ],
+            Mine = [.. moved.Mine.Union(held.Mine)],
             Origins = moved
                 .Origins.Concat(held.Origins)
                 .GroupBy(pair => pair.Key)
@@ -414,17 +394,17 @@ public sealed record GenreRecord
         : Learned is { } learned ? [learned]
         : [];
 
-    /// <summary>The person chose one of the 29, which replaces crateside's and is the only answer that teaches.</summary>
+    /// <summary>The person chose one of the 29, so the artist learner leaves the song alone.</summary>
     [JsonIgnore]
     public bool IsTheUsersAnswer => Mine.Any(GenreVocabulary.IsGenre);
 
-    /// <summary>The genres to write: the person's choice among the 29, else crateside's, and always the person's own; never one they took off.</summary>
+    /// <summary>The person's newest pick of the 29, the one answer that teaches the artist learner (ADR 0033, #251).</summary>
+    [JsonIgnore]
+    public string? Teaches => Mine.LastOrDefault(GenreVocabulary.IsGenre);
+
+    /// <summary>The genres to write: crateside's with the person's beside them; never one they took off.</summary>
     public IReadOnlyList<string> Genres =>
-        [
-            .. (IsTheUsersAnswer ? Mine.Where(GenreVocabulary.IsGenre) : Assigned)
-                .Concat(Mine.Where(mine => !GenreVocabulary.IsGenre(mine)))
-                .Where(genre => !Rejected.Contains(genre)),
-        ];
+        [.. Assigned.Concat(Mine).Distinct().Where(genre => !Rejected.Contains(genre))];
 
     /// <summary>Genres crateside asked to be written before that the song no longer has.</summary>
     [JsonIgnore]

@@ -72,15 +72,20 @@ public sealed class AnswerOriginTests : IDisposable
     }
 
     [Fact]
-    public void A_replaced_pick_loses_its_origin()
+    public void Each_pick_keeps_its_own_origin_and_a_removed_one_loses_it()
     {
         _genres.Choose("song", "Pop", AnswerOrigin.Live);
         _genres.Choose("song", "Funk");
 
         var record = Genre("song");
 
-        Assert.Equal(["Funk"], record.Genres);
-        Assert.Equal(["Funk"], record.Origins.Keys);
+        Assert.Equal(["Pop", "Funk"], record.Genres);
+        Assert.Equal(GenreOrigin.SetInLive, record.OriginOf("Pop"));
+        Assert.Equal(GenreOrigin.YourCall, record.OriginOf("Funk"));
+
+        _genres.Remove("song", "Pop");
+
+        Assert.Equal(["Funk"], Genre("song").Origins.Keys);
     }
 
     [Fact]

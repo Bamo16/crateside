@@ -14,19 +14,38 @@
 }
 else if (TagOrigins.GenreNotLookedUp(Row.Genre))
 {
-    <ChoiceStrip Key="@("genre:" + Row.TrackKey)" Label="Genre" Choices="Choices" Quiet="true"
-                 EmptyText="@TagOrigins.NotLookedUp" />
+    <TagLine Label="Genre">
+        <span class="quiet">@TagOrigins.NotLookedUp</span>
+    </TagLine>
 }
 else
 {
     var record = Row.Genre!;
     var pairs = TagOrigins.GenreOrigins(record);
     var mixed = pairs.Select(pair => pair.Origin).Distinct().Count() > 1;
-    var words = TagOrigins.GenreWords(record);
+    var offered = Offered(record);
+    var open = offered.Count > 0 && !_dismissed;
 
-    <ChoiceStrip Key="@("genre:" + Row.TrackKey)" Label="Genre" Choices="Choices"
-                 Value="@(record.Genres.Count > 0 ? string.Join(", ", record.Genres) : null)" EmptyText="No genre"
-                 OriginText="@words" OriginTitle="@words" Wraps="mixed" Disabled="_working" OnChoose="SettleGenre">
+    <TagLine Label="Genre">
+        <ChildContent>
+            @if (pairs.Count > 0)
+            {
+                <ul class="genres" aria-label="Genres">
+                    @foreach (var (genre, _) in pairs)
+                    {
+                        <li class="genre">
+                            <span>@genre</span>
+                            <button type="button" class="remove" disabled="@_working" aria-label="@("Remove " + genre)"
+                                    title="@("Remove " + genre)" @onclick="() => RemoveAsync(genre)">×</button>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <span class="quiet">No genre</span>
+            }
+        </ChildContent>
         <OriginLine>
             @if (mixed)
             {
@@ -39,81 +58,82 @@ else
             }
             else
             {
-                @words
+                @TagOrigins.GenreWords(record)
             }
         </OriginLine>
-        <Fold>
-            @if (pairs.Count > 0)
-            {
-                <div class="fold-section">
-                    @foreach (var (genre, origin) in pairs)
-                    {
-                        <div class="g-row">
-                            <span class="g-name">@genre</span>
-                            <span class="g-origin" title="@origin">@origin</span>
-                            <button class="outline" disabled="@_working" aria-label="@("Remove " + genre)"
-                                    @onclick="() => RemoveAsync(genre)">
-                                Remove
-                            </button>
-                        </div>
-                    }
-                </div>
-            }
+        <Under>
             @if (record.Removed is { Count: > 0 } removed)
             {
-                <div class="fold-section">
-                    <span class="fold-label">Removed</span>
+                <div class="removed">
+                    Removed:
                     @foreach (var genre in removed)
                     {
-                        <div class="g-row">
-                            <button class="restore" disabled="@_working" aria-label="@("Restore " + genre)"
-                                    @onclick="() => RestoreAsync(genre)">
-                                @genre
-                            </button>
-                            <span class="g-origin">@TagOrigins.Removed</span>
-                        </div>
+                        <span class="removed-genre">@genre · <button type="button" class="restore" disabled="@_working"
+                                aria-label="@("Restore " + genre)" @onclick="() => RestoreAsync(genre)">Restore</button></span>
                     }
                 </div>
             }
-            @if (record.Styles.Count > 0)
+            @if (record.Styles is [_, ..] styles)
             {
-                <div class="fold-section">
-                    <span class="fold-label">Styles</span>
-                    <p class="styles">@string.Join(", ", record.Styles)</p>
+                <div class="styles">
+                    styles: @string.Join(", ", styles.Take(StylesShown))
+                    @if (styles.Count > StylesShown)
+                    {
+                        <details class="more">
+                            <summary>+@(styles.Count - StylesShown) more</summary>
+                            <span>@string.Join(", ", styles.Skip(StylesShown))</span>
+                        </details>
+                    }
                 </div>
             }
-            <div class="fold-section">
-                <span class="fold-label">Your own genre</span>
-                <div class="own">
-                    <input class="own-input @(_refused ? "refused" : null)" aria-label="Your own genre" placeholder="Name"
-                           value="@_name" @oninput="Typed" @onkeydown="KeyPressed" />
-                    <button class="outline" disabled="@_working" @onclick="() => AddAsync(_name)">Add</button>
-                </div>
-                @if (_refused)
-                {
-                    <p class="refusal">@Refusal</p>
-                }
-                @if (Suggestions(record) is { Count: > 0 } offered)
-                {
-                    <div class="suggest">
+            <div class="add">
+                <div class="combo">
+                    <input @ref="_input" class="add-input @(_refused ? "refused" : null)" role="combobox"
+                           aria-label="Add a genre" placeholder="Add a genre" autocomplete="off" aria-autocomplete="list"
+                           aria-expanded="@(open ? "true" : "false")" aria-controls="@ListId"
+                           aria-activedescendant="@(open && _active >= 0 ? OptionId(_active) : null)"
+                           disabled="@_working" value="@_name" @oninput="Typed" @onkeydown="KeyPressed" />
+                    <ul class="options" role="listbox" id="@ListId" aria-label="Genres to add" hidden="@(!open)">
                         @for (var i = 0; i < offered.Count; i++)
                         {
-                            var name = offered[i];
+                            var option = offered[i];
 
-                            <button class="@(i == _active ? "active" : null)" @onclick="() => AddAsync(name)">@name</button>
+                            <li id="@OptionId(i)" role="option" aria-selected="@(i == _active ? "true" : "false")"
+                                class="@(i == _active ? "active" : null)" @onclick="() => AddAsync(option.Name)">
+                                @option.Name
+                                @if (option.Own)
+                                {
+                                    <span class="own">yours</span>
+                                }
+                            </li>
                         }
-                    </div>
-                }
+                    </ul>
+                </div>
+                <button class="outline" disabled="@_working" @onclick="() => AddAsync(_name)">Add</button>
             </div>
-        </Fold>
-    </ChoiceStrip>
+            @if (_refused)
+            {
+                <p class="refusal">@Refusal</p>
+            }
+        </Under>
+    </TagLine>
 }
 
 @code {
     public const string Refusal = "Not a genre name: no |, no control characters, no space at either end.";
 
+    /// <summary>The sources' labels shown before the rest fold behind <c>+N more</c>.</summary>
+    public const int StylesShown = 4;
+
+    private const int OptionsShown = 8;
+
+    private readonly string _id = Guid.NewGuid().ToString("n")[..8];
+
+    private ElementReference _input;
     private bool _working;
     private bool _refused;
+    private bool _dismissed;
+    private bool _refocus;
     private string _name = string.Empty;
     private int _active = -1;
 
@@ -123,38 +143,45 @@ else
     [Parameter]
     public Shapes Shape { get; set; }
 
-    private IReadOnlyList<ChoiceStrip.Choice> Choices =>
-        [
-            .. GenreVocabulary.All.Select(genre => new ChoiceStrip.Choice(
-                genre,
-                genre,
-                Row.Genre is { } record && record.Genres.Contains(genre) ? "settled" : null
-            )),
-        ];
+    private string ListId => $"genre-options-{_id}";
 
-    /// <summary>His own names on other songs that contain what is typed, minus the ones this song has.</summary>
-    private IReadOnlyList<string> Suggestions(GenreRecord record) =>
+    private string OptionId(int index) => $"{ListId}-{index}";
+
+    /// <summary>The 29 and his own names from other songs that contain what is typed, minus the song's own.</summary>
+    private IReadOnlyList<Option> Offered(GenreRecord record) =>
         _name.Length is 0
             ? []
             : [
-                .. Genres
-                    .OwnNames()
-                    .Where(name =>
-                        name.Contains(_name, StringComparison.OrdinalIgnoreCase)
-                        && !record.Genres.Contains(name, StringComparer.OrdinalIgnoreCase)
-                    ),
+                .. GenreVocabulary
+                    .All.Select(name => new Option(name, false))
+                    .Concat(Genres.OwnNames().Select(name => new Option(name, true)))
+                    .Where(option =>
+                        option.Name.Contains(_name, StringComparison.OrdinalIgnoreCase)
+                        && !record.Genres.Contains(option.Name, StringComparer.OrdinalIgnoreCase)
+                    )
+                    .Take(OptionsShown),
             ];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_refocus)
+            return;
+
+        _refocus = false;
+        await _input.FocusAsync();
+    }
 
     private void Typed(ChangeEventArgs args)
     {
         _name = args.Value?.ToString() ?? string.Empty;
         _refused = false;
+        _dismissed = false;
         _active = -1;
     }
 
     private async Task KeyPressed(KeyboardEventArgs args)
     {
-        var offered = Row.Genre is { } record ? Suggestions(record) : [];
+        var offered = Row.Genre is { } record && !_dismissed ? Offered(record) : [];
 
         switch (args.Key)
         {
@@ -164,22 +191,14 @@ else
             case "ArrowUp" when offered.Count > 0:
                 _active = (_active - 1 + offered.Count) % offered.Count;
                 break;
+            case "Escape":
+                _dismissed = true;
+                _active = -1;
+                break;
             case "Enter":
-                await AddAsync(_active >= 0 && _active < offered.Count ? offered[_active] : _name);
+                await AddAsync(_active >= 0 && _active < offered.Count ? offered[_active].Name : _name);
                 break;
         }
-    }
-
-    private async Task SettleGenre(string? genre)
-    {
-        if (genre is null)
-            return;
-
-        await Write(
-            () => Genres.Choose(Row.Song, genre),
-            UserActionKind.GenreSettled,
-            genre
-        );
     }
 
     private async Task AddAsync(string name)
@@ -201,10 +220,15 @@ else
         _name = string.Empty;
         _refused = false;
         _active = -1;
+        _refocus = true;
     }
 
-    private Task RemoveAsync(string genre) =>
-        Write(() => Genres.Remove(Row.Song, genre), UserActionKind.GenreRemoved, genre);
+    private async Task RemoveAsync(string genre)
+    {
+        await Write(() => Genres.Remove(Row.Song, genre), UserActionKind.GenreRemoved, genre);
+
+        _refocus = true;
+    }
 
     private Task RestoreAsync(string genre) =>
         Write(() => Genres.Restore(Row.Song, genre), UserActionKind.GenreRestored, genre);
@@ -225,6 +249,8 @@ else
             _working = false;
         }
     }
+
+    private sealed record Option(string Name, bool Own);
 
     /// <summary>The stack's strip, or the collapsed row's cell (#65).</summary>
     public enum Shapes

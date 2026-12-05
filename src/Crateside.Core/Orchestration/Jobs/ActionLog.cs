@@ -160,4 +160,5 @@ public enum UserActionKind
     GenreRestored,
     VocalSettled,
     VocalCleared,
+    FamiliarityCleared,
 }

@@ -58,6 +58,10 @@ public sealed class FamiliarityStore(LedgerStore ledger)
         );
     }
 
+    /// <summary>Withdraws the person's answer, so the numbers' value stands again (#251).</summary>
+    public void Unsettle(string song) =>
+        Update(song, record => record with { Settled = null, SettledOrigin = null });
+
     /// <summary>
     /// The person took the value off a file in Live: it is not written again until they settle it
     /// (ADR 0087).
