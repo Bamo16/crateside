@@ -55,6 +55,12 @@ on a new build replaces the evidence's lifts with the ones it scans (it already 
 scan fails, the old build's lifts are dropped rather than kept, and `DetectorBackfill` asks for them again on a later
 tick, like any evidence with none.*
 
+*Amended 2026-12-05: the re-read progress gap is closed ([#211](https://github.com/Bamo16/crateside/issues/211)). The
+dashboard's Working now section, in the Background work card, has a line per filter: its stored readings on the pinned
+build and those behind it. keydetect's are the latest run's evidence per song, by `versions.ffmpeg_sha256`
+(`DetectorBackfill.BuildCountsAsync`); beatdetect's are the kept readings of files still on disk
+(`BeatReader.BuildCounts`). A filter whose pinned build is not yet known says so.*
+
 The harnesses, [keydetect-harness](https://github.com/Bamo16/keydetect-harness) and
 [beatdetect-harness](https://github.com/Bamo16/beatdetect-harness), score each build in numbered
 reports under `docs/`; FiLL's contract changelog for keydetect is `docs/contract-changelog.md` in

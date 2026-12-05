@@ -181,6 +181,25 @@ public sealed partial class BeatReader
         && _build is { } pinned
         && (entry.Build is null || entry.Build.IsOlderThan(pinned));
 
+    /// <summary>The kept readings made by the pinned build and those made by an older or unidentified one; null until the pinned build is known.</summary>
+    public BuildCounts? BuildCounts()
+    {
+        if (_build is not { } pinned)
+            return null;
+
+        var behind = 0;
+        var onPin = 0;
+
+        foreach (var path in _read.Keys)
+            if (Kept(path) is { } entry)
+                if (entry.Build is null || entry.Build.IsOlderThan(pinned))
+                    behind++;
+                else
+                    onPin++;
+
+        return new BuildCounts(onPin, behind);
+    }
+
     /// <summary>Carries a reading to where its file was moved, since the audio itself is unchanged.</summary>
     public void Moved(string from, string to)
     {

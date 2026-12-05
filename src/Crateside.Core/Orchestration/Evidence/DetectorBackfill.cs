@@ -127,6 +127,18 @@ public sealed class DetectorBackfill(
                 .FirstOrDefault();
     }
 
+    /// <summary>The latest runs' evidence read on keydetect's pinned build, and behind it; null while the pinned build is unknown.</summary>
+    public async Task<BuildCounts?> BuildCountsAsync(CancellationToken ct = default)
+    {
+        if (await detectors.KeydetectSha256Async(ct) is not { } current)
+            return null;
+
+        var held = store.LatestEvidenceJson();
+        var behind = held.Values.Count(json => IsStale(json, current));
+
+        return new BuildCounts(held.Count - behind, behind);
+    }
+
     /// <summary>Reads what the target lacks and adds it; a reading that fails is remembered and left out.</summary>
     public async Task<BackfillResult> ReadAsync(BackfillTarget target, CancellationToken ct)
     {

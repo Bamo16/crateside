@@ -292,6 +292,24 @@ public sealed class DetectorBackfillTests : IDisposable
     }
 
     [Fact]
+    public async Task The_runs_read_on_the_pinned_build_and_behind_it_are_counted()
+    {
+        Judge(ReadBy("old"));
+        var backfill = Backfill();
+        var ct = TestContext.Current.CancellationToken;
+
+        Assert.Null(await backfill.BuildCountsAsync(ct));
+
+        _detectors.Sha256 = "new";
+
+        Assert.Equal(new BuildCounts(0, 1), await backfill.BuildCountsAsync(ct));
+
+        _detectors.Sha256 = "OLD";
+
+        Assert.Equal(new BuildCounts(1, 0), await backfill.BuildCountsAsync(ct));
+    }
+
+    [Fact]
     public async Task Evidence_the_current_build_read_is_left_alone()
     {
         Judge(ReadBy("NEW"));

@@ -1,4 +1,5 @@
 @using Crateside.Core.Beats
+@using Crateside.Core.Orchestration.Evidence
 @using Crateside.Core.Ledger
 @using Crateside.Core.Orchestration.Jobs
 @using Crateside.Core.Orchestration.Loop
@@ -16,6 +17,7 @@
 @inject RejudgeQueue Rejudges
 @inject LedgerStore Ledger
 @inject BeatReader Beats
+@inject DetectorBackfill DetectorReads
 @inject KnownBuilds Builds
 @using Crateside.Core
 @inject PlaylistSettingsStore Settings
@@ -210,6 +212,8 @@
                 <span class="bar"><span style="width: @Percent(pass.Read, pass.Of)"></span></span>
             }
         </div>
+        @BuildLine("keydetect", _keydetect)
+        @BuildLine("beatdetect", _beatdetect)
         <div class="meter-line">
             <span>Genre lookups</span>
             @Waiting(GenresWaiting)
@@ -243,6 +247,57 @@
 
     [Parameter, EditorRequired]
     public required QuotaSnapshot Quota { get; set; }
+
+    private static readonly TimeSpan CountsEvery = TimeSpan.FromSeconds(30);
+
+    private BuildCounts? _keydetect;
+    private BuildCounts? _beatdetect;
+    private DateTimeOffset _countedAt;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (DateTimeOffset.UtcNow - _countedAt < CountsEvery)
+            return;
+
+        _countedAt = DateTimeOffset.UtcNow;
+        (_keydetect, _beatdetect) = await Task.Run(async () =>
+        {
+            if (Beats.Build is null)
+                await Beats.RefreshBuildAsync(CancellationToken.None);
+
+            return (await DetectorReads.BuildCountsAsync(), Beats.BuildCounts());
+        });
+    }
+
+    /// <summary>One filter's stored readings, on its pinned build and behind it (ADR 0108).</summary>
+    private static RenderFragment BuildLine(string filter, BuildCounts? counts) =>
+        @<div class="meter">
+            <div class="meter-line">
+                <span>@filter readings</span>
+                @if (counts is null)
+                {
+                    <span class="idle">build not known</span>
+                }
+                else
+                {
+                    <span class="mono">@counts.OnPin.ToString("N0") on the pin</span>
+                }
+            </div>
+            @if (counts is { Total: > 0 })
+            {
+                <span class="bar"><span style="width: @Percent(counts.OnPin, counts.Total)"></span></span>
+                <span class="note">
+                    @if (counts.Behind is 0)
+                    {
+                        <text>none behind it</text>
+                    }
+                    else
+                    {
+                        <span class="mono">@counts.Behind.ToString("N0")</span><text> behind it, read again in idle ticks</text>
+                    }
+                </span>
+            }
+        </div>;
 
     private string QuotaChecked =>
         Quota switch

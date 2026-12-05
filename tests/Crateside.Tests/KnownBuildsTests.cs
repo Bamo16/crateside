@@ -212,6 +212,45 @@ public sealed class KnownBuildsTests : IDisposable
     }
 
     [Fact]
+    public async Task The_readings_on_the_pin_and_behind_it_are_counted()
+    {
+        var (old, fresh) = (Path.Combine(_folder, "old.wav"), Path.Combine(_folder, "fresh.wav"));
+        WriteSilence(old);
+        WriteSilence(fresh);
+        var builds = new KnownBuilds(_ffmpeg, Paths());
+        await builds.AddAsync(
+            FfmpegFilter.Beatdetect,
+            _older,
+            TestContext.Current.CancellationToken
+        );
+        var newer = Assert.IsType<BuildAddOutcome.Added>(
+            await builds.AddAsync(
+                FfmpegFilter.Beatdetect,
+                _newest,
+                TestContext.Current.CancellationToken
+            )
+        );
+        var reader = new BeatReader(_ffmpeg, Path.Combine(_folder, "beats.json"), builds: builds);
+
+        Assert.Null(reader.BuildCounts());
+
+        await reader.RefreshBuildAsync(TestContext.Current.CancellationToken);
+        await reader.MeasureAsync(old, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new BuildCounts(1, 0), reader.BuildCounts());
+
+        builds.Pin(FfmpegFilter.Beatdetect, newer.Known.Build.Sha256);
+        await reader.RefreshBuildAsync(TestContext.Current.CancellationToken);
+        await reader.MeasureAsync(fresh, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new BuildCounts(1, 1), reader.BuildCounts());
+
+        await reader.MeasureAsync(old, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new BuildCounts(2, 0), reader.BuildCounts());
+    }
+
+    [Fact]
     public async Task A_reading_from_a_newer_build_than_the_pin_is_kept()
     {
         var audio = Path.Combine(_folder, "tone.wav");
