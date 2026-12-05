@@ -9,7 +9,11 @@ public sealed class TracksQueryTests
     private static string Url(string search, TrackFilter filter) =>
         QueryHelpers.AddQueryString(
             "/tracks",
-            TracksQuery.For(search, filter).Where(pair => pair.Value is not null).Select(pair => KeyValuePair.Create(pair.Key, (string?)pair.Value!.ToString())));
+            TracksQuery
+                .For(search, filter)
+                .Where(pair => pair.Value is not null)
+                .Select(pair => KeyValuePair.Create(pair.Key, (string?)pair.Value!.ToString()))
+        );
 
     [Fact]
     public void A_search_and_chip_go_in_the_address_and_come_back()
@@ -30,9 +34,18 @@ public sealed class TracksQueryTests
 
     [Fact]
     public void Every_chip_survives_its_name() =>
-        Assert.All(Enum.GetValues<TrackFilter>(), filter =>
-        {
-            Assert.True(Enum.TryParse<TrackFilter>((string)TracksQuery.For("", filter)["filter"]!, ignoreCase: true, out var back));
-            Assert.Equal(filter, back);
-        });
+        Assert.All(
+            Enum.GetValues<TrackFilter>(),
+            filter =>
+            {
+                Assert.True(
+                    Enum.TryParse<TrackFilter>(
+                        (string)TracksQuery.For("", filter)["filter"]!,
+                        ignoreCase: true,
+                        out var back
+                    )
+                );
+                Assert.Equal(filter, back);
+            }
+        );
 }
