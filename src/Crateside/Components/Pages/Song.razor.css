@@ -190,6 +190,35 @@ h1 {
     vertical-align: top;
 }
 
+/* The headline cell's third row: the basis line, its toggle and the note stack here, not in
+   separate grid rows (#250). The open details grow the row, so nothing here is clamped as a block. */
+.basis-notes {
+    min-width: 0;
+}
+
+.basis-notes .note {
+    margin-bottom: 3px;
+}
+
+.basis-notes .note:last-child {
+    margin-bottom: 11px;
+}
+
+.basis-details {
+    padding: 0 22px 4px;
+    font-size: 12.5px;
+    color: var(--text-60);
+}
+
+.basis-details summary {
+    cursor: pointer;
+}
+
+.basis-details ul {
+    margin: 4px 0 0;
+    padding-left: 16px;
+}
+
 .note {
     display: -webkit-box;
     -webkit-box-orient: vertical;

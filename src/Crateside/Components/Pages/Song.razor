@@ -97,6 +97,8 @@
                         <div class="line">
                             <span class="mono value conf @KeyText.ConfidenceTone(Confidence) @(Verdict?.DecidedBy is DecidedBy.Person ? "call" : null)">@KeyText.Headline(Verdict)</span>
                         </div>
+                        @* One grid item for everything under the headline: a separate line, toggle and note were more items than the cell's three rows, and the toggle landed on the line (#250). *@
+                        <div class="basis-notes">
                         @if (Verdict?.Basis is { } basis)
                         {
                             <span class="note basis-line">@basis.Line@(basis.HeldForReview ? " (the calculation puts it below the tag line; it stays tagged until you have seen the review list)" : null)</span>
@@ -123,6 +125,7 @@
                             </details>
                         }
                         <span class="note">@ConfidenceNote</span>
+                        </div>
                     </div>
                     <div class="cell-foot">
                         @if (Judging.Of(TrackKey) is { IsRunning: true } running)
