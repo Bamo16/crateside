@@ -177,6 +177,7 @@ public sealed class QuotaReaderTests : IDisposable
         )
         {
             CredentialsPath = Path.Combine(_root, "nothing-here.json"),
+            StatePath = Path.Combine(_root, "usage-state.json"),
         };
 
         Assert.False((await reader.ReadAsync(TestContext.Current.CancellationToken)).IsKnown);
@@ -195,6 +196,7 @@ public sealed class QuotaReaderTests : IDisposable
         )
         {
             CredentialsPath = CredentialsWith("token-value"),
+            StatePath = Path.Combine(_root, "usage-state.json"),
         };
     }
 

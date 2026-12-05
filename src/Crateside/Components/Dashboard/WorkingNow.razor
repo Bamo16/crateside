@@ -151,7 +151,7 @@
                 {
                     <text>resets at <span class="mono">@resets.ToLocalTime().ToString("t")</span> · </text>
                 }
-                checked @Clock.Ago(QuotaReadAt)
+                @QuotaChecked
                 <RefreshButton Title="Check the Claude quota now" Busy="QuotaReading" OnClick="OnRefreshQuota" />
             </span>
         </div>
@@ -244,8 +244,14 @@
     [Parameter, EditorRequired]
     public required QuotaSnapshot Quota { get; set; }
 
-    [Parameter]
-    public DateTimeOffset QuotaReadAt { get; set; }
+    private string QuotaChecked =>
+        Quota switch
+        {
+            { Refused: true, ReadAt: { } read } => $"last read {read.ToLocalTime():t}, refused",
+            { Refused: true } => "refused, no reading yet",
+            { ReadAt: { } read } => $"checked {Clock.Ago(read)}",
+            _ => "not read yet",
+        };
 
     [Parameter]
     public bool QuotaReading { get; set; }

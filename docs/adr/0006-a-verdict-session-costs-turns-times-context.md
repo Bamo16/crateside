@@ -209,6 +209,25 @@ is the number; `five_hour.resets_at` says when it stops mattering. Verified work
 **The token is a live credential.** Read it at the moment of the call, never log it, never put
 it in an error message shown in the UI, and never send it anywhere but Anthropic.
 
+**One shared reading (#252).** The endpoint refuses callers that ask too often (429 from 14:34 on
+2026-12-05), so `QuotaReader` and Bamo's Claude Code hook (`hooks/usage.mjs` in his coordination
+repo) keep their last reading in one cache file, `~/.claude/usage/state.json`. It is a shared cache
+by convention, owned by neither: each works alone and neither needs the other.
+
+- **Fresh for 2 minutes.** A reading whose `fetched_at` is under 2 minutes old is used as it is,
+  with no request. Older, the caller fetches (crateside under a lock, so concurrent tabs, the guard
+  and the spend-down share one request) and writes the result back.
+- **Back off 5 minutes after a refusal.** A refused or failed fetch adds `error` (`usage http 429`)
+  and `failed_at` to the file, keeps the last good numbers, and nobody asks again for 5 minutes.
+  The dashboard's refresh button forces a read, at most once a minute, and not inside that back-off.
+- **Missing or unusable is not an error.** No file or folder: fetch, and create both. Unreadable,
+  not JSON, or a shape that holds no windows: ignore it and fetch.
+- **The shape** is the one the hook reduces the response to: `fetched_at` (ISO-8601 UTC);
+  `session` and `weekly`, each the endpoint's `limits[]` entry (`kind`, `percent`, `resets_at`,
+  plus `percent_precise` when known); `week_started_at`; `scoped` (a list of `name`, `percent`,
+  `resets_at`); and after a refusal `error` and `failed_at`. A writer keeps fields it does not
+  know. crateside reads `percent_precise` before `percent`.
+
 ### The largest clean sample — 2026-09-03
 
 Twelve tracks judged in a single run, read off the meter at both ends: **17% → 81%**. Sixty-four

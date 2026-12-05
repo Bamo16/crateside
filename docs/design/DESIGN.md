@@ -1042,8 +1042,12 @@ Where the build departs from a canvas, by page. Clear an entry once a later desi
 - **The title row also checks the playlist**: *Playlist checked … ago* and a refresh button, as
   Tracks has, and it wakes the download stage so a new entry starts at once. The library counts'
   *Re-read* is a refresh button too.
-- **The Claude quota has its own refresh**, under its bar: *resets at … · checked … ago* ↻. It is
-  also re-read once a minute.
+- **The Claude quota has its own refresh**, under its bar: *resets at … · checked … ago* ↻. The
+  reading is shared (#252): one file, `~/.claude/usage/state.json`, that crateside and the Claude
+  Code hooks both use while it is under 2 minutes old, so open tabs only redraw from it and the
+  endpoint is asked once per two minutes at most. *checked* is the age of that reading, whoever
+  took it. After a refused read it says *last read 14:34, refused* and nobody asks again for five
+  minutes. ↻ forces a read, but not more than once a minute.
 - **No "The whole log →" link.** The activity log is per track, on Track details; Activity's
   filters and pager (handoff 21) answer it, still with no separate page.
 - **Key-detector figures are live**, read from the ledger on load and Re-read, so they move as

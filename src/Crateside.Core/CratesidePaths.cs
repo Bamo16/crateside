@@ -475,6 +475,26 @@ public sealed class CratesidePaths
     }
 
     /// <summary>
+    /// The usage reading crateside and Claude Code's hooks share (#252). Under a set data root it
+    /// stays there, so an isolated run never touches the real one.
+    /// </summary>
+    public string ClaudeUsageFile
+    {
+        get =>
+            field
+            ?? (
+                DataRoot is { Length: > 0 } root
+                    ? Path.Combine(root, "state", "claude-usage.json")
+                    : Environment.SpecialFolder.UserProfile.GetFolderPath(
+                        ".claude",
+                        "usage",
+                        "state.json"
+                    )
+            );
+        set;
+    }
+
+    /// <summary>
     /// The folder a <see cref="StemDestination"/> names. Both already exist on this machine;
     /// crateside picks between them and never invents a sibling.
     /// </summary>

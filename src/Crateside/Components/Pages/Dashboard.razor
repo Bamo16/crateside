@@ -125,7 +125,7 @@
                     }
                 </Summary>
                 <ChildContent>
-                    <WorkingNow Rows="_rows" Quota="_quota" QuotaReadAt="_quotaReadAt" QuotaReading="_quotaReading" OnRefreshQuota="RefreshQuota" />
+                    <WorkingNow Rows="_rows" Quota="_quota" QuotaReading="_quotaReading" OnRefreshQuota="RefreshQuota" />
                 </ChildContent>
             </DashSection>
 
@@ -521,7 +521,8 @@
 
     private static readonly TimeSpan Tick = TimeSpan.FromSeconds(1);
 
-    private static readonly TimeSpan QuotaEvery = TimeSpan.FromMinutes(1);
+    /// <summary>How often a tab looks at the shared reading again. Looking is a small file read; the endpoint is asked only when that reading is five minutes old, by whichever caller sees it first.</summary>
+    private static readonly TimeSpan QuotaLookEvery = TimeSpan.FromSeconds(30);
 
     private KeyDistribution _distribution = null!;
     private IReadOnlyList<GenreGap> _gaps = [];
@@ -548,7 +549,7 @@
     private ActivityFeed _feed = new([]);
     private ActivityQuery _activity = new();
     private QuotaSnapshot _quota = QuotaSnapshot.Unknown;
-    private DateTimeOffset _quotaReadAt;
+    private DateTimeOffset _quotaLookedAt;
     private bool _quotaReading;
     private readonly HashSet<string> _folded = new(StringComparer.Ordinal);
     private System.Threading.Timer? _clock;
@@ -645,7 +646,7 @@
         Follow();
 
         _quota = await Quota.ReadAsync();
-        _quotaReadAt = DateTimeOffset.UtcNow;
+        _quotaLookedAt = DateTimeOffset.UtcNow;
 
         _clock = new System.Threading.Timer(_ => Redraw(), null, Tick, Tick);
     }
@@ -745,9 +746,9 @@
 
         _ = InvokeAsync(async () =>
         {
-            if (DateTimeOffset.UtcNow - _quotaReadAt > QuotaEvery)
+            if (DateTimeOffset.UtcNow - _quotaLookedAt > QuotaLookEvery)
             {
-                _quotaReadAt = DateTimeOffset.UtcNow;
+                _quotaLookedAt = DateTimeOffset.UtcNow;
                 _quota = await Quota.ReadAsync();
             }
 
@@ -763,8 +764,8 @@
 
         try
         {
-            _quota = await Quota.ReadAsync(_circuit.Token);
-            _quotaReadAt = DateTimeOffset.UtcNow;
+            _quota = await Quota.RefreshAsync(_circuit.Token);
+            _quotaLookedAt = DateTimeOffset.UtcNow;
         }
         finally
         {
