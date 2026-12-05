@@ -232,7 +232,7 @@ public sealed record RunEvidence
         };
     }
 
-    private static IReadOnlyList<SiteLookup> ReadLookups(string? json)
+    internal static IReadOnlyList<SiteLookup> ReadLookups(string? json)
     {
         try
         {

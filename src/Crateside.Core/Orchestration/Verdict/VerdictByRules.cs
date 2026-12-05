@@ -67,4 +67,65 @@ public sealed class VerdictByRules(
             )
         );
     }
+
+    /// <summary>Rules again on a rule-decided song's latest evidence, as a new run; null when its latest verdict is not the rules' (ADR 0108).</summary>
+    public RuledAgain? RuleAgain(string song)
+    {
+        if (
+            store.LatestRecord(song)
+                is not {
+                    DecidedBy: DecidedBy.Rules,
+                    Center: { } before,
+                    Evidence: { } evidence
+                } run
+            || !store.Read().TryGetLatestBySong(song, out var latest)
+            || latest.SourceTrackKey is not { } trackKey
+        )
+            return null;
+
+        if (
+            !VerdictRules.TryRule(
+                evidence,
+                lookups.Effective(trackKey, RunEvidence.ReadLookups(run.Lookups)),
+                out var ruling
+            )
+        )
+            return new RuledAgain(
+                trackKey,
+                true,
+                $"the rules no longer settle it on the new detector build; {before.Name} stands"
+            );
+
+        if (
+            store.Record(
+                run with
+                {
+                    RecordedAt = time.GetUtcNow(),
+                    Confidence = ruling.Confidence,
+                    Center = ruling.Center,
+                    Sources = ruling.Sources,
+                    Candidates = ruling.Candidates,
+                    Reasoning = ruling.Reasoning,
+                    Evidence = LateReading.Unstamped(evidence),
+                }
+            )
+            is RecordOutcome.Refused(var field, var problem)
+        )
+            return new RuledAgain(
+                trackKey,
+                false,
+                $"the ledger refused the ruling made again: {field}: {problem}"
+            );
+
+        return new RuledAgain(
+            trackKey,
+            true,
+            ruling.Center == before
+                ? $"ruled again on the new detector build: {before.Name}, unchanged"
+                : $"ruled again on the new detector build: {before.Name} → {ruling.Center.Name}"
+        );
+    }
 }
+
+/// <summary>What ruling again on new evidence did, in one line for the track's Activity.</summary>
+public sealed record RuledAgain(string TrackKey, bool IsSuccess, string Summary);

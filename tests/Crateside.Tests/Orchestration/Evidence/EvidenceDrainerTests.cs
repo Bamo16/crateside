@@ -5,6 +5,7 @@ using Crateside.Core.Orchestration;
 using Crateside.Core.Orchestration.Evidence;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Loop;
+using Crateside.Core.Orchestration.Verdict;
 using Crateside.Core.Pairing;
 using Crateside.Core.WorkLists;
 using Microsoft.Extensions.Options;
@@ -66,7 +67,14 @@ public sealed class EvidenceDrainerTests : IDisposable
                 paths,
                 new Microsoft.Extensions.Time.Testing.FakeTimeProvider()
             ),
-            jobs
+            jobs,
+            new VerdictByRules(
+                _store,
+                _set,
+                new SourceIndex(_set, Path.Combine(_root, "source-index.json")),
+                new PageLookups(null!, _set, _store),
+                new FakeTimeProvider()
+            )
         );
     }
 

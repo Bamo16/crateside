@@ -1,6 +1,7 @@
 using Crateside.Core.Ledger;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Loop;
+using Crateside.Core.Orchestration.Verdict;
 using Crateside.Core.Playlist;
 using Crateside.Core.WorkLists;
 
@@ -15,7 +16,8 @@ public sealed class EvidenceDrainer(
     EvidenceRunner runner,
     EvidenceSelector selector,
     DetectorBackfill backfill,
-    JobStore jobs
+    JobStore jobs,
+    VerdictByRules rules
 ) : IStageDrainer
 {
     public JobStage Stage => JobStage.Evidence;
@@ -81,6 +83,15 @@ public sealed class EvidenceDrainer(
 
         var result = await backfill.ReadAsync(target, ct);
         var verb = target.Rereads ? "re-read on keydetect's pinned build" : "added";
+
+        if (target.Rereads && result.Failed.Count is 0 && rules.RuleAgain(result.Song) is { } again)
+            jobs.Record(
+                again.TrackKey,
+                JobStage.Verdict,
+                again.IsSuccess ? JobStatus.Succeeded : JobStatus.Failed,
+                error: again.IsSuccess ? null : again.Summary,
+                summary: again.IsSuccess ? again.Summary : null
+            );
 
         return StageTick.Ran(
             result.Song,
