@@ -5,9 +5,11 @@ using Crateside.Core.Familiarity;
 using Crateside.Core.Genres;
 using Crateside.Core.Ledger;
 using Crateside.Core.Marks;
+using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Tagging;
 using Crateside.Core.Samples;
 using Crateside.Core.Vocals;
+using Humanizer;
 using Microsoft.Extensions.Logging;
 
 namespace Crateside.Core.Orchestration.Handoff;
@@ -23,9 +25,14 @@ public sealed class BackingRunner(
     FolderInfoWriter writer,
     CollectionSettingsStore collections,
     ILogger<BackingRunner> log,
-    WarpTempoReader? tempos = null
+    WarpTempoReader? tempos = null,
+    JobStore? jobs = null
 )
 {
+    /// <summary>One track's rewritten key tags as its Activity says them (ADR 0108).</summary>
+    internal static string RetagSummary(IReadOnlyList<Retag> track) =>
+        $"key tag rewritten: {string.Join(", ", track.Select(change => change.Old).Distinct(StringComparer.OrdinalIgnoreCase))} → {string.Join(", ", track.Select(change => change.New).Distinct(StringComparer.OrdinalIgnoreCase))}, on {"sample".ToQuantity(track.Count)}";
+
     /// <summary>Each file's provenance as last read, keyed by path and good while its write time holds.</summary>
     private readonly ConcurrentDictionary<
         string,
@@ -88,13 +95,26 @@ public sealed class BackingRunner(
             [.. unbacked.Select(planned => planned.Assignment)]
         );
 
-        if (outcome is TagWriteOutcome.Written)
-            foreach (var change in unbacked.Select(planned => planned.Retag).OfType<Retag>())
-                log.LogInformation(
-                    "retagged {File}: {Old} → {New}",
-                    Path.GetFileName(change.Path),
-                    change.Old,
-                    change.New
+        if (outcome is not TagWriteOutcome.Written)
+            return outcome;
+
+        List<Retag> retags = [.. unbacked.Select(planned => planned.Retag).OfType<Retag>()];
+
+        foreach (var change in retags)
+            log.LogInformation(
+                "retagged {File}: {Old} → {New}",
+                Path.GetFileName(change.Path),
+                change.Old,
+                change.New
+            );
+
+        if (jobs is not null)
+            foreach (var track in retags.GroupBy(change => change.TrackKey, StringComparer.Ordinal))
+                jobs.Record(
+                    track.Key,
+                    JobStage.Tagging,
+                    JobStatus.Succeeded,
+                    summary: RetagSummary([.. track])
                 );
 
         return outcome;
@@ -376,7 +396,12 @@ public sealed class BackingRunner(
                         file.Path,
                         Retag = correctedTo is null
                             ? null
-                            : new Retag(file.Path, file.Existing!.Key!, correctedTo),
+                            : new Retag(
+                                provenance!.SourceTrackKey!,
+                                file.Path,
+                                file.Existing!.Key!,
+                                correctedTo
+                            ),
                         Keywords = changes ? merged : null,
                         Collections = index is not null && keyed
                             ? CollectionsFor(
@@ -618,6 +643,6 @@ public sealed class BackingRunner(
     }
 }
 
-internal sealed record Retag(string Path, string Old, string New);
+internal sealed record Retag(string TrackKey, string Path, string Old, string New);
 
 internal sealed record Planned(TagAssignment Assignment, Retag? Retag);

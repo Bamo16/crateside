@@ -33,6 +33,14 @@ Read from the code on 2026-11-19. "Calibrated" means a threshold chosen on one b
 
 *Amended 2026-12-02: `StarterGrids` is now `AutoWarpGrids` and what was the starter grid is the auto warp grid ([ADR 0114](0114-the-starter-warp-is-renamed-the-auto-warp.md)); the gates are otherwise unchanged.*
 
+*Amended 2026-12-05: the first two rows' gaps are closed. A re-read whose song's latest verdict is `DecidedBy = Rules`
+is ruled again from the new evidence and the run's own pages, with the person's page choices applied, and recorded
+as a new run, even when the key is unchanged ([#207](https://github.com/Bamo16/crateside/issues/207)). Where the
+rules no longer settle it, the earlier ruling stands. Either way the track's Activity says what happened, under
+Judging. The key tag itself was already rewritten by the backing pass (ADR 0052, amended by #175), which now also
+notes each rewrite in the track's Activity under Tagging ([#208](https://github.com/Bamo16/crateside/issues/208)).
+A key the maintainer set is a `DecidedBy = Person` verdict, which is never ruled again, so its files keep it.*
+
 The harnesses, [keydetect-harness](https://github.com/Bamo16/keydetect-harness) and
 [beatdetect-harness](https://github.com/Bamo16/beatdetect-harness), score each build in numbered
 reports under `docs/`; FiLL's contract changelog for keydetect is `docs/contract-changelog.md` in

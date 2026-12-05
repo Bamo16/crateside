@@ -3,6 +3,7 @@ using AbleKit.Tags;
 using Crateside.Core.Ableton;
 using Crateside.Core.Ledger;
 using Crateside.Core.Orchestration.Handoff;
+using Crateside.Core.Orchestration.Jobs;
 using Crateside.Tests.Ableton;
 using Crateside.Tests.Ledger;
 using Microsoft.Extensions.Logging;
@@ -284,6 +285,46 @@ public sealed class BackingRunnerTests : IDisposable
         Assert.Equal("A minor", tags.Key);
         Assert.Contains("Type|Vocal", tags.Keywords);
         Assert.Equal([$"retagged {Path.GetFileName(stem)}: C# major → A minor"], log.Messages);
+    }
+
+    [Fact]
+    public void A_key_tag_rewritten_to_a_verdict_made_again_is_noted_in_the_tracks_activity()
+    {
+        var stem = KeyedLibraryStem("Key|C♯", "Key|Major");
+        var jobs = new JobStore(Path.Combine(_root, "jobs.json"));
+        using var store = Decided(
+            (DecidedBy.Rules, new TonalCenter("C#", DiatonicMode.Ionian)),
+            (DecidedBy.Rules, new TonalCenter("A", DiatonicMode.Aeolian))
+        );
+
+        var outcome = Runner(jobs: jobs).Run(_root, store.Read(), backKeys: false);
+
+        Assert.IsType<TagWriteOutcome.Written>(outcome);
+        Assert.True(new FolderInfoReader().Read(_root).TryGet(stem, out var tags));
+        Assert.Equal("A minor", tags.Key);
+        Assert.Equal(
+            ["key tag rewritten: C# major → A minor, on 1 sample"],
+            jobs.History("abcdefghijk")
+                .Where(update => update is { Stage: JobStage.Tagging, Status: JobStatus.Succeeded })
+                .Select(update => update.Summary)
+        );
+    }
+
+    [Fact]
+    public void A_key_the_person_set_stays_on_its_files_after_an_earlier_ruling()
+    {
+        var stem = KeyedLibraryStem("Key|C♯", "Key|Major");
+        var jobs = new JobStore(Path.Combine(_root, "jobs.json"));
+        using var store = Decided(
+            (DecidedBy.Rules, new TonalCenter("A", DiatonicMode.Aeolian)),
+            (DecidedBy.Person, new TonalCenter("C#", DiatonicMode.Ionian))
+        );
+
+        Runner(jobs: jobs).Run(_root, store.Read(), backKeys: false);
+
+        Assert.True(new FolderInfoReader().Read(_root).TryGet(stem, out var tags));
+        Assert.Equal("C# major", tags.Key);
+        Assert.Empty(jobs.History("abcdefghijk"));
     }
 
     [Fact]
@@ -690,14 +731,50 @@ public sealed class BackingRunnerTests : IDisposable
     private static string Fixture(string name) =>
         Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
 
-    private BackingRunner Runner(WarpTempoReader? tempos = null) =>
+    private BackingRunner Runner(WarpTempoReader? tempos = null, JobStore? jobs = null) =>
         new(
             new FolderInfoReader(),
             new FolderInfoWriter(),
             TestCollections.Store(_root),
             NullLogger<BackingRunner>.Instance,
-            tempos
+            tempos,
+            jobs
         );
+
+    private string KeyedLibraryStem(params string[] keywords)
+    {
+        var stem = LibraryStem();
+        new FolderInfoWriter().Apply(
+            _root,
+            [new() { RelativePath = Path.GetFileName(stem), Keywords = keywords }]
+        );
+
+        return stem;
+    }
+
+    /// <summary>A ledger holding one verdict after another on the upload, the last the latest.</summary>
+    private static LedgerStore Decided(params (DecidedBy By, TonalCenter Center)[] verdicts)
+    {
+        var store = new LedgerStore(LedgerStore.InMemory, TimeProvider.System);
+        var at = DateTimeOffset.Parse("2026-11-01T00:00:00+00:00");
+
+        foreach (var (by, center) in verdicts)
+            store.Record(
+                new RunRecord
+                {
+                    RecordedAt = at = at.AddDays(1),
+                    Song = "a - t",
+                    Artist = "A",
+                    Title = "T",
+                    SourceUrl = Upload,
+                    Confidence = KeyConfidence.Medium,
+                    DecidedBy = by,
+                    Center = center,
+                }
+            );
+
+        return store;
+    }
 
     private sealed class ListLogger : ILogger<BackingRunner>
     {
