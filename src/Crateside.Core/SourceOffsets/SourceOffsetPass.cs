@@ -57,6 +57,12 @@ public sealed class SourceOffsetPass(
     private readonly HashSet<(string, FileStamp, FileStamp)> _unmeasurable = [];
     private readonly Lock _lock = new();
 
+    /// <summary>
+    /// Raised with the added source's key when it starts being measured and again once its result is
+    /// stored, so a line already on screen leaves "Measuring…" without a reload (#239).
+    /// </summary>
+    public event Action<string>? Changed;
+
     /// <summary>Whether this added source is being measured now.</summary>
     public bool IsMeasuring(string sourceKey)
     {
@@ -113,6 +119,8 @@ public sealed class SourceOffsetPass(
             _measuring.Add(pair.SourceKey);
         }
 
+        Changed?.Invoke(pair.SourceKey);
+
         try
         {
             if (
@@ -151,6 +159,8 @@ public sealed class SourceOffsetPass(
         {
             lock (_lock)
                 _measuring.Remove(pair.SourceKey);
+
+            Changed?.Invoke(pair.SourceKey);
         }
     }
 

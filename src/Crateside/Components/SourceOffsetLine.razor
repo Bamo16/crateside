@@ -2,6 +2,7 @@
 @using Crateside.Core.SourceOffsets
 @inject SourceOffsetStore Store
 @inject SourceOffsetPass Pass
+@implements IDisposable
 
 @if (Pass.IsMeasuring(SourceKey))
 {
@@ -36,6 +37,18 @@ else
     /// <summary>Where the added source's file is now, so a moved file keeps its measurement.</summary>
     [Parameter, EditorRequired]
     public required string Path { get; set; }
+
+    // Its parameters are two strings, so the parent's re-render skips this line when they are
+    // unchanged: it has to hear the measurement end itself, or it stays "Measuring…" (#239).
+    protected override void OnInitialized() => Pass.Changed += OnPassChanged;
+
+    public void Dispose() => Pass.Changed -= OnPassChanged;
+
+    private void OnPassChanged(string sourceKey)
+    {
+        if (sourceKey == SourceKey)
+            _ = InvokeAsync(StateHasChanged);
+    }
 
     private static string Tone(OffsetReading reading) =>
         reading.Verdict is OffsetVerdict.Aligned ? "aligned" : "refused";

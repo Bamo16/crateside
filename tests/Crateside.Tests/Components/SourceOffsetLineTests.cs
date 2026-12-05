@@ -1,5 +1,6 @@
 using Crateside.Components;
 using Crateside.Core.SourceOffsets;
+using Crateside.Core.Warps;
 using Crateside.Tests.Warps;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -153,6 +154,63 @@ public sealed class SourceOffsetLineTests : IDisposable
 
         Assert.Contains("Aligned to the mix", html);
         Assert.DoesNotContain("measured again", html);
+    }
+
+    [Fact]
+    public async Task A_line_shown_while_measuring_turns_to_the_result_without_a_reload()
+    {
+        var (mix, source) = (Path.Combine(_root, "mix.flac"), Path.Combine(_root, "source.flac"));
+        File.WriteAllText(mix, "audio");
+        File.WriteAllText(source, "audio");
+        var decoder = new GatedDecoder();
+        var pass = new SourceOffsetPass(decoder, _store, TimeProvider.System);
+        await using var services = new ServiceCollection()
+            .AddSingleton(_store)
+            .AddSingleton(pass)
+            .BuildServiceProvider();
+        await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+
+        var settling = pass.SettleAsync(
+            new SourceOffsetPair("main", "added", "A Cappella", mix, source),
+            TestContext.Current.CancellationToken
+        );
+        await decoder.Started.Task;
+
+        var output = await renderer.Dispatcher.InvokeAsync(() =>
+            renderer.RenderComponentAsync<SourceOffsetLine>(
+                ParameterView.FromDictionary(
+                    new Dictionary<string, object?> { ["SourceKey"] = "added", ["Path"] = source }
+                )
+            )
+        );
+        Assert.Contains(
+            "Measuring against the mix",
+            await renderer.Dispatcher.InvokeAsync(output.ToHtmlString)
+        );
+
+        decoder.Gate.SetResult();
+        Assert.True(await settling);
+
+        var html = await renderer.Dispatcher.InvokeAsync(output.ToHtmlString);
+        Assert.DoesNotContain("Measuring against the mix", html);
+        Assert.Contains("<details class=\"offset", html);
+    }
+
+    /// <summary>Holds the first decode until the test opens the gate, so the line can be seen mid-measurement.</summary>
+    private sealed class GatedDecoder : IAudioDecoder
+    {
+        public TaskCompletionSource Started { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Gate { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task<DecodedAudio?> DecodeAsync(string path, CancellationToken ct = default)
+        {
+            Started.TrySetResult();
+            await Gate.Task.WaitAsync(ct);
+
+            return await SteadyHits.Decoder.DecodeAsync(path, ct);
+        }
     }
 
     private async Task<string> RenderAsync(string? path = null)
