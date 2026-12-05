@@ -8,7 +8,7 @@ using Crateside.Core.Warps;
 namespace Crateside.Core.Tuning;
 
 /// <summary>
-/// Reads each track's tuning once, over stretches of its instrumental stem, and gives every saved
+/// Reads each track's tuning, again when keydetect's pinned build changes, over stretches of its instrumental stem, and gives every saved
 /// default clip of the track the detune that brings it to A = 440 (ADR 0101).
 /// </summary>
 public sealed class TuningPass(
@@ -56,6 +56,7 @@ public sealed class TuningPass(
                 State = TuningState.Written,
                 Correction = Math.Clamp(-median, -50, 50),
                 At = clock.GetUtcNow(),
+                ByHand = true,
             }
         );
 
@@ -87,12 +88,90 @@ public sealed class TuningPass(
 
     internal async Task<bool> SettleAsync(TuningTrack track, CancellationToken ct)
     {
-        var entry = store.Of(track.TrackKey) ?? await DecideAsync(track, ct);
+        var build = await detectors.KeydetectSha256Async(ct);
+        var entry = store.Of(track.TrackKey) switch
+        {
+            null => await DecideAsync(track, build, ct) is { } decided
+                ? Save(track.TrackKey, decided)
+                : null,
+            { Build: null } held when build is not null => Save(
+                track.TrackKey,
+                held with
+                {
+                    Build = build,
+                }
+            ),
+            { Build: { } read } held
+                when build is not null && !read.Equals(build, StringComparison.OrdinalIgnoreCase) =>
+                await DecideAgainAsync(track, held, build, ct),
+            var held => held,
+        };
 
         return entry is { State: TuningState.Written } && WriteTo(track, entry);
     }
 
-    private async Task<TuningEntry?> DecideAsync(TuningTrack track, CancellationToken ct)
+    private TuningEntry Save(string trackKey, TuningEntry entry)
+    {
+        store.Save(trackKey, entry);
+
+        return entry;
+    }
+
+    /// <summary>Decides a track again on a new keydetect build, taking back what the old decision wrote where it no longer holds (ADR 0108).</summary>
+    private async Task<TuningEntry> DecideAgainAsync(
+        TuningTrack track,
+        TuningEntry earlier,
+        string build,
+        CancellationToken ct
+    )
+    {
+        if (earlier is { ByHand: true } or { State: TuningState.LeftAlone })
+            return earlier;
+
+        if (await DecideAsync(track, build, ct) is not { } fresh)
+            return earlier;
+
+        var written = earlier.Written.ToDictionary();
+
+        foreach (var (sample, value) in earlier.Written)
+            if (fresh is { State: TuningState.Written, Correction: { } correction })
+            {
+                if (writer.Detune(sample, correction, writtenBefore: value))
+                    written[sample] = correction;
+            }
+            else if (writer.Detune(sample, 0, writtenBefore: value))
+                written.Remove(sample);
+
+        var again = fresh with { Written = written };
+
+        if (Describe(earlier) != Describe(again))
+            notes?.Record(
+                track.TrackKey,
+                "Detune",
+                $"Detune decided again on the new keydetect build: {Describe(earlier)} → {Describe(again)}"
+            );
+
+        return Save(track.TrackKey, again);
+    }
+
+    private static string Describe(TuningEntry entry) =>
+        entry switch
+        {
+            { State: TuningState.Written, Correction: { } correction } => string.Create(
+                CultureInfo.InvariantCulture,
+                $"{correction:+0.#;−0.#} ¢"
+            ),
+            { State: TuningState.Review, Why: { } why } => $"for review ({why})",
+            { State: TuningState.Review } => "for review",
+            { State: TuningState.InTune } => "in tune",
+            _ => "left alone",
+        };
+
+    private async Task<TuningEntry?> DecideAsync(
+        TuningTrack track,
+        string? build,
+        CancellationToken ct
+    )
     {
         if (_unread.Contains(track.TrackKey) || track.ReadFrom is not { } audio)
             return null;
@@ -122,8 +201,6 @@ public sealed class TuningPass(
             _ => throw new UnreachableException(),
         };
 
-        store.Save(track.TrackKey, entry);
-
         return entry;
 
         TuningEntry Entry(
@@ -141,6 +218,7 @@ public sealed class TuningPass(
                 Correction = correction,
                 Why = why,
                 At = clock.GetUtcNow(),
+                Build = build,
             };
     }
 

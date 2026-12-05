@@ -99,6 +99,12 @@ public sealed record TuningEntry
         new Dictionary<string, double>();
 
     public DateTimeOffset At { get; init; }
+
+    /// <summary>The keydetect build (its executable's sha256) that read the tuning; null for an entry from before builds were recorded.</summary>
+    public string? Build { get; init; }
+
+    /// <summary>The user accepted this correction from the review list; a new build does not decide it again.</summary>
+    public bool ByHand { get; init; }
 }
 
 [JsonSourceGenerationOptions(

@@ -169,6 +169,174 @@ public sealed class TuningPassTests : IDisposable
         Assert.Null(store.Of(TrackKey));
     }
 
+    [Fact]
+    public async Task A_detune_is_decided_again_on_the_new_readings_of_a_new_build()
+    {
+        var notes = new StageNotes(Path.Combine(_root, "notes.jsonl"));
+        var detector = new FixedDetectors([16, 18, 17.5, 17, 17.5]);
+        var pass = Pass(detector, notes: notes);
+        Saved(Instrumental, Vocal);
+        var ct = TestContext.Current.CancellationToken;
+        await pass.SettleAsync(Track(), ct);
+
+        detector.Build = "build-b";
+        detector.Readings = [24, 25, 24.5, 24, 24.5];
+        await pass.SettleAsync(Track(), ct);
+
+        Assert.Equal(-24.5f, AnalysisFile.Read($"{Instrumental}.asd").Clip.PitchFine);
+        Assert.Equal(-24.5f, AnalysisFile.Read($"{Vocal}.asd").Clip.PitchFine);
+        Assert.Equal(
+            "Detune decided again on the new keydetect build: −17.5 ¢ → −24.5 ¢",
+            notes.All().Last().Summary
+        );
+    }
+
+    [Fact]
+    public async Task A_detune_is_taken_out_when_the_new_build_reads_the_track_in_tune()
+    {
+        var notes = new StageNotes(Path.Combine(_root, "notes.jsonl"));
+        var store = new TuningStore();
+        var detector = new FixedDetectors([16, 18, 17.5, 17, 17.5]);
+        var pass = Pass(detector, store, notes);
+        Saved(Instrumental);
+        var ct = TestContext.Current.CancellationToken;
+        await pass.SettleAsync(Track(Instrumental), ct);
+
+        detector.Build = "build-b";
+        detector.Readings = [1, 2, 1, 2, 1];
+        await pass.SettleAsync(Track(Instrumental), ct);
+
+        Assert.Equal(0f, AnalysisFile.Read($"{Instrumental}.asd").Clip.PitchFine);
+        Assert.Equal(TuningState.InTune, store.Of(TrackKey)!.State);
+        Assert.Equal(
+            "Detune decided again on the new keydetect build: −17.5 ¢ → in tune",
+            notes.All().Last().Summary
+        );
+    }
+
+    [Fact]
+    public async Task A_decision_the_new_build_agrees_with_is_kept_without_a_note()
+    {
+        var notes = new StageNotes(Path.Combine(_root, "notes.jsonl"));
+        var store = new TuningStore();
+        var detector = new FixedDetectors([16, 18, 17.5, 17, 17.5]);
+        var pass = Pass(detector, store, notes);
+        Saved(Instrumental);
+        var ct = TestContext.Current.CancellationToken;
+        await pass.SettleAsync(Track(Instrumental), ct);
+
+        detector.Build = "build-b";
+        await pass.SettleAsync(Track(Instrumental), ct);
+
+        Assert.Equal("build-b", store.Of(TrackKey)!.Build);
+        Assert.Single(notes.All());
+        Assert.Equal(-17.5f, AnalysisFile.Read($"{Instrumental}.asd").Clip.PitchFine);
+    }
+
+    [Fact]
+    public async Task A_decision_on_the_same_build_is_not_read_again()
+    {
+        var detector = new FixedDetectors([16, 18, 17.5, 17, 17.5]);
+        var pass = Pass(detector);
+        Saved(Instrumental);
+        var ct = TestContext.Current.CancellationToken;
+        await pass.SettleAsync(Track(Instrumental), ct);
+
+        await pass.SettleAsync(Track(Instrumental), ct);
+
+        Assert.Equal(5, detector.Reads);
+    }
+
+    [Fact]
+    public async Task A_decision_from_before_builds_were_recorded_takes_the_current_build_without_a_read()
+    {
+        var store = new TuningStore();
+        store.Save(
+            TrackKey,
+            new TuningEntry
+            {
+                State = TuningState.InTune,
+                Song = "Artist – Song",
+                Median = 2,
+            }
+        );
+        var detector = new FixedDetectors([16, 18, 17.5, 17, 17.5]);
+        var pass = Pass(detector, store);
+
+        await pass.SettleAsync(Track(Instrumental), TestContext.Current.CancellationToken);
+
+        Assert.Equal("build-a", store.Of(TrackKey)!.Build);
+        Assert.Equal(0, detector.Reads);
+    }
+
+    [Fact]
+    public async Task A_detune_the_user_accepted_or_put_back_is_not_decided_again()
+    {
+        var detector = new FixedDetectors([34, 34.5, 35, 34.5, 34.5]);
+        var pass = Pass(detector);
+        Saved(Instrumental);
+        var ct = TestContext.Current.CancellationToken;
+        await pass.SettleAsync(Track(Instrumental), ct);
+        pass.Accept(TrackKey);
+        await pass.SettleAsync(Track(Instrumental), ct);
+
+        detector.Build = "build-b";
+        detector.Readings = [12, 12, 12, 12, 12];
+        await pass.SettleAsync(Track(Instrumental), ct);
+
+        Assert.Equal(-34.5f, AnalysisFile.Read($"{Instrumental}.asd").Clip.PitchFine);
+
+        pass.PutBack(TrackKey);
+        detector.Build = "build-c";
+        await pass.SettleAsync(Track(Instrumental), ct);
+
+        Assert.Equal(0f, AnalysisFile.Read($"{Instrumental}.asd").Clip.PitchFine);
+    }
+
+    [Fact]
+    public async Task A_detune_set_in_Live_after_crateside_wrote_one_is_kept_by_a_new_build()
+    {
+        var detector = new FixedDetectors([16, 18, 17.5, 17, 17.5]);
+        var pass = Pass(detector);
+        Saved(Instrumental);
+        var ct = TestContext.Current.CancellationToken;
+        await pass.SettleAsync(Track(Instrumental), ct);
+        (
+            AnalysisFile.Read($"{Instrumental}.asd") with
+            {
+                Clip = new Clip
+                {
+                    LoopStart = 1,
+                    LoopEnd = 5,
+                    PitchFine = 12,
+                },
+            }
+        ).Write($"{Instrumental}.asd");
+
+        detector.Build = "build-b";
+        detector.Readings = [24, 25, 24.5, 24, 24.5];
+        await pass.SettleAsync(Track(Instrumental), ct);
+
+        Assert.Equal(12f, AnalysisFile.Read($"{Instrumental}.asd").Clip.PitchFine);
+    }
+
+    [Fact]
+    public async Task A_track_the_new_build_cannot_read_keeps_its_earlier_decision()
+    {
+        var store = new TuningStore();
+        var detector = new FixedDetectors([16, 18, 17.5, 17, 17.5]);
+        var pass = Pass(detector, store);
+        Saved(Instrumental);
+        var ct = TestContext.Current.CancellationToken;
+        await pass.SettleAsync(Track(Instrumental), ct);
+
+        detector.Build = "build-b";
+        await pass.SettleAsync(Track(Instrumental) with { ReadFrom = null }, ct);
+
+        Assert.Equal(TuningState.Written, store.Of(TrackKey)!.State);
+        Assert.Equal(-17.5f, AnalysisFile.Read($"{Instrumental}.asd").Clip.PitchFine);
+    }
+
     private TuningTrack Track(params string[] samples) =>
         new(
             TrackKey,
@@ -221,6 +389,10 @@ public sealed class TuningPassTests : IDisposable
     {
         public int Reads { get; private set; }
 
+        public string? Build { get; set; } = "build-a";
+
+        public double[] Readings { get; set; } = readings;
+
         public Task<KeydetectReading> ReadKeydetectAsync(
             string audioPath,
             RunWindow? window,
@@ -232,7 +404,7 @@ public sealed class TuningPassTests : IDisposable
                     0.8,
                     [],
                     [],
-                    TuningCents: readings[Reads++ % readings.Length]
+                    TuningCents: Readings[Reads++ % Readings.Length]
                 )
             );
 
@@ -249,7 +421,7 @@ public sealed class TuningPassTests : IDisposable
         ) => throw new NotSupportedException();
 
         public Task<string?> KeydetectSha256Async(CancellationToken ct = default) =>
-            throw new NotSupportedException();
+            Task.FromResult(Build);
 
         public Task<(KeyReading Madmom, KeyReading Edma)> ReadBackersAsync(
             string audioPath,

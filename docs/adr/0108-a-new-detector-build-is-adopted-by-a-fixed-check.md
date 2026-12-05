@@ -41,6 +41,15 @@ Judging. The key tag itself was already rewritten by the backing pass (ADR 0052,
 notes each rewrite in the track's Activity under Tagging ([#208](https://github.com/Bamo16/crateside/issues/208)).
 A key the maintainer set is a `DecidedBy = Person` verdict, which is never ruled again, so its files keep it.*
 
+*Amended 2026-12-05: the detune gap is closed ([#209](https://github.com/Bamo16/crateside/issues/209)). Each `TuningStore`
+entry records the keydetect build (the executable's sha256) that read the tuning. When the pin moves, `TuningPass`
+reads the track again and decides it again: a correction that changed is laid into the clips crateside wrote it to
+(only where the clip still holds crateside's own value, so a detune set in Live stays), a track the new build reads
+in tune or for review has crateside's detune taken out, and the track's Activity says "Detune decided again on the
+new keydetect build" with the old and new decision. A track the maintainer accepted from the review list or put back
+is never decided again. An entry from before builds were recorded takes the current build without a read. Where the
+new build cannot read the track, the earlier decision stands.*
+
 The harnesses, [keydetect-harness](https://github.com/Bamo16/keydetect-harness) and
 [beatdetect-harness](https://github.com/Bamo16/beatdetect-harness), score each build in numbered
 reports under `docs/`; FiLL's contract changelog for keydetect is `docs/contract-changelog.md` in
