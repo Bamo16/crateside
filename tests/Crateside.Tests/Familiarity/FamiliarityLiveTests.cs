@@ -3,6 +3,7 @@ using Crateside.Core;
 using Crateside.Core.Familiarity;
 using Crateside.Core.Ledger;
 using Crateside.Core.MusicBrainz;
+using Crateside.Tests.Ledger;
 using Microsoft.Data.Sqlite;
 
 namespace Crateside.Tests.Familiarity;
@@ -121,7 +122,7 @@ public sealed class FamiliarityLiveTests
         {
             var copy = Path.Combine(folder, "ledger.db");
 
-            File.Copy(real, copy);
+            TestLedger.SnapshotReal(copy);
 
             var limit = int.TryParse(
                 Environment.GetEnvironmentVariable("CRATESIDE_LIVE_LIMIT"),
