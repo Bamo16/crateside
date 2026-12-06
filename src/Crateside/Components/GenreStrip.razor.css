@@ -140,14 +140,19 @@
     border-color: rgba(236, 231, 220, 0.75);
 }
 
-/* It pushes what is below down and never overlays. */
 .options {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
     margin: 4px 0 0;
     padding: 0;
     list-style: none;
     background: var(--raised);
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 .options[hidden] {
