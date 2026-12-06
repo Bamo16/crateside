@@ -135,10 +135,11 @@ public sealed class FileWatchersTests : IDisposable
     [Fact]
     public async Task A_file_in_a_folder_of_Staging_is_not_watched()
     {
+        // Made before the watch starts: a folder is something Staging's watcher does see, and
+        // its events, arriving in more than one burst, could wake the listener after the write.
+        Directory.CreateDirectory(Path.Combine(_staging, "Sub"));
         var (_, listener) = Listening(out var watchers);
         using var _ = watchers;
-        Directory.CreateDirectory(Path.Combine(_staging, "Sub"));
-        await listener.WaitAsync(TimeSpan.FromMinutes(10), Within(15));
 
         File.WriteAllText(Path.Combine(_staging, "Sub", "Song.flac"), "x");
 
