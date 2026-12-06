@@ -80,7 +80,7 @@ h1 {
     grid-area: cells;
     display: grid;
     /* Key, confidence and where take what their text needs, up to a cap; the BPM cell, with the tempo strip, takes the rest. */
-    grid-template-columns: fit-content(min(22rem, 30%)) fit-content(min(14rem, 20%)) minmax(0, 1fr) fit-content(min(14rem, 20%));
+    grid-template-columns: fit-content(min(22rem, 30%)) fit-content(min(17rem, 26%)) minmax(0, 1fr) fit-content(min(14rem, 20%));
     grid-template-rows: auto auto 1fr;
     border-top: 1px solid var(--line);
 }
@@ -217,6 +217,14 @@ h1 {
 .basis-details ul {
     margin: 4px 0 0;
     padding-left: 16px;
+    /* The list adds nothing to its column's intrinsic width: it wraps inside the tile instead of widening it, so opening it moves no other tile (#253). */
+    contain: inline-size;
+    overflow-wrap: anywhere;
+}
+
+/* header-cover.js measures the strip with the lists hidden, so the cover keeps the closed height when one opens (#253). */
+.hs.measuring .basis-details ul {
+    display: none;
 }
 
 .note {
