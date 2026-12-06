@@ -80,7 +80,7 @@ h1 {
     grid-area: cells;
     display: grid;
     /* Key, confidence and where take what their text needs, up to a cap; the BPM cell, with the tempo strip, takes the rest. */
-    grid-template-columns: fit-content(min(22rem, 30%)) fit-content(min(17rem, 26%)) minmax(0, 1fr) fit-content(min(14rem, 20%));
+    grid-template-columns: fit-content(min(22rem, 30%)) fit-content(min(19rem, 28%)) minmax(0, 1fr) fit-content(min(14rem, 20%));
     grid-template-rows: auto auto 1fr;
     border-top: 1px solid var(--line);
 }
@@ -194,6 +194,16 @@ h1 {
    separate grid rows (#250). The open details grow the row, so nothing here is clamped as a block. */
 .basis-notes {
     min-width: 0;
+}
+
+/* With nothing in the basis cell's foot, the notes run on into the foot's row (beside the tempo
+   strip), so the open list fills that space instead of growing the header. */
+.cells.has-foot .cell:has(> .cell-foot:empty) .basis-notes {
+    grid-row: span 2;
+}
+
+.cells.has-foot .cell:has(> .cell-foot:empty) > .cell-foot {
+    display: none;
 }
 
 .basis-notes .note {
