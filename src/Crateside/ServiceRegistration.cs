@@ -134,6 +134,7 @@ public static class ServiceRegistration
         );
         builder.Services.AddSingleton<WarpSettingsStore>();
         builder.Services.AddSingleton<CollectionSettingsStore>();
+        builder.Services.AddSingleton<TempoTagSettingsStore>();
         builder
             .Services.AddOptions<WarpOptions>()
             .Bind(builder.Configuration.GetSection(WarpOptions.SectionName))

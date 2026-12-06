@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-11-26
+- Amended by [ADR 0121](0121-tempo-tags-default-to-six-bands-named-with-the-other-octave.md) on
+  2026-12-06: six bands by default, the count a setting, and tags named `≈85 (170)`
 - Builds [#242](https://github.com/Bamo16/crateside/issues/242). Follows
   [ADR 0112](0112-camelot-tags-are-derived-from-the-key-tags.md) (a group crateside derives on every
   write, overwritten when edited in Live) and reads the tempo of

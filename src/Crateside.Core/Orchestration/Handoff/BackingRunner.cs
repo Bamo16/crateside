@@ -26,7 +26,8 @@ public sealed class BackingRunner(
     CollectionSettingsStore collections,
     ILogger<BackingRunner> log,
     WarpTempoReader? tempos = null,
-    JobStore? jobs = null
+    JobStore? jobs = null,
+    TempoTagSettingsStore? tempoTags = null
 )
 {
     /// <summary>One track's rewritten key tags as its Activity says them (ADR 0108).</summary>
@@ -313,6 +314,7 @@ public sealed class BackingRunner(
 
         var backed = folderInfo.Read(root);
         var settings = index is null ? new CollectionSettings() : collections.Read();
+        var bands = tempoTags?.ReadBands() ?? TempoTags.DefaultBands;
 
         return
         [
@@ -379,7 +381,8 @@ public sealed class BackingRunner(
                                 keyWritten: file.NeedsKey || corrects
                             )
                         ),
-                        tempos?.Read(file.Path)
+                        tempos?.Read(file.Path),
+                        bands
                     );
                     // A write that changes nothing is not worth a reconcile — and one whose whole
                     // key the user had taken off changes nothing.
@@ -484,9 +487,12 @@ public sealed class BackingRunner(
     internal static bool CanTakeOwnedTags(FileTags? existing) =>
         existing is { IsKeyTagged: true } && existing.Keywords.All(IsKnownOrRetired);
 
-    // A retired Genre| keyword must not keep a file from being rewritten: the rewrite takes it off.
+    // A retired Genre| keyword, or a Tempo| one under an old count or name, must not keep a file
+    // from being rewritten: the rewrite takes it off.
     private static bool IsKnownOrRetired(string keyword) =>
-        CratesideKeywords.IsKnown(keyword) || GenreVocabulary.IsRetiredKeyword(keyword);
+        CratesideKeywords.IsKnown(keyword)
+        || GenreVocabulary.IsRetiredKeyword(keyword)
+        || TempoTags.IsKeyword(keyword);
 
     /// <summary>
     /// The entry's whole bag plus the key it lacks and its own tags, each replacing the one of its

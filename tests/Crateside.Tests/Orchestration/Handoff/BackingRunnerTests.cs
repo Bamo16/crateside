@@ -663,16 +663,9 @@ public sealed class BackingRunnerTests : IDisposable
             Runner(new WarpTempoReader()).Unbacked(_root, Ledger("HIGH"), ownedOf: _ => [])
         );
 
-        // 120 BPM sits between the 116 and 123 bands.
+        // 120 BPM sits on the 120 centre, and 135 is the nearer of its neighbours.
         Assert.Equal(
-            [
-                "Key|A",
-                "Key|Minor",
-                "Camelot|8",
-                "Camelot|A",
-                "Tempo|≈116 · 233",
-                "Tempo|≈123 · 247",
-            ],
+            ["Key|A", "Key|Minor", "Camelot|8", "Camelot|A", "Tempo|≈120 (60)", "Tempo|≈135 (67)"],
             assignment.Keywords
         );
     }
@@ -687,7 +680,7 @@ public sealed class BackingRunnerTests : IDisposable
                 new()
                 {
                     RelativePath = Path.GetFileName(stem),
-                    Keywords = ["Key|A", "Key|Minor", "Camelot|8", "Camelot|A", "Tempo|≈87 · 174"],
+                    Keywords = ["Key|A", "Key|Minor", "Camelot|8", "Camelot|A", "Tempo|≈87 (174)"],
                 },
             ]
         );
@@ -716,8 +709,8 @@ public sealed class BackingRunnerTests : IDisposable
                         "Key|Minor",
                         "Camelot|8",
                         "Camelot|A",
-                        "Tempo|≈116 · 233",
-                        "Tempo|≈123 · 247",
+                        "Tempo|≈120 (60)",
+                        "Tempo|≈135 (67)",
                     ],
                 },
             ]
@@ -728,17 +721,83 @@ public sealed class BackingRunnerTests : IDisposable
         );
     }
 
+    [Fact]
+    public void A_file_tagged_under_the_old_names_ends_with_only_the_new_ones()
+    {
+        var stem = LibraryStem();
+        File.Copy(Fixture("sidecar-clicks.asd"), $"{stem}.asd");
+        new FolderInfoWriter().Apply(
+            _root,
+            [
+                new()
+                {
+                    RelativePath = Path.GetFileName(stem),
+                    Keywords =
+                    [
+                        "Key|A",
+                        "Key|Minor",
+                        "Camelot|8",
+                        "Camelot|A",
+                        "Tempo|≈116 · 233",
+                        "Tempo|≈123 · 247",
+                        "Type|Vocal",
+                    ],
+                },
+            ]
+        );
+
+        var outcome = Runner(new WarpTempoReader())
+            .Run(_root, Ledger("HIGH"), ownedOf: _ => [], backKeys: false);
+
+        Assert.IsType<TagWriteOutcome.Written>(outcome);
+        Assert.True(new FolderInfoReader().Read(_root).TryGet(stem, out var tags));
+        Assert.Equal(
+            ["Tempo|≈120 (60)", "Tempo|≈135 (67)"],
+            tags.Keywords.Where(TempoTags.IsKeyword).Order(StringComparer.Ordinal)
+        );
+        Assert.Contains("Type|Vocal", tags.Keywords);
+    }
+
+    [Fact]
+    public void A_change_of_band_count_renames_every_tempo_tag_on_the_next_pass()
+    {
+        var stem = KeyedLibraryStem("Key|A", "Key|Minor", "Camelot|8", "Camelot|A");
+        File.Copy(Fixture("sidecar-clicks.asd"), $"{stem}.asd");
+        var settings = new TempoTagSettingsStore(Path.Combine(_root, "tempo-tag-settings.json"));
+        var runner = Runner(new WarpTempoReader(), tempoTags: settings);
+
+        settings.RememberBands(12);
+        runner.Run(_root, Ledger("HIGH"), ownedOf: _ => [], backKeys: false);
+        Assert.Equal(["Tempo|≈116 (58)", "Tempo|≈123 (62)"], TempoOf(stem));
+
+        settings.RememberBands(4);
+        runner.Run(_root, Ledger("HIGH"), ownedOf: _ => [], backKeys: false);
+        Assert.Equal(["Tempo|≈104 (207)", "Tempo|≈123 (62)"], TempoOf(stem));
+
+        Assert.Empty(runner.Unbacked(_root, Ledger("HIGH"), ownedOf: _ => []));
+    }
+
+    private string[] TempoOf(string stem) =>
+        new FolderInfoReader().Read(_root).TryGet(stem, out var tags)
+            ? [.. tags.Keywords.Where(TempoTags.IsKeyword).Order(StringComparer.Ordinal)]
+            : [];
+
     private static string Fixture(string name) =>
         Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
 
-    private BackingRunner Runner(WarpTempoReader? tempos = null, JobStore? jobs = null) =>
+    private BackingRunner Runner(
+        WarpTempoReader? tempos = null,
+        JobStore? jobs = null,
+        TempoTagSettingsStore? tempoTags = null
+    ) =>
         new(
             new FolderInfoReader(),
             new FolderInfoWriter(),
             TestCollections.Store(_root),
             NullLogger<BackingRunner>.Instance,
             tempos,
-            jobs
+            jobs,
+            tempoTags
         );
 
     private string KeyedLibraryStem(params string[] keywords)

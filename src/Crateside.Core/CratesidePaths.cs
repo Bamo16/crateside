@@ -451,6 +451,13 @@ public sealed class CratesidePaths
         set;
     }
 
+    /// <summary>How many bands the Tempo tags cut an octave into, chosen in Settings.</summary>
+    public string TempoTagSettingsFile
+    {
+        get => field ?? Roaming("tempo-tag-settings.json");
+        set;
+    }
+
     /// <summary>The file the playlist settings and track instructions were kept in, read once by the import (ADR 0083).</summary>
     public string QueueFile
     {

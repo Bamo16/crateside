@@ -34,6 +34,7 @@
 @inject IOptions<WarpOptions> Warps
 @inject WarpSettingsStore WarpStore
 @inject CollectionSettingsStore CollectionStore
+@inject TempoTagSettingsStore TempoTagStore
 @inject IOptions<JudgeOptions> Judge
 @inject JudgeSettingsStore JudgeStore
 @inject TrueUpAll TrueUps
@@ -299,6 +300,34 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
                 stays. Turning a meaning off, or moving it to another number, does not clear
                 the old number on files already marked; clear it in Live.
             </span>
+        </section>
+
+        <section>
+            <h3>Tempo tags</h3>
+
+            <div class="row">
+                <div class="name">
+                    <span>Bands per octave<InfoTip Text="Each keyed, warped sample is tagged with the two bands nearest its tempo, folded into 80–160 BPM, so one tag finds everything up to a band's width either side of it." /></span>
+                    <span class="gist">How many tags the Tempo group in Live's browser has.</span>
+                </div>
+                <div class="control">
+                    <div class="pills">
+                        @foreach (var count in TempoTags.BandCounts)
+                        {
+                            <button class="pill @(_tempoBands == count ? "on plain" : "off")"
+                                    @onclick="() => SetTempoBands(count)">@count</button>
+                        }
+                    </div>
+                    <span class="status">
+                        Each tag reaches about @TempoReach(_tempoBands)% either side:
+                        <span class="mono">@string.Join("  ", TempoTags.Names(_tempoBands))</span>
+                    </span>
+                    <span class="status note">
+                        A change renames every Tempo tag on the next backing pass, within five
+                        minutes; the old tags are taken off, not kept beside the new ones.
+                    </span>
+                </div>
+            </div>
         </section>
 
         <section>
@@ -1063,9 +1092,20 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
         Spend.Changed -= OnChanged;
     }
 
+    private int _tempoBands = TempoTags.DefaultBands;
+
+    private void SetTempoBands(int bands)
+    {
+        _tempoBands = bands;
+        TempoTagStore.RememberBands(bands);
+    }
+
+    private static string TempoReach(int bands) => ((Math.Pow(2, 1.0 / bands) - 1) * 100).ToString("0");
+
     protected override void OnInitialized()
     {
         _collections = CollectionStore.Read();
+        _tempoBands = TempoTagStore.ReadBands();
         Tracks.Changed += OnChanged;
         Spend.Changed += OnChanged;
 

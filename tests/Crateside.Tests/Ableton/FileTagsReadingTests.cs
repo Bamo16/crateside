@@ -71,8 +71,11 @@ public sealed class FileTagsReadingTests
             .Where(Directory.Exists)
             .SelectMany(root => reader.Read(root).Entries)
             .SelectMany(entry => entry.Keywords)
-            // The retired group is taken off by the next backing pass, not accepted again.
-            .Where(keyword => !GenreVocabulary.IsRetiredKeyword(keyword))
+            // The retired group, and Tempo tags of an old count or name, are taken off by the next
+            // backing pass, not accepted again.
+            .Where(keyword =>
+                !GenreVocabulary.IsRetiredKeyword(keyword) && !TempoTags.IsKeyword(keyword)
+            )
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
