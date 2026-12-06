@@ -683,6 +683,32 @@ public sealed class VerdictDrainerTests : IDisposable
     }
 
     [Fact]
+    public async Task A_run_from_bars_whose_judge_throws_unexpectedly_fails_rather_than_staying_running()
+    {
+        var judge = new FakeJudge(() => throw new InvalidOperationException("the judge broke"));
+
+        var result = await JudgeFromBarsAsync(DrainerFor(JudgeKind.ClaudeCode, judge));
+
+        Assert.False(result.IsSuccess);
+        Assert.True(_jobs.TryGet(TrackKey, JobStage.Verdict, out var job));
+        Assert.Equal(JobStatus.Failed, job.Status);
+        Assert.Contains("the judge broke", job.Error);
+    }
+
+    [Fact]
+    public async Task A_run_from_bars_that_is_canceled_stays_a_cancellation_and_does_not_stay_running()
+    {
+        var judge = new FakeJudge(() => throw new OperationCanceledException());
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            JudgeFromBarsAsync(DrainerFor(JudgeKind.ClaudeCode, judge))
+        );
+
+        Assert.True(_jobs.TryGet(TrackKey, JobStage.Verdict, out var job));
+        Assert.NotEqual(JobStatus.Running, job.Status);
+    }
+
+    [Fact]
     public async Task A_run_from_bars_with_no_agent_pauses_judging_and_cancels_the_job()
     {
         var judge = new FakeJudge(() => VerdictResult.AgentUnavailable("not logged in"));

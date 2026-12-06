@@ -130,9 +130,16 @@ public sealed class VerdictDrainer(
                         ? VerdictResult.Failed($"not judged: {incomplete}")
                         : await judge.JudgeAsync(order, direction, onStep, ct);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (OperationCanceledException)
             {
                 // Left Running, the job would hold the track out of the queue until a restart.
+                jobs.Record(order.TrackKey, JobStage.Verdict, JobStatus.Canceled);
+
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // Likewise: whatever the judge threw, the job must end.
                 result = VerdictResult.Failed(ex.Message);
             }
 
