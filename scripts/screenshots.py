@@ -94,6 +94,14 @@ def take(page: Page) -> None:
     settle(page, f"song/{FIRST_TRACK}", "text=Why D major")
     page.click("button.toggle:has-text('Activity')")
     page.wait_for_timeout(500)
+    # A full-page shot draws sticky bars (header, player) where the scroll leaves them, mid-page:
+    # pin them in place first so each sits once, where it belongs.
+    page.evaluate(
+        """() => document.querySelectorAll('*').forEach(e => {
+            if (getComputedStyle(e).position === 'sticky') e.style.position = 'static';
+        })"""
+    )
+    page.wait_for_timeout(300)
     why = page.locator("text=Why D major").first.evaluate("e => e.getBoundingClientRect().top + window.scrollY") - 24
     height = page.evaluate("document.documentElement.scrollHeight")
     shoot(page, "song-a-top", clip={"x": 0, "y": 0, "width": VIEWPORT["width"], "height": why})
