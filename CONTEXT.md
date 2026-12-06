@@ -373,7 +373,7 @@ by hand; everything below describes candidates against it.
 - **Collection** — one of the seven colored labels in Live's browser, numbered 1 to 7 and named
   by the user. Each meaning below is mapped to a number in Settings, or to none, which is the
   default and writes nothing; crateside adds and removes only the numbers mapped
-  ([#166](https://github.com/Bamo16/crateside/issues/166)). It puts each staged stem in the one for its warp state (*Check beat*,
+  ([#166](https://github.com/Bamo16/crateside/issues/166)). It puts each staged stem in the one for its warp state (*Auto warp*,
   *Warped*, *Warp by hand*), taken away on import, and every stem of a track whose Key tag
   may mislead (a second centre counts only once a source, a window or the detectors place it,
   [ADR 0095](docs/adr/0095-a-second-key-centre-counts-only-when-something-independent-of-the-judge-places-it.md)),

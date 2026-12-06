@@ -93,5 +93,7 @@ public sealed record CollectionSettings
             : [.. existing.Where(number => !removable.Contains(number)).Union(added).Order()];
     }
 
-    public static string Name(BrowserCollection collection) => collection.Humanize();
+    /// <summary>The meaning's name in Settings. CheckBeat keeps its stored name and shows as "Auto warp", what the stem holds.</summary>
+    public static string Name(BrowserCollection collection) =>
+        collection is BrowserCollection.CheckBeat ? "Auto warp" : collection.Humanize();
 }

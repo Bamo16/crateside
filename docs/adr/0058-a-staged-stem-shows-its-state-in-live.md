@@ -37,7 +37,7 @@ Live has two places crateside can write to:
 | Collection | name | crateside puts a staged stem in it when |
 |---|---|---|
 | 1 red | Mine | never: the maintainer's |
-| 2 orange | Check beat | it holds an auto warp on the grid |
+| 2 orange | Check beat *(named Auto warp from 2026-12-06: it says what the stem holds)* | it holds an auto warp on the grid |
 | 3 yellow | Place beat | it holds a tempo-only auto warp *(no longer given from 2026-10-19: there are no tempo-only auto warps. crateside still owns 3, so a stem left in it is taken out)* |
 | 4 green | Warped | it holds a warp the maintainer saved, or one lent from it |
 | 5 blue | Warp by hand | it holds no auto warp: its tempo drifts or is unread |

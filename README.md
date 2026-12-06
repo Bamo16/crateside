@@ -190,7 +190,7 @@ For now:
 - **Intake is one track at a time**: the YouTube playlist, a video URL, a file, or a link to one
   track elsewhere. A public or unlisted playlist URL is listed by StemForge's yt-dlp and every video added, with no API key (needs a `stemforge-cli` that has the `tools` command). A file's key is taken only once
   StemForge's `download` reports it (older builds of `stemforge-cli` need updating).
-- **It writes to Live's browser, only where you say.** Each meaning (Check beat, Warped, Warp by
+- **It writes to Live's browser, only where you say.** Each meaning (Auto warp, Warped, Warp by
   hand, Key caveat, Odd bars) is off until you give it a Collection number under Settings, and
   crateside touches only the numbers you map. It writes the `.asd` sidecars of staged stems, and keeps the clip gain of every saved
   sample at its loudness target. It backs up a sidecar or tag store before changing it.
