@@ -50,6 +50,7 @@ public sealed class VerdictDrainerTests : IDisposable
     private readonly VerdictControl _control;
     private readonly PauseStore _paused;
     private readonly SourceIndex _sources;
+    private QuotaGuard _guard = null!;
     private bool _detectorsFail;
 
     private readonly FakeTimeProvider _time = new(
@@ -72,7 +73,7 @@ public sealed class VerdictDrainerTests : IDisposable
         _drainer = DrainerFor(JudgeKind.ClaudeCode);
     }
 
-    private VerdictDrainer DrainerFor(JudgeKind kind)
+    private VerdictDrainer DrainerFor(JudgeKind kind, IVerdictJudge? stands = null)
     {
         var judge = Options.Create(
             new JudgeOptions
@@ -85,17 +86,18 @@ public sealed class VerdictDrainerTests : IDisposable
         return new VerdictDrainer(
             _store,
             null!,
-            VerdictRunners.Create(
-                _store,
-                _set,
-                _sources,
-                _sessions,
-                new NoWindows(),
-                new PageLookups(new NoPages(), _set, _store),
-                judge,
-                new FakeTimeProvider(),
-                NullLogger<VerdictRunner>.Instance
-            ),
+            stands
+                ?? VerdictRunners.Create(
+                    _store,
+                    _set,
+                    _sources,
+                    _sessions,
+                    new NoWindows(),
+                    new PageLookups(new NoPages(), _set, _store),
+                    judge,
+                    new FakeTimeProvider(),
+                    NullLogger<VerdictRunner>.Instance
+                ),
             new VerdictByRules(
                 _store,
                 _set,
@@ -107,7 +109,7 @@ public sealed class VerdictDrainerTests : IDisposable
             new VerdictSelector(_jobs, _set, judge: judge),
             _jobs,
             _control,
-            new QuotaGuard(new UnknownQuota(), new FakeTimeProvider(), judge),
+            _guard = new QuotaGuard(new UnknownQuota(), new FakeTimeProvider(), judge),
             _rejudges,
             _set,
             new EvidenceCompleter(_set, _sources, new FakeDetectors(() => _detectorsFail)),
@@ -629,6 +631,183 @@ public sealed class VerdictDrainerTests : IDisposable
 
         Assert.False(result.IsSuccess);
         Assert.False(_jobs.TryGet(TrackKey, JobStage.Verdict, out _));
+    }
+
+    private static WorkOrder BarOrder() =>
+        new()
+        {
+            TrackKey = TrackKey,
+            Title = "Artist - Song",
+            SourceUrl = $"https://music.youtube.com/watch?v={TrackKey}",
+            Destination = StemDestination.UnresolvedKey,
+        };
+
+    private Task<VerdictResult> JudgeFromBarsAsync(VerdictDrainer drainer, string? audio = null) =>
+        drainer.JudgeFromBarsAsync(
+            BarOrder(),
+            new JudgeDirection([], null, null, audio),
+            _ => { },
+            TestContext.Current.CancellationToken
+        );
+
+    [Fact]
+    public async Task A_verdict_from_bars_is_recorded_and_ends_the_backoff()
+    {
+        _control.Backoff.Refused("overloaded", null);
+        var judge = new FakeJudge(() => VerdictResult.Succeeded("A minor, from bars"));
+
+        var result = await JudgeFromBarsAsync(DrainerFor(JudgeKind.ClaudeCode, judge));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal([TrackKey], judge.Judged);
+        Assert.True(_jobs.TryGet(TrackKey, JobStage.Verdict, out var job));
+        Assert.Equal(JobStatus.Succeeded, job.Status);
+        Assert.Equal(0, _control.Backoff.Refusals);
+        Assert.Null(_control.JudgingTrackKey);
+    }
+
+    [Fact]
+    public async Task A_refused_run_from_bars_counts_toward_the_backoff()
+    {
+        var judge = new FakeJudge(() =>
+            VerdictResult.Refused("overloaded", TimeSpan.FromMinutes(2))
+        );
+
+        var result = await JudgeFromBarsAsync(DrainerFor(JudgeKind.ClaudeCode, judge));
+
+        Assert.True(result.IsRefused);
+        Assert.Equal(1, _control.Backoff.Refusals);
+        Assert.False(_control.IsPaused);
+    }
+
+    [Fact]
+    public async Task A_run_from_bars_with_no_agent_pauses_judging_and_cancels_the_job()
+    {
+        var judge = new FakeJudge(() => VerdictResult.AgentUnavailable("not logged in"));
+
+        await JudgeFromBarsAsync(DrainerFor(JudgeKind.ClaudeCode, judge));
+
+        Assert.True(_jobs.TryGet(TrackKey, JobStage.Verdict, out var job));
+        Assert.Equal(JobStatus.Canceled, job.Status);
+        Assert.True(_control.IsPaused);
+    }
+
+    [Fact]
+    public async Task A_run_from_bars_whose_files_cannot_be_read_fails_rather_than_staying_running()
+    {
+        var judge = new FakeJudge(() => throw new IOException("the disk went away"));
+
+        var result = await JudgeFromBarsAsync(DrainerFor(JudgeKind.ClaudeCode, judge));
+
+        Assert.False(result.IsSuccess);
+        Assert.True(_jobs.TryGet(TrackKey, JobStage.Verdict, out var job));
+        Assert.Equal(JobStatus.Failed, job.Status);
+        Assert.Equal("the disk went away", job.Error);
+        Assert.Null(_control.JudgingTrackKey);
+    }
+
+    [Fact]
+    public async Task A_run_from_bars_over_evidence_it_cannot_complete_never_reaches_the_judge()
+    {
+        Hold(OldEvidence, withSource: false);
+        var judge = new FakeJudge(() => VerdictResult.Succeeded());
+
+        var result = await JudgeFromBarsAsync(DrainerFor(JudgeKind.ClaudeCode, judge));
+
+        Assert.Empty(judge.Judged);
+        Assert.StartsWith("not judged:", result.Error);
+        Assert.True(_jobs.TryGet(TrackKey, JobStage.Verdict, out var job));
+        Assert.Equal(JobStatus.Failed, job.Status);
+    }
+
+    [Fact]
+    public async Task With_no_agent_the_ordinary_pass_pauses_judging_and_holds_the_track()
+    {
+        Detected("intake001", FullEvidence);
+        var judge = new FakeJudge(() => VerdictResult.AgentUnavailable("weekly limit spent"));
+
+        var tick = await DrainerFor(JudgeKind.ClaudeCode, judge)
+            .JudgeNextAsync(
+                Intake(("intake001", "Artist - Song")),
+                backfill: false,
+                hold: null,
+                TestContext.Current.CancellationToken
+            );
+
+        Assert.True(tick.IsAgentUnavailable);
+        Assert.True(_control.IsPaused);
+        Assert.True(_jobs.TryGet("intake001", JobStage.Verdict, out var job));
+        Assert.Equal(JobStatus.Held, job.Status);
+        Assert.Equal(0, job.Strikes);
+    }
+
+    [Fact]
+    public async Task With_no_agent_the_spend_down_stops_without_pausing_the_ordinary_stage()
+    {
+        Hold(FullEvidence, withSource: false);
+        var judge = new FakeJudge(() => VerdictResult.AgentUnavailable("weekly limit spent"));
+
+        var tick = await JudgeBackfillAsync(DrainerFor(JudgeKind.ClaudeCode, judge));
+
+        Assert.True(tick.IsAgentUnavailable);
+        Assert.False(_control.IsPaused);
+    }
+
+    [Fact]
+    public async Task Under_the_quota_hold_only_the_track_let_through_is_judged_and_the_pass_is_spent()
+    {
+        Detected("intake001", FullEvidence);
+        Detected("intake002", FullEvidence);
+        var judge = new FakeJudge(() => VerdictResult.Succeeded());
+        var drainer = DrainerFor(JudgeKind.ClaudeCode, judge);
+        _guard.Pass("intake002");
+
+        await drainer.JudgeNextAsync(
+            Intake(("intake001", "Artist - One"), ("intake002", "Artist - Two")),
+            backfill: false,
+            hold: new QuotaHold(90, null),
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.Equal(["intake002"], judge.Judged);
+        Assert.Null(_guard.PassedTrackKey);
+    }
+
+    [Fact]
+    public async Task A_judge_hold_still_running_holds_the_ordinary_pass_without_picking_a_track()
+    {
+        Detected("intake001", FullEvidence);
+        _control.Backoff.Refused("overloaded", TimeSpan.FromMinutes(5));
+        var judge = new FakeJudge(() => VerdictResult.Succeeded());
+
+        var tick = await DrainerFor(JudgeKind.ClaudeCode, judge)
+            .JudgeNextAsync(
+                Intake(("intake001", "Artist - Song")),
+                backfill: false,
+                hold: null,
+                TestContext.Current.CancellationToken
+            );
+
+        Assert.Equal(StageOutcome.Held, tick.Outcome);
+        Assert.Equal(TimeSpan.FromMinutes(5), tick.RetryAfter);
+        Assert.Empty(judge.Judged);
+    }
+
+    private sealed class FakeJudge(Func<VerdictResult> verdict) : IVerdictJudge
+    {
+        public List<string> Judged { get; } = [];
+
+        public Task<VerdictResult> JudgeAsync(
+            WorkOrder order,
+            JudgeDirection? direction,
+            Action<JudgeStep> onStep,
+            CancellationToken ct = default
+        )
+        {
+            Judged.Add(order.TrackKey);
+
+            return Task.FromResult(verdict());
+        }
     }
 
     private sealed class FakeDownloads : IProcessRunner
