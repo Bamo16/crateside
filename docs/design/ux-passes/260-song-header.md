@@ -275,6 +275,8 @@ gains the pair.
 
 ## Decisions
 
+All six recommendations accepted as written (2026-12-06); the rebuild follows them.
+
 1. **Confidence returns to the header as a word, and the basis word drops to a caption.** Section
    6.1 lets the confidence word leave and 6.3 keeps the basis word beside it. The code shows the
    header has never shown the band as a word, and only LOW and WITHHELD are coloured. *Recommend:*
