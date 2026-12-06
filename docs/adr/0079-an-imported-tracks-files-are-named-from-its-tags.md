@@ -32,6 +32,10 @@ and calls `TrackRename.Revert` with the tag-built name for each non-YouTube trac
 name of the person's: the staged files, Ableton's tag store and the sets that use them follow, as
 for a person's Rename, and a refusal (an open set that uses the files) is tried again later.
 
+*Retired 2026-12-06:* the repair had nothing left to do (no rename or refusal in crateside's log
+since 2026-11-15), so `ImportNameRepair` and `ImportNameWorker` were removed. New imports are
+named by the path above.
+
 ## Consequences
 
 - A track the person has renamed is never touched.
