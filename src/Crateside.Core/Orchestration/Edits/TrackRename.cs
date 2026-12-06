@@ -430,25 +430,57 @@ public sealed class TrackRename(
         };
 
     private IEnumerable<(string Path, string Root)> Files(string trackKey) =>
-        [
-            .. staged.Of(trackKey).Select(stem => (stem.Path, paths.StagingFolder)),
-            .. (library?.Of(trackKey) ?? []).Select(path => (path, paths.LibraryFolder)),
-        ];
+        FilesOf([trackKey])[trackKey];
 
+    /// <summary>Each track's files, with those of the sources added to it, whose tags name their own upload.</summary>
     private Dictionary<string, (string Path, string Root)[]> FilesOf(
         IReadOnlyCollection<string> trackKeys
     )
     {
-        var stagedFiles = staged.Of(trackKeys);
-        var libraryFiles = library?.Of(trackKeys);
+        var added = AddedSourcesOf(trackKeys);
+        var uploads = trackKeys
+            .Concat(added.Values.SelectMany(keys => keys))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        var stagedFiles = staged.Of(uploads);
+        var libraryFiles = library?.Of(uploads);
 
         return trackKeys.ToDictionary(
             key => key,
             key =>
-                stagedFiles[key]
-                    .Select(stem => (stem.Path, paths.StagingFolder))
-                    .Concat((libraryFiles?[key] ?? []).Select(path => (path, paths.LibraryFolder)))
+                added[key]
+                    .Prepend(key)
+                    .SelectMany(upload =>
+                        stagedFiles[upload]
+                            .Select(stem => (Path: stem.Path, Root: paths.StagingFolder))
+                            .Concat(
+                                (libraryFiles?[upload] ?? []).Select(path =>
+                                    (Path: path, Root: paths.LibraryFolder)
+                                )
+                            )
+                    )
+                    .DistinctBy(file => file.Path, StringComparer.OrdinalIgnoreCase)
                     .ToArray()
+        );
+    }
+
+    private Dictionary<string, string[]> AddedSourcesOf(IReadOnlyCollection<string> trackKeys)
+    {
+        var plans = instructions
+            .Read()
+            .Where(track => track.Plan is { AddedSources.Count: > 0 })
+            .DistinctBy(track => track.TrackKey)
+            .ToDictionary(track => track.TrackKey, track => track.Plan!.AddedSources);
+
+        return trackKeys.ToDictionary(
+            key => key,
+            key =>
+                plans.TryGetValue(key, out var sources)
+                    ? sources
+                        .Select(source => source.TrackKey)
+                        .Where(upload => upload != key)
+                        .ToArray()
+                    : []
         );
     }
 

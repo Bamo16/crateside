@@ -105,6 +105,45 @@ public sealed class TrackRenameTests : IDisposable
     }
 
     [Fact]
+    public void A_source_added_to_the_track_is_renamed_with_it_though_its_tags_name_its_own_upload()
+    {
+        const string acappella = "bbbbbbbbbbb";
+        var settings = Settings();
+        settings.SetPlan(
+            Video,
+            new()
+            {
+                Presets = [],
+                AddedSources = [new() { TrackKey = acappella, Label = "Official Acappella" }],
+            }
+        );
+        var own = Path.Combine(_paths.LibraryFolder, "Old (Main Version) (Instrumental).flac");
+        var added = Path.Combine(
+            _paths.LibraryFolder,
+            "Old (Main Version) (Official Acappella).flac"
+        );
+        File.WriteAllText(own, "stem");
+        File.WriteAllText(added, "stem");
+        var renamer = new TrackRename(
+            settings,
+            new ListedStagedFiles(() => []),
+            _writer,
+            _paths,
+            new FilesByUpload(new() { [Video] = [own], [acappella] = [added] }),
+            _sets
+        );
+
+        var outcome = renamer.Apply(Video, "New");
+
+        Assert.True(outcome.Succeeded);
+        Assert.Equal(2, outcome.Renamed);
+        Assert.True(
+            File.Exists(Path.Combine(_paths.LibraryFolder, "New (Official Acappella).flac"))
+        );
+        Assert.False(File.Exists(added));
+    }
+
+    [Fact]
     public void The_preset_and_the_extension_survive_the_new_name()
     {
         Stage("99th Street (Vocal - Full).flac");
@@ -651,4 +690,9 @@ internal sealed class FakeSets : ISetLinks
 internal sealed class FilesInLibrary(List<string> files) : ILibraryFiles
 {
     public IReadOnlyList<string> Of(string trackKey) => files;
+}
+
+internal sealed class FilesByUpload(Dictionary<string, List<string>> files) : ILibraryFiles
+{
+    public IReadOnlyList<string> Of(string trackKey) => files.GetValueOrDefault(trackKey) ?? [];
 }
