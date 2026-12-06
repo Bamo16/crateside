@@ -199,18 +199,18 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
                     <div class="numbers">
                         <label class="status">
                             Hours before the reset
-                            <input type="number" min="1" max="168" @bind="_spendHours" />
+                            <input type="number" min="1" max="168" @bind="_spendHours" @bind:event="oninput" @onkeydown="OnSpendDownKey" />
                         </label>
                         <label class="status">
                             Weekly ceiling %
-                            <input type="number" min="1" max="100" @bind="_spendWeekly" />
+                            <input type="number" min="1" max="100" @bind="_spendWeekly" @bind:event="oninput" @onkeydown="OnSpendDownKey" />
                         </label>
                         <label class="status">
                             5-hour ceiling %
-                            <input type="number" min="1" max="100" @bind="_spendSession" />
+                            <input type="number" min="1" max="100" @bind="_spendSession" @bind:event="oninput" @onkeydown="OnSpendDownKey" />
                         </label>
                         <button class="primary" @onclick="SaveSpendDown"
-                                disabled="@(PendingSpendDown == Spend.Settings)">Save</button>
+                                disabled="@(!CanSaveSpendDown)">Save</button>
                     </div>
 
                     <div class="counts">
@@ -483,9 +483,9 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
                     @if (!_retention.Forever)
                     {
                         <div class="field">
-                            <input type="number" min="0" @bind="_days" />
+                            <input type="number" min="0" @bind="_days" @bind:event="oninput" @onkeydown="OnDaysKey" />
                             <button class="primary" @onclick="SaveDays"
-                                    disabled="@(_days == _retention.Days || _days < 0)">Save</button>
+                                    disabled="@(!CanSaveDays)">Save</button>
                         </div>
                     }
 
@@ -798,7 +798,7 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
 
     private SourceRetention _retention = new();
     private Recipe _recipe;
-    private int _days;
+    private int? _days;
     private IReadOnlyList<string>? _missing;
     private bool _missingWorking;
     private IReadOnlyList<UnavailableSource>? _unavailable;
@@ -825,7 +825,19 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
 
     private void SetForever(bool forever) => Remember(_retention with { Forever = forever });
 
-    private void SaveDays() => Remember(_retention with { Days = Math.Max(0, _days) });
+    private bool CanSaveDays => _days is >= 0 && _days != _retention.Days;
+
+    private void SaveDays()
+    {
+        if (CanSaveDays)
+            Remember(_retention with { Days = _days!.Value });
+    }
+
+    private void OnDaysKey(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter")
+            SaveDays();
+    }
 
     private void Remember(SourceRetention chosen)
     {
@@ -1028,16 +1040,22 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
 
     private int NotQueued => Rows.Count(row => row is { IsLibraryOnly: true, Verdict: null, IsAddedByUrl: false, HasUpload: true });
 
-    private int _spendHours;
-    private int _spendWeekly;
-    private int _spendSession;
+    private int? _spendHours;
+    private int? _spendWeekly;
+    private int? _spendSession;
+
+    private bool CanSaveSpendDown =>
+        _spendHours is >= 1 and <= 168
+        && _spendWeekly is >= 1 and <= 100
+        && _spendSession is >= 1 and <= 100
+        && PendingSpendDown != Spend.Settings;
 
     private SpendDownSettings PendingSpendDown =>
         new()
         {
-            WindowHours = _spendHours,
-            WeeklyCeiling = _spendWeekly,
-            SessionCeiling = _spendSession,
+            WindowHours = _spendHours ?? 0,
+            WeeklyCeiling = _spendWeekly ?? 0,
+            SessionCeiling = _spendSession ?? 0,
         };
 
     private string SpendDownNote =>
@@ -1064,8 +1082,16 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
 
     private void SaveSpendDown()
     {
+        if (!CanSaveSpendDown)
+            return;
         Spend.Remember(PendingSpendDown);
         LoadSpendDown();
+    }
+
+    private void OnSpendDownKey(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter")
+            SaveSpendDown();
     }
 
     private void LoadSpendDown() =>
