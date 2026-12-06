@@ -56,6 +56,14 @@ public sealed class SavedWarps
 
     public void Forget(string audioPath) => Change(entries => entries.Remove(SidecarOf(audioPath)));
 
+    /// <summary>Carries the save to the sample's new name; the move keeps the sidecar as written.</summary>
+    public void Moved(string from, string to) =>
+        Change(entries =>
+        {
+            if (entries.Remove(SidecarOf(from), out var entry))
+                entries[SidecarOf(to)] = entry;
+        });
+
     private void Change(Action<Dictionary<string, SavedWarp>> change)
     {
         lock (_lock)

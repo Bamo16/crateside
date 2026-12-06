@@ -57,6 +57,46 @@ public sealed class TransientOrigins
             new TransientOrigin(Path.GetFileName(audioPath), null, Path.GetFileName(from))
         );
 
+    /// <summary>
+    /// Gives each origin written beside the old name the new name too, so a copy of Live's list is
+    /// still known as crateside's on the renamed file.
+    /// </summary>
+    public void Moved(string from, string to)
+    {
+        var was = Path.GetFileName(from);
+        var now = Path.GetFileName(to);
+
+        lock (_lock)
+        {
+            var changed = false;
+
+            foreach (var list in _entries.Values)
+            {
+                foreach (
+                    var origin in list.Where(origin =>
+                            string.Equals(origin.Audio, was, StringComparison.OrdinalIgnoreCase)
+                        )
+                        .ToList()
+                )
+                {
+                    var renamed = origin with { Audio = now };
+
+                    if (!list.Contains(renamed))
+                    {
+                        list.Add(renamed);
+                        changed = true;
+                    }
+                }
+            }
+
+            if (changed && _path is not null)
+                TransientOriginsJsonContext.Default.DictionaryStringListTransientOrigin.WriteFile(
+                    _path,
+                    _entries
+                );
+        }
+    }
+
     private void Record(IReadOnlyList<Transient> transients, TransientOrigin origin)
     {
         if (transients is [])

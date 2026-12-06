@@ -4,6 +4,7 @@ using Crateside.Core.Ableton;
 using Crateside.Core.Library;
 using Crateside.Core.Samples;
 using Crateside.Core.Staging;
+using Crateside.Core.Warps;
 using Crateside.Core.WorkLists;
 using Humanizer;
 
@@ -20,7 +21,8 @@ public sealed class TrackRename(
     CratesidePaths paths,
     ILibraryFiles? library = null,
     ISetLinks? sets = null,
-    FolderInfoReader? reader = null
+    FolderInfoReader? reader = null,
+    WarpRecords? records = null
 )
 {
     private const int StaleRetries = 3;
@@ -218,7 +220,9 @@ public sealed class TrackRename(
                 File.Move(move.From, move.To);
                 done.Add(move);
 
-                if (!TryMoveAnalysis(move.From, move.To))
+                if (TryMoveAnalysis(move.From, move.To))
+                    records?.Moved(move.From, move.To);
+                else
                     markersLost.Add(Path.GetFileName(move.To));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

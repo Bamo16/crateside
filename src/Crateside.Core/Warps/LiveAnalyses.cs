@@ -40,6 +40,14 @@ public sealed class LiveAnalyses
     public void Await(string audioPath, AwaitedAnalysis awaited) =>
         Change(entries => entries[Path.GetFullPath(audioPath)] = awaited);
 
+    /// <summary>Moves the wait to the sample's new name.</summary>
+    public void Moved(string from, string to) =>
+        Change(entries =>
+        {
+            if (entries.Remove(Path.GetFullPath(from), out var awaited))
+                entries[Path.GetFullPath(to)] = awaited;
+        });
+
     public void Forget(string audioPath) =>
         Change(entries => entries.Remove(Path.GetFullPath(audioPath)));
 

@@ -63,6 +63,26 @@ public sealed class RetypedWarps
         }
     }
 
+    /// <summary>Carries the retype to the sample's new name; the move keeps the sidecar as written.</summary>
+    public void Moved(string from, string to)
+    {
+        lock (_lock)
+        {
+            if (!_entries.Remove(SidecarOf(from), out var entry))
+                return;
+
+            _entries[SidecarOf(to)] = entry;
+
+            if (_path is not null)
+                RetypedWarpsJsonContext.Default.DictionaryStringRetypedWarp.WriteFile(
+                    _path,
+                    _entries
+                        .Where(pair => File.Exists(pair.Key))
+                        .ToDictionary(pair => pair.Key, pair => pair.Value)
+                );
+        }
+    }
+
     private static string SidecarOf(string audioPath) =>
         Path.GetFullPath(StemFileName.AnalysisFor(audioPath));
 

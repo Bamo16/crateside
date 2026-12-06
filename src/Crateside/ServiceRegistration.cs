@@ -571,6 +571,9 @@ public static class ServiceRegistration
         services.AddSingleton<SavedWarps>();
         services.AddSingleton<WarpEditor>();
         services.AddSingleton<SidecarBackups>();
+        services.AddSingleton<WarpRecords>();
+        services.AddSingleton<RenameRecordRepair>();
+        services.AddHostedService<RenameRecordRepairWorker>();
         services.AddSingleton<WarpOffRepair>();
         services.AddHostedService<WarpOffRepairWorker>();
         services.AddSingleton<IAudioDecoder, FfmpegAudioDecoder>();

@@ -1,6 +1,7 @@
 using Crateside.Core.Library;
 using Crateside.Core.Samples;
 using Crateside.Core.Staging;
+using Crateside.Core.Warps;
 
 namespace Crateside.Core.Orchestration.Edits;
 
@@ -12,7 +13,8 @@ public sealed class LibraryMove(
     CratesidePaths paths,
     IStagedFiles staged,
     ILibraryFiles library,
-    WarpGuideKeeper guides
+    WarpGuideKeeper guides,
+    WarpRecords? records = null
 )
 {
     public LibraryMoveOutcome Apply(IReadOnlyList<string> uploads)
@@ -61,6 +63,7 @@ public sealed class LibraryMove(
             {
                 File.Move(from, to);
                 done.Add((from, to));
+                Carry(from, to);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -71,7 +74,14 @@ public sealed class LibraryMove(
         return new LibraryMoveOutcome.Moved(pairs.Count, guides.Keep());
     }
 
-    private static LibraryMoveOutcome PutBack(
+    /// <summary>Takes crateside's records of a sidecar with it (ADR 0122).</summary>
+    private void Carry(string from, string to)
+    {
+        if (from.EndsWith(".asd", StringComparison.OrdinalIgnoreCase))
+            records?.Moved(from[..^".asd".Length], to[..^".asd".Length]);
+    }
+
+    private LibraryMoveOutcome PutBack(
         List<(string From, string To)> done,
         string fileName,
         string error
@@ -84,6 +94,7 @@ public sealed class LibraryMove(
             try
             {
                 File.Move(to, from);
+                Carry(to, from);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

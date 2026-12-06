@@ -95,6 +95,46 @@ public sealed class WrittenWarps
     public void Rerecord(string audioPath, WrittenWarp was) =>
         Record(audioPath, was.From, was.IsUnwarped, was.AutoWarp, was.WarpOffBecause, was.Shift);
 
+    /// <summary>
+    /// Carries the record of a sample's sidecar to its new name, and any record that borrowed from
+    /// the sample; the move keeps the sidecar's size and write time, so the record stays valid.
+    /// </summary>
+    public void Moved(string from, string to)
+    {
+        var lender = Path.GetFullPath(from);
+
+        lock (_lock)
+        {
+            var changed = false;
+
+            if (_entries.Remove(SidecarOf(from), out var entry))
+            {
+                _entries[SidecarOf(to)] = entry;
+                changed = true;
+            }
+
+            foreach (
+                var (key, borrower) in _entries.Where(pair => pair.Value.From is not null).ToList()
+            )
+            {
+                if (
+                    string.Equals(
+                        Path.GetFullPath(borrower.From!),
+                        lender,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                )
+                {
+                    _entries[key] = borrower with { From = Path.GetFullPath(to) };
+                    changed = true;
+                }
+            }
+
+            if (changed)
+                Save();
+        }
+    }
+
     private WrittenWarp? Current(string audioPath)
     {
         var sidecar = SidecarOf(audioPath);
@@ -134,14 +174,19 @@ public sealed class WrittenWarps
                 shift
             );
 
-            if (_path is not null)
-                WrittenWarpsJsonContext.Default.DictionaryStringWrittenWarp.WriteFile(
-                    _path,
-                    _entries
-                        .Where(pair => File.Exists(pair.Key))
-                        .ToDictionary(pair => pair.Key, pair => pair.Value)
-                );
+            Save();
         }
+    }
+
+    private void Save()
+    {
+        if (_path is not null)
+            WrittenWarpsJsonContext.Default.DictionaryStringWrittenWarp.WriteFile(
+                _path,
+                _entries
+                    .Where(pair => File.Exists(pair.Key))
+                    .ToDictionary(pair => pair.Key, pair => pair.Value)
+            );
     }
 
     private static string SidecarOf(string audioPath) =>

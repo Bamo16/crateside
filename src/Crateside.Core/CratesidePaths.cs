@@ -444,6 +444,13 @@ public sealed class CratesidePaths
         set;
     }
 
+    /// <summary>Written once the one-time repair of warp records lost to renames has run (ADR 0122).</summary>
+    public string RenameRecordRepairFile
+    {
+        get => field ?? Roaming("rename-record-repair.done");
+        set;
+    }
+
     /// <summary>The auto-warp setting chosen in Settings.</summary>
     public string WarpSettingsFile
     {

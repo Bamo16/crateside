@@ -7,6 +7,7 @@ using Crateside.Core.Ledger;
 using Crateside.Core.Library;
 using Crateside.Core.Orchestration.Edits;
 using Crateside.Core.Staging;
+using Crateside.Core.Warps;
 using Crateside.Core.WorkLists;
 
 namespace Crateside.Tests.Orchestration.Edits;
@@ -377,6 +378,43 @@ public sealed class TrackRenameTests : IDisposable
 
         Assert.Equal("warp markers", File.ReadAllText(renamed + ".asd"));
         Assert.False(File.Exists(sample + ".asd"));
+    }
+
+    [Fact]
+    public void What_crateside_wrote_into_the_analysis_file_is_still_its_own_after_the_rename()
+    {
+        var auto = Stage("99th Street (Drums).flac");
+        var off = Stage("99th Street (Bass).flac");
+        var written = new WrittenWarps();
+        var records = new WarpRecords(
+            written,
+            new SavedWarps(),
+            new RetypedWarps(),
+            new LiveAnalyses(),
+            new TransientOrigins()
+        );
+
+        File.WriteAllText(auto + ".asd", "auto warp");
+        File.WriteAllText(off + ".asd", "warp off");
+        written.RecordAutoWarp(auto);
+        written.RecordUnwarped(off);
+
+        var outcome = new TrackRename(
+            Settings(),
+            new ListedStagedFiles(() => _staged),
+            _writer,
+            _paths,
+            new FilesInLibrary(_library),
+            _sets,
+            records: records
+        ).Apply(Video, "Starjunk 95 - 99th Street");
+
+        Assert.True(outcome.Succeeded);
+        Assert.True(written.IsAutoWarp(Staged("Starjunk 95 - 99th Street (Drums).flac")));
+        Assert.True(
+            written.Of(Staged("Starjunk 95 - 99th Street (Bass).flac")) is { IsUnwarped: true }
+        );
+        Assert.Null(written.Ever(auto));
     }
 
     [Fact]
