@@ -190,6 +190,9 @@ export const View = (Base) =>
             if (target.closest("[data-grid]"))
                 return this.setGridDensity(target.closest("[data-grid]").dataset.grid);
 
+            if (target.closest("[data-step]"))
+                return this.setBarStep(target.closest("[data-step]").dataset.step);
+
             if (target.closest("[data-later]"))
                 return this.pan(1);
 
@@ -316,6 +319,13 @@ export const View = (Base) =>
 
             if (this.liveLayers)
                 this.paintLive();
+        }
+
+        // How far the edit bar's Bar buttons move bar 1, remembered like the grid; the server words the buttons.
+        setBarStep(step) {
+            this.settings.barStep = step;
+            writeSettings(this.settings);
+            this.view?.dotnet.invokeMethodAsync("SetBarStep", step).catch(() => {});
         }
 
         // The right-click menu replaces the browser's over the warp rows, and stays inside the viewport.

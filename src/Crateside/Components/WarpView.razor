@@ -245,8 +245,15 @@
                                 <span class="cell-label">Bar</span>
                                 <span class="cell-read @(barCell.Changed ? "changed" : null)">@barCell.Text</span>
                                 <span class="cell-controls">
-                                    <button class="outline small" disabled="@asking" @onclick="() => Later(-1)">‹ a beat earlier</button>
-                                    <button class="outline small" disabled="@asking" @onclick="() => Later(1)">a beat later ›</button>
+                                    <button class="outline small" disabled="@asking" @onclick="() => Later(-1)">‹ @_barStep.Said() earlier</button>
+                                    <button class="outline small" disabled="@asking" @onclick="() => Later(1)">@_barStep.Said() later ›</button>
+                                </span>
+                                <span class="cell-controls step-pick" role="group" aria-label="Bar step">
+                                    <span class="cell-hint">Step</span>
+                                    @foreach (var choice in Enum.GetValues<BarStep>())
+                                    {
+                                        <button class="outline small" data-step="@choice.ToString().ToLowerInvariant()" aria-pressed="@(choice == _barStep ? "true" : "false")" title="@($"The Bar buttons and the , and . keys move {choice.Said()}")">@(choice == BarStep.Quarter ? "Quarter" : choice.ToString())</button>
+                                    }
                                 </span>
                             </div>
                             <div class="edit-cell">
@@ -291,7 +298,7 @@
                                 <span>@saves</span>
                             }
                         </span>
-                        <span class="key-hint"><kbd>,</kbd> <kbd>.</kbd> a beat · <kbd>←</kbd> <kbd>→</kbd> 1 ms</span>
+                        <span class="key-hint"><kbd>,</kbd> <kbd>.</kbd> @_barStep.Said() · <kbd>←</kbd> <kbd>→</kbd> 1 ms</span>
                         @if (!asking)
                         {
                             <span class="actions">

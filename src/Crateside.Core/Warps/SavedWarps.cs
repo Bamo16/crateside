@@ -103,13 +103,13 @@ public sealed class SavedWarps
 public sealed record SavedWarp(DateTimeOffset At, long Length, DateTime Written, SavedEdits Edits);
 
 /// <summary>What a save changed in the warp it started from.</summary>
-/// <param name="BarShift">How many beats later the grid sits under the audio; negative for earlier.</param>
+/// <param name="BarShift">How many beats later the grid sits under the audio, fractions included; negative for earlier.</param>
 /// <param name="TempoFactor">The tempo's net scaling: 0.5 for halved, 2 for doubled, 1 for none.</param>
 /// <param name="ClipStartBar">The bar the clip now starts on, or null when it stayed.</param>
 /// <param name="ClipWasBar">The bar the clip started on before the save.</param>
 /// <param name="FromAutoWarp">Whether the warp it started from was crateside's auto warp.</param>
 public sealed record SavedEdits(
-    int BarShift,
+    double BarShift,
     double NudgeMs,
     double TempoFactor,
     int? ClipStartBar,

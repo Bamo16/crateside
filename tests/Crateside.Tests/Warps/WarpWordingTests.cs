@@ -235,6 +235,18 @@ public sealed class WarpWordingTests
             WarpWording.Changes(new SavedEdits(1, 4, 0.5, null, null, true))
         );
         Assert.Equal(
+            "bar an eighth earlier",
+            WarpWording.Changes(new SavedEdits(-0.5, 0, 1, null, null, false))
+        );
+        Assert.Equal(
+            "bar a sixteenth later",
+            WarpWording.Changes(new SavedEdits(0.25, 0, 1, null, null, false))
+        );
+        Assert.Equal(
+            "bar a beat and an eighth earlier",
+            WarpWording.Changes(new SavedEdits(-1.5, 0, 1, null, null, false))
+        );
+        Assert.Equal(
             "tempo doubled",
             WarpWording.Changes(new SavedEdits(0, 0, 2, null, null, false))
         );

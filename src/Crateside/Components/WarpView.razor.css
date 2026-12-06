@@ -1409,6 +1409,16 @@ button.jtag:hover {
     color: var(--text-40);
 }
 
+.step-pick {
+    gap: 4px;
+    font-size: 11.5px;
+}
+
+.step-pick button[aria-pressed="true"] {
+    background: rgba(236, 231, 220, 0.16);
+    color: var(--text);
+}
+
 .step {
     width: 30px;
     height: 30px;

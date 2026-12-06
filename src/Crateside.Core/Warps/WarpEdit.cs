@@ -12,8 +12,8 @@ public readonly record struct TempoStep(double Factor, double AnchorBeat);
 /// </summary>
 public sealed record WarpDraft
 {
-    /// <summary>How many whole beats later the grid sits under the audio; negative for earlier.</summary>
-    public int BarShift { get; init; }
+    /// <summary>How many beats later the grid sits under the audio, in steps of a sixteenth note; negative for earlier.</summary>
+    public double BarShift { get; init; }
 
     public double NudgeMs { get; init; }
 
@@ -28,7 +28,7 @@ public sealed record WarpDraft
 
     public double TempoFactor => Tempo.Aggregate(1.0, (factor, step) => factor * step.Factor);
 
-    public WarpDraft Later(int beats) => this with { BarShift = BarShift + beats };
+    public WarpDraft Later(double beats) => this with { BarShift = BarShift + beats };
 
     public WarpDraft Nudged(double ms) => this with { NudgeMs = NudgeMs + ms };
 
@@ -122,4 +122,32 @@ public static class WarpEdit
         from.SecondsAt(beat) is { } seconds
             ? BeatAt(to, seconds + draft.NudgeMs / 1000) ?? beat
             : beat;
+}
+
+/// <summary>How far one press of the Bar buttons moves bar 1: a beat, an eighth note or a sixteenth note.</summary>
+public enum BarStep
+{
+    Quarter,
+    Eighth,
+    Sixteenth,
+}
+
+public static class BarSteps
+{
+    public static double Beats(this BarStep step) =>
+        step switch
+        {
+            BarStep.Eighth => 0.5,
+            BarStep.Sixteenth => 0.25,
+            _ => 1,
+        };
+
+    /// <summary>The step as the buttons say it: "a beat", "an eighth", "a sixteenth".</summary>
+    public static string Said(this BarStep step) =>
+        step switch
+        {
+            BarStep.Eighth => "an eighth",
+            BarStep.Sixteenth => "a sixteenth",
+            _ => "a beat",
+        };
 }

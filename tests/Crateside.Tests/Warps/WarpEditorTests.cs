@@ -127,6 +127,31 @@ public sealed class WarpEditorTests : IDisposable
     }
 
     [Fact]
+    public async Task Saving_a_sixteenth_shift_writes_it_to_every_stem_of_the_group()
+    {
+        var (editor, siblings, plan) = await AutoWarpGroup();
+        var before = AnalysisFile.Read($"{Instrumental}.asd");
+
+        await editor.SaveAsync(
+            plan,
+            siblings,
+            new WarpDraft().Later(-BarStep.Sixteenth.Beats()),
+            ct: TestContext.Current.CancellationToken
+        );
+
+        Assert.All(
+            [Instrumental, Vocal, Drums],
+            stem =>
+            {
+                var after = AnalysisFile.Read($"{stem}.asd");
+
+                Assert.Equal(before.Warp.Markers[0].Beat + 0.25, after.Warp.Markers[0].Beat, 9);
+                Assert.Equal(before.Warp.Markers[0].Seconds, after.Warp.Markers[0].Seconds, 9);
+            }
+        );
+    }
+
+    [Fact]
     public async Task A_save_reaches_a_lent_drums_stem_after_the_instrumental_moved_to_the_library()
     {
         await AutoWarpGroup();

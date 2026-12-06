@@ -306,7 +306,20 @@ public partial class WarpView
         }
     }
 
-    private void Later(int beats) => _draft = _draft.Later(beats);
+    private BarStep _barStep = BarStep.Quarter;
+
+    private void Later(int direction) => _draft = _draft.Later(direction * _barStep.Beats());
+
+    /// <summary>The Bar step, as the browser remembers it; told when the view mounts and when the person picks one.</summary>
+    [JSInvokable]
+    public void SetBarStep(string step)
+    {
+        if (Enum.TryParse<BarStep>(step, ignoreCase: true, out var parsed) && parsed != _barStep)
+        {
+            _barStep = parsed;
+            StateHasChanged();
+        }
+    }
 
     private void Nudge(int sign, MouseEventArgs mouse) =>
         _draft = _draft.Nudged(sign * (mouse.ShiftKey ? 5 : 1));
@@ -371,8 +384,8 @@ public partial class WarpView
 
         _draft = key switch
         {
-            "," => _draft.Later(-1),
-            "." => _draft.Later(1),
+            "," => _draft.Later(-_barStep.Beats()),
+            "." => _draft.Later(_barStep.Beats()),
             "ArrowLeft" => _draft.Nudged(shift ? -5 : -1),
             "ArrowRight" => _draft.Nudged(shift ? 5 : 1),
             _ => _draft,

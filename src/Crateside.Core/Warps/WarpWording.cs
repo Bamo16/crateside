@@ -313,6 +313,28 @@ public sealed class WarpWording(WarpGroup group, Func<string, string> nameOf)
     private static string WhatSaved(SavedEdits edits) =>
         $"from {(edits.FromAutoWarp ? "crateside's auto warp" : "the saved warp")}: {Changes(edits)}";
 
+    /// <summary>A shift in beats, said in whole beats and sixteenths: "a beat", "an eighth", "a beat and a sixteenth".</summary>
+    private static string BeatsSaid(double beats)
+    {
+        var sixteenths = (int)Math.Round(beats * 4);
+        var (whole, rest) = (sixteenths / 4, sixteenths % 4);
+        var part = rest switch
+        {
+            1 => "a sixteenth",
+            2 => "an eighth",
+            3 => "three sixteenths",
+            _ => null,
+        };
+        var beatsPart = whole switch
+        {
+            0 => null,
+            1 => "a beat",
+            _ => $"{whole.ToWords()} beats",
+        };
+
+        return string.Join(" and ", new[] { beatsPart, part }.OfType<string>());
+    }
+
     /// <summary>The edits in the edit bar's order: bar, nudge, tempo, clip start; "no edits" for none.</summary>
     public static string Changes(SavedEdits edits)
     {
@@ -320,7 +342,7 @@ public sealed class WarpWording(WarpGroup group, Func<string, string> nameOf)
 
         if (edits.BarShift is not 0)
             changes.Add(
-                $"bar {(Math.Abs(edits.BarShift) is 1 ? "a beat" : $"{Math.Abs(edits.BarShift).ToWords()} beats")} {(edits.BarShift > 0 ? "later" : "earlier")}"
+                $"bar {BeatsSaid(Math.Abs(edits.BarShift))} {(edits.BarShift > 0 ? "later" : "earlier")}"
             );
 
         if (edits.NudgeMs is not 0)

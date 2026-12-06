@@ -138,6 +138,9 @@ class Playback extends View(Rows(Overview(Follow(Loop(Window(PlayerStrip(AudioEn
         if (this.settings.grid !== "medium")
             dotnet.invokeMethodAsync("SetGridDensity", this.settings.grid).catch(() => {});
 
+        if (this.settings.barStep && this.settings.barStep !== "quarter")
+            dotnet.invokeMethodAsync("SetBarStep", this.settings.barStep).catch(() => {});
+
         this.observer = new ResizeObserver(() => this.layoutField());
         this.observer.observe(root);
         this.startFrames();

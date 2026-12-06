@@ -23,6 +23,31 @@ public sealed class WarpEditTests
         Assert.True(edited.IsDefaultClipSaved);
     }
 
+    [Theory]
+    [InlineData(BarStep.Quarter, 1)]
+    [InlineData(BarStep.Eighth, 0.5)]
+    [InlineData(BarStep.Sixteenth, 0.25)]
+    public void A_step_shifts_every_marker_by_that_fraction_of_a_beat_and_keeps_the_tempo(
+        BarStep step,
+        double beats
+    )
+    {
+        var edited = WarpEdit.Apply(
+            Track,
+            new WarpDraft().Later(-step.Beats()).Later(-step.Beats())
+        );
+        var once = WarpEdit.Apply(Track, new WarpDraft().Later(step.Beats()));
+
+        Assert.Equal(beats, step.Beats());
+        Assert.Equal(Seconds(Track), Seconds(once));
+        Assert.Equal(Beats(Track).Select(beat => beat - beats), Beats(once));
+        Assert.Equal(Beats(Track).Select(beat => beat + 2 * beats), Beats(edited));
+        Assert.Equal(
+            Beats(Track).Zip(Beats(Track).Skip(1), (a, b) => b - a),
+            Beats(once).Zip(Beats(once).Skip(1), (a, b) => b - a)
+        );
+    }
+
     [Fact]
     public void Nudging_moves_marker_times_and_the_clip_follows_the_audio()
     {

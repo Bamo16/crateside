@@ -63,3 +63,9 @@ a warp crateside returns to, which had no name.
 - The edit uses True up's write path, so a failure part way restores what was written, as it does.
 - Whether crateside's click agrees with Live's to the millisecond is unmeasured; a measurement would
   play both into one recording.
+- **Amended 2026-12-06 (#256):** the bar can move by a step of a beat (default), an eighth note
+  (half a beat) or a sixteenth note (a quarter of a beat), chosen beside the Bar buttons. The step is
+  a view setting kept in the browser like the grid density, not part of the draft or the saved
+  warp; `,` and `.` follow it, and the arrow keys stay 1 ms. Every marker's beat moves by the same
+  fraction, so each keeps its time and the tempo is unchanged. The saved edit's bar shift is a
+  number of beats, fractions included (older records hold whole numbers and read as before).
