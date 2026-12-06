@@ -10,6 +10,15 @@ namespace Crateside.Core.Playlist;
 /// </summary>
 public sealed class PlaylistRemover(PlaylistAuthorizer authorizer)
 {
+    private readonly Google.Apis.Http.IHttpClientFactory? _http;
+
+    /// <summary>Sends YouTube's requests through <paramref name="http"/>, for tests.</summary>
+    internal PlaylistRemover(
+        PlaylistAuthorizer authorizer,
+        Google.Apis.Http.IHttpClientFactory http
+    )
+        : this(authorizer) => _http = http;
+
     /// <summary>
     /// Removes the given items independently, with a per-item account; one already gone reports
     /// as removed, so a retry is safe.
@@ -32,6 +41,7 @@ public sealed class PlaylistRemover(PlaylistAuthorizer authorizer)
             {
                 ApplicationName = "crateside",
                 HttpClientInitializer = credential,
+                HttpClientFactory = _http,
             }
         );
 
