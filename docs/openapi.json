@@ -2105,6 +2105,16 @@
               }
             ]
           },
+          "presets": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The presets the launched separation was asked for; on its launch line only."
+          },
           "heldUntil": {
             "type": [
               "null",

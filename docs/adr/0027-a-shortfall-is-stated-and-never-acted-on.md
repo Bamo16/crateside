@@ -1,6 +1,6 @@
 # 0027 — a shortfall is stated and never acted on
 
-- Status: Accepted
+- Status: Accepted; amended by [ADR 0120](0120-unticking-a-stem-mid-cut-stops-the-cut-or-drops-the-stem.md) on 2026-12-06: a line still coming can be unticked during a cut
 - Date: 2026-09-23
 - Settles the design questions in [#38](https://github.com/Bamo16/crateside/issues/38),
   [#33](https://github.com/Bamo16/crateside/issues/33) and

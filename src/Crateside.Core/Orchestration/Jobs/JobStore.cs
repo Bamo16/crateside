@@ -86,6 +86,7 @@ public sealed class JobStore(CratesidePaths paths, TimeProvider? time = null, St
             Adopted = adopted ? true : null,
             ExpectedOutputs = promise?.ExpectedOutputs,
             Destination = promise?.Destination,
+            Presets = promise?.Presets,
             HeldUntil = heldUntil,
             Summary = summary,
             Facts = facts,
@@ -155,7 +156,8 @@ public sealed class JobStore(CratesidePaths paths, TimeProvider? time = null, St
             {
                 { ExpectedOutputs: { } expected, Destination: { } destination } => new(
                     expected,
-                    destination
+                    destination,
+                    update.Presets
                 ),
                 // Carried while the job is open, so an adoption line keeps what the launch promised.
                 { Status: JobStatus.Queued or JobStatus.Running } => previous?.Promise,
@@ -257,6 +259,9 @@ public sealed record JobUpdate
     public int? ExpectedOutputs { get; init; }
 
     public StemDestination? Destination { get; init; }
+
+    /// <summary>The presets the launched separation was asked for; on its launch line only.</summary>
+    public IReadOnlyList<string>? Presets { get; init; }
 
     /// <summary>When a held attempt will be tried again, where the endpoint said.</summary>
     public DateTimeOffset? HeldUntil { get; init; }

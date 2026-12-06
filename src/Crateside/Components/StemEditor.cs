@@ -26,7 +26,8 @@ public sealed class StemEditor(
     StageSignals signals,
     TracksService tracks,
     PresetCatalogReader presetReader,
-    ActionLog actions
+    ActionLog actions,
+    SeparationInterlock interlock
 ) : IDisposable
 {
     public const string AdoptNote =
@@ -514,8 +515,8 @@ public sealed class StemEditor(
     }
 
     /// <summary>
-    /// Records a tick on a track already in a cut and makes nothing; an untick waits, since the
-    /// separator may be writing that very file (ADR 0027).
+    /// Records a tick on a track already in a cut and makes nothing; unticking a coming preset
+    /// stops or narrows the cut, and a file on disk waits for it to finish (ADR 0027, ADR 0120).
     /// </summary>
     private void ToggleInFlight(TrackRow row, StemChoice line)
     {
@@ -523,7 +524,7 @@ public sealed class StemEditor(
 
         if (line.IsWanted)
         {
-            Problem = "crateside is cutting this track. You can drop files once it has finished.";
+            UntickInFlight(row, line);
 
             return;
         }
@@ -531,6 +532,9 @@ public sealed class StemEditor(
         var wanted = line is { Kind: StemKind.Source }
             ? PlanOf(row).TogglingSource()
             : PlanOf(row).Toggling(line.PresetId!);
+
+        if (line.PresetId is { } reticked && Presets.ById(reticked) is { } preset)
+            interlock.Retick(row.TrackKey, preset.DisplayName);
 
         instructions.SetPlan(row.TrackKey, wanted);
 
@@ -540,6 +544,45 @@ public sealed class StemEditor(
 
         // A kept source is a copy the download stage makes whatever the GPU is doing.
         signals.Wake(JobStage.Download);
+
+        RefreshSoon();
+    }
+
+    private void UntickInFlight(TrackRow row, StemChoice line)
+    {
+        if (line is not { State: StemState.Coming, Kind: StemKind.Preset, PresetId: { } presetId })
+        {
+            Problem = "crateside is cutting this track. You can drop files once it has finished.";
+
+            return;
+        }
+
+        var wanted = PlanOf(row).Toggling(presetId);
+
+        if (wanted is { IsEmpty: true, AddedSources.Count: 0 })
+        {
+            Problem = "A track has to keep something.";
+
+            return;
+        }
+
+        instructions.SetPlan(row.TrackKey, wanted);
+        actions.Record(row.TrackKey, UserActionKind.PlanChanged, line.Label);
+
+        _ticked[row.TrackKey] = wanted;
+        _wanted = wanted;
+        Plan = null;
+
+        var outcome = interlock.Untick(
+            row.TrackKey,
+            wanted,
+            presetId,
+            Presets.ById(presetId)?.DisplayName
+        );
+
+        // A stopped cut is owed again, and the stage would otherwise idle for two minutes first.
+        if (outcome is UntickOutcome.Stopped)
+            signals.Wake(JobStage.Separation);
 
         RefreshSoon();
     }

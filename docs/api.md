@@ -432,6 +432,7 @@ shows no genre.
       "adopted": null,
       "expectedOutputs": null,
       "destination": null,
+      "presets": null,
       "heldUntil": null,
       "summary": null
     },
@@ -447,6 +448,7 @@ shows no genre.
       "adopted": null,
       "expectedOutputs": null,
       "destination": null,
+      "presets": null,
       "heldUntil": null,
       "summary": null
     }

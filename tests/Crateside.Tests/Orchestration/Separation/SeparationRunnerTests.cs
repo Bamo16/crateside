@@ -200,12 +200,70 @@ public sealed class SeparationRunnerTests : IDisposable
         {
             Assert.Equal(JobStatus.Running, job.Status);
             Assert.False(process.HasExited);
-            Assert.Equal(new SeparationPromise(3, StemDestination.UnresolvedKey), job.Promise);
+            Assert.Equal(3, job.Promise!.ExpectedOutputs);
+            Assert.Equal(StemDestination.UnresolvedKey, job.Promise.Destination);
+            Assert.Equal(["vocal_full", "instrumental_full"], job.Promise.Presets!);
         }
         finally
         {
             process.Kill(entireProcessTree: true);
         }
+    }
+
+    [Fact]
+    public async Task Unticking_everything_a_running_cut_makes_stops_its_process_and_cancels_it()
+    {
+        var script = FakeCli.Write(
+            _directory,
+            "slow-stemforge",
+            windows: """
+            @echo off
+            ping -n 60 127.0.0.1 > nul
+            echo [{"succeeded":true}]
+            """,
+            unix: """
+            sleep 60
+            echo '[{"succeeded":true}]'
+            """
+        );
+        var interlock = new SeparationInterlock(Jobs, new SystemProcessProbe(), Paths);
+        var runner = new SeparationRunner(interlock, Set, Paths, script);
+        var ct = TestContext.Current.CancellationToken;
+
+        var running = runner.RunAsync(Order(), ct);
+        var job = await LaunchedAsync(ct);
+
+        var outcome = interlock.Untick(
+            TrackKey,
+            new StemPlan { Presets = ["vocal_balanced"] },
+            "vocal_full",
+            "Vocal - Full"
+        );
+        var result = await running.WaitAsync(TimeSpan.FromSeconds(20), ct);
+
+        Assert.Equal(UntickOutcome.Stopped, outcome);
+        Assert.Equal(SeparationOutcome.Canceled, result.Outcome);
+        Assert.False(new SystemProcessProbe().TryGetStartTime(job.ProcessId!.Value, out _));
+        Assert.True(Jobs.TryGet(TrackKey, JobStage.Separation, out var stopped));
+        Assert.Equal(JobStatus.Canceled, stopped.Status);
+        Assert.Equal(0, stopped.Strikes);
+        Assert.False(interlock.TryGetLive(out _));
+    }
+
+    /// <summary>The job once the runner has claimed the GPU for its process.</summary>
+    private async Task<TrackJob> LaunchedAsync(CancellationToken ct)
+    {
+        for (var attempt = 0; attempt < 200; attempt++)
+        {
+            if (
+                Jobs.TryGet(TrackKey, JobStage.Separation, out var job) && job.ProcessId is not null
+            )
+                return job;
+
+            await Task.Delay(50, ct);
+        }
+
+        throw new TimeoutException("the runner never launched its process");
     }
 
     /// <summary>A stand-in that writes its own argument list out for inspection.</summary>

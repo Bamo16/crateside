@@ -116,5 +116,9 @@ public enum JobStatus
     AwaitingPerson,
 }
 
-/// <summary>What a separation was launched to produce: how many files, and where.</summary>
-public sealed record SeparationPromise(int ExpectedOutputs, StemDestination Destination);
+/// <summary>What a separation was launched to produce: how many files, where, and from which presets (null on older records).</summary>
+public sealed record SeparationPromise(
+    int ExpectedOutputs,
+    StemDestination Destination,
+    IReadOnlyList<string>? Presets = null
+);

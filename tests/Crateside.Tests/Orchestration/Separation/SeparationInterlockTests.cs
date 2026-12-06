@@ -2,6 +2,7 @@ using Crateside.Core;
 using Crateside.Core.Orchestration;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Separation;
+using Crateside.Core.Plans;
 
 namespace Crateside.Tests.Orchestration.Separation;
 
@@ -42,17 +43,25 @@ public sealed class SeparationInterlockTests : IDisposable
     private SeparationInterlock Interlock() => new(new JobStore(_path), _probe, Paths);
 
     /// <summary>A stem on disk as stemforge-cli writes one, tagged with the upload it came from.</summary>
-    private string Stem(string name, string trackKey = TrackKey, DateTimeOffset? written = null)
+    private string Stem(
+        string name,
+        string trackKey = TrackKey,
+        DateTimeOffset? written = null,
+        string? preset = "Vocal - Full"
+    )
     {
         Directory.CreateDirectory(Paths.StemsUnresolvedKey);
 
         var path = Path.Combine(Paths.StemsUnresolvedKey, name);
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "silence.flac"), path);
 
-        using (var file = TagLib.File.Create(path))
+        // No preset: a file the separator has written and not yet named or tagged.
+        if (preset is not null)
         {
+            using var file = TagLib.File.Create(path);
+
             file.Tag.Comment =
-                "stemforge/0.3.1 | preset: Vocal - Full | date: 2026-09-28 | "
+                $"stemforge/0.3.1 | preset: {preset} | date: 2026-09-28 | "
                 + $"source: https://www.youtube.com/watch?v={trackKey}";
             file.Save();
         }
@@ -292,5 +301,171 @@ public sealed class SeparationInterlockTests : IDisposable
         Interlock().Release(TrackKey);
 
         Assert.False(Interlock().Reconcile().FoundAnything);
+    }
+
+    private static readonly SeparationPromise BalancedVocal = new(
+        1,
+        StemDestination.UnresolvedKey,
+        ["vocal_balanced"]
+    );
+
+    private static readonly SeparationPromise VocalAndInstrumental = new(
+        2,
+        StemDestination.UnresolvedKey,
+        ["vocal_balanced", "instrumental_full"]
+    );
+
+    private static StemPlan Wanting(params string[] presets) => new() { Presets = presets };
+
+    [Fact]
+    public void Unticking_the_only_stem_a_cut_is_making_stops_it_and_recycles_what_it_wrote()
+    {
+        Interlock().Claim(TrackKey, processId: 4242, Launched, BalancedVocal);
+        _probe.Running[4242] = Launched;
+        var sibling = Stem("Song (Instrumental - Full).flac", written: Launched.AddDays(-1));
+        var otherTrack = Stem("Other (Vocal - Full).flac", trackKey: "otherVideo0");
+        var tagged = Stem("Song (Vocal - Balanced).flac", preset: "Vocal - Balanced");
+        var untagged = Stem("Song_(Vocals)_model.flac", preset: null);
+        var interlock = Interlock();
+
+        var outcome = interlock.Untick(
+            TrackKey,
+            Wanting("instrumental_full"),
+            "vocal_balanced",
+            "Vocal - Balanced"
+        );
+
+        Assert.Equal(UntickOutcome.Stopped, outcome);
+        Assert.Equal([4242], _probe.Stopped);
+        Assert.True(new JobStore(_path).TryGet(TrackKey, JobStage.Separation, out var job));
+        Assert.Equal(JobStatus.Canceled, job.Status);
+        Assert.Equal(0, job.Strikes);
+        Assert.False(File.Exists(tagged));
+        Assert.False(File.Exists(untagged));
+        Assert.True(File.Exists(sibling));
+        Assert.True(File.Exists(otherTrack));
+        Assert.Equal(SeparationInterlock.UntickedMidCut, interlock.TakeStop(TrackKey));
+        Assert.Null(interlock.TakeStop(TrackKey));
+    }
+
+    [Fact]
+    public void A_stopped_cut_is_not_settled_as_a_failure_afterwards()
+    {
+        Interlock().Claim(TrackKey, processId: 4242, Launched, BalancedVocal);
+        _probe.Running[4242] = Launched;
+
+        Interlock().Untick(TrackKey, Wanting("instrumental_full"), "vocal_balanced", null);
+
+        Assert.False(Interlock().SettleEnded().FoundAnything);
+        Assert.True(new JobStore(_path).TryGet(TrackKey, JobStage.Separation, out var job));
+        Assert.Equal(JobStatus.Canceled, job.Status);
+    }
+
+    [Fact]
+    public void Unticking_one_of_several_stems_lets_the_cut_finish_and_drops_that_stem()
+    {
+        Interlock().Claim(TrackKey, processId: 4242, Launched, VocalAndInstrumental);
+        _probe.Running[4242] = Launched;
+        var interlock = Interlock();
+
+        var outcome = interlock.Untick(
+            TrackKey,
+            Wanting("instrumental_full"),
+            "vocal_balanced",
+            "Vocal - Balanced"
+        );
+
+        Assert.Equal(UntickOutcome.Dropping, outcome);
+        Assert.Empty(_probe.Stopped);
+        Assert.True(interlock.IsSeparating(TrackKey));
+
+        var vocal = Stem("Song (Vocal - Balanced).flac", preset: "Vocal - Balanced");
+        var instrumental = Stem("Song (Instrumental - Full).flac", preset: "Instrumental - Full");
+
+        Assert.Equal([instrumental], interlock.DropUnticked(TrackKey, [vocal, instrumental]));
+        Assert.False(File.Exists(vocal));
+        Assert.True(File.Exists(instrumental));
+    }
+
+    [Fact]
+    public void A_stem_ticked_back_on_mid_cut_is_kept()
+    {
+        Interlock().Claim(TrackKey, processId: 4242, Launched, VocalAndInstrumental);
+        _probe.Running[4242] = Launched;
+        var interlock = Interlock();
+        interlock.Untick(
+            TrackKey,
+            Wanting("instrumental_full"),
+            "vocal_balanced",
+            "Vocal - Balanced"
+        );
+
+        interlock.Retick(TrackKey, "Vocal - Balanced");
+
+        var vocal = Stem("Song (Vocal - Balanced).flac", preset: "Vocal - Balanced");
+        Assert.Equal([vocal], interlock.DropUnticked(TrackKey, [vocal]));
+        Assert.True(File.Exists(vocal));
+    }
+
+    [Fact]
+    public void Unticking_a_stem_the_running_cut_is_not_making_changes_nothing_about_it()
+    {
+        Interlock().Claim(TrackKey, processId: 4242, Launched, BalancedVocal);
+        _probe.Running[4242] = Launched;
+
+        var outcome = Interlock().Untick(TrackKey, Wanting("vocal_balanced"), "drums", "Drums");
+
+        Assert.Equal(UntickOutcome.NotRunning, outcome);
+        Assert.Empty(_probe.Stopped);
+        Assert.True(Interlock().IsSeparating(TrackKey));
+    }
+
+    [Fact]
+    public void Unticking_on_a_track_that_is_not_being_cut_stops_nothing()
+    {
+        Interlock().Claim("otherVideo0", processId: 4242, Launched, BalancedVocal);
+        _probe.Running[4242] = Launched;
+
+        var outcome = Interlock()
+            .Untick(TrackKey, Wanting("instrumental_full"), "vocal_balanced", null);
+
+        Assert.Equal(UntickOutcome.NotRunning, outcome);
+        Assert.Empty(_probe.Stopped);
+        Assert.True(Interlock().IsSeparating("otherVideo0"));
+    }
+
+    [Fact]
+    public void A_cut_that_ended_before_it_could_be_stopped_is_left_to_be_settled()
+    {
+        Interlock().Claim(TrackKey, processId: 4242, Launched, BalancedVocal);
+        _probe.Running[4242] = Launched;
+        var interlock = new SeparationInterlock(
+            new JobStore(_path),
+            new RefusingProbe(_probe),
+            Paths
+        );
+        Stem("Song (Vocal - Balanced).flac", preset: "Vocal - Balanced");
+
+        var outcome = interlock.Untick(
+            TrackKey,
+            Wanting("instrumental_full"),
+            "vocal_balanced",
+            null
+        );
+
+        Assert.Equal(UntickOutcome.Dropping, outcome);
+        Assert.Null(interlock.TakeStop(TrackKey));
+        _probe.Running.Remove(4242);
+        var finished = Assert.Single(Interlock().SettleEnded().Finished);
+        Assert.Equal(JobStatus.Succeeded, finished.Job.Status);
+    }
+
+    /// <summary>Sees the process running but cannot stop it, as when it exits in between.</summary>
+    private sealed class RefusingProbe(FakeProcessProbe inner) : IProcessProbe
+    {
+        public bool TryGetStartTime(int processId, out DateTimeOffset startedAt) =>
+            inner.TryGetStartTime(processId, out startedAt);
+
+        public bool TryStop(int processId, DateTimeOffset startedAt) => false;
     }
 }

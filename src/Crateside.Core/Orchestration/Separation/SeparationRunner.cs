@@ -73,7 +73,12 @@ public sealed class SeparationRunner(
             outputs.AddRange(guideOutputs);
         }
 
+        if (interlock.TakeStop(order.TrackKey) is { } stopped && error is not null)
+            return SeparationResult.Canceled(stopped);
+
         error ??= ShortfallFrom(order.Recipe, outputs);
+
+        var landing = interlock.DropUnticked(order.TrackKey, error is null ? outputs : []);
 
         interlock.Release(
             order.TrackKey,
@@ -81,7 +86,7 @@ public sealed class SeparationRunner(
             error is null ? Summarize(order.Recipe, outputs.Count) : null
         );
 
-        return error is null ? SeparationResult.Succeeded(outputs) : SeparationResult.Failed(error);
+        return error is null ? SeparationResult.Succeeded(landing) : SeparationResult.Failed(error);
     }
 
     /// <summary>
@@ -101,7 +106,11 @@ public sealed class SeparationRunner(
             order.TrackKey,
             running.ProcessId,
             StartTimeOf(running.ProcessId),
-            new SeparationPromise(order.Recipe.ExpectedOutputs, order.Destination)
+            new SeparationPromise(
+                order.Recipe.ExpectedOutputs,
+                order.Destination,
+                order.Recipe.Presets
+            )
         );
 
         // ct fires on shutdown: the separation keeps running and its job stays open, for the next
