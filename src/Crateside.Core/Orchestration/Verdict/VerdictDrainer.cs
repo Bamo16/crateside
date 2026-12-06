@@ -176,7 +176,6 @@ public sealed class VerdictDrainer(
 
             switch (result)
             {
-
                 case { IsAgentUnavailable: true }:
                     control.Pause();
                     break;
