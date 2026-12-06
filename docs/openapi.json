@@ -3584,13 +3584,13 @@
         "type": "object",
         "properties": {
           "barShift": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
             "type": [
-              "integer",
+              "number",
               "string"
             ],
-            "description": "How many beats later the grid sits under the audio; negative for earlier.",
-            "format": "int32"
+            "description": "How many beats later the grid sits under the audio, fractions included; negative for earlier.",
+            "format": "double"
           },
           "nudgeMs": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
