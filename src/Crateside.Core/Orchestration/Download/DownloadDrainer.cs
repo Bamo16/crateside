@@ -40,6 +40,12 @@ public sealed class DownloadDrainer(
             return StageTick.Unavailable(ex.Message);
         }
 
+        return await DrainOnceAsync(view, ct);
+    }
+
+    /// <summary>Fetches or copies the next source <paramref name="view"/> owes, if any.</summary>
+    internal async Task<StageTick> DrainOnceAsync(WorkListsView view, CancellationToken ct)
+    {
         if (!selector.TryPickNext(view, out var wanted))
             return StageTick.Idle;
 
