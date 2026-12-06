@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Text.Json.Serialization;
 using Humanizer;
 
 namespace Crateside.Core.Ableton;
@@ -12,7 +14,20 @@ public sealed record CollectionSettings
     public const int Lowest = 1;
     public const int Highest = 7;
 
-    public int? CheckBeat { get; init; }
+    public int? AutoWarp { get; init; }
+
+    /// <summary>
+    /// Read only: the name <see cref="AutoWarp"/> was stored under while the collection was called
+    /// Check beat (until 2026-12-06). Never written.
+    /// </summary>
+    [JsonPropertyName("checkBeat")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public int? StoredCheckBeat
+    {
+        get => null;
+        init => AutoWarp ??= value;
+    }
 
     public int? Warped { get; init; }
 
@@ -26,7 +41,7 @@ public sealed record CollectionSettings
     public static CollectionSettings Maintainers { get; } =
         new()
         {
-            CheckBeat = 2,
+            AutoWarp = 2,
             Warped = 4,
             WarpByHand = 5,
             KeyCaveat = 6,
@@ -36,7 +51,7 @@ public sealed record CollectionSettings
     public int? NumberOf(BrowserCollection collection) =>
         collection switch
         {
-            BrowserCollection.CheckBeat => CheckBeat,
+            BrowserCollection.AutoWarp => AutoWarp,
             BrowserCollection.Warped => Warped,
             BrowserCollection.WarpByHand => WarpByHand,
             BrowserCollection.KeyCaveat => KeyCaveat,
@@ -47,7 +62,7 @@ public sealed record CollectionSettings
     public CollectionSettings With(BrowserCollection collection, int? number) =>
         collection switch
         {
-            BrowserCollection.CheckBeat => this with { CheckBeat = number },
+            BrowserCollection.AutoWarp => this with { AutoWarp = number },
             BrowserCollection.Warped => this with { Warped = number },
             BrowserCollection.WarpByHand => this with { WarpByHand = number },
             BrowserCollection.KeyCaveat => this with { KeyCaveat = number },
@@ -93,7 +108,5 @@ public sealed record CollectionSettings
             : [.. existing.Where(number => !removable.Contains(number)).Union(added).Order()];
     }
 
-    /// <summary>The meaning's name in Settings. CheckBeat keeps its stored name and shows as "Auto warp", what the stem holds.</summary>
-    public static string Name(BrowserCollection collection) =>
-        collection is BrowserCollection.CheckBeat ? "Auto warp" : collection.Humanize();
+    public static string Name(BrowserCollection collection) => collection.Humanize();
 }

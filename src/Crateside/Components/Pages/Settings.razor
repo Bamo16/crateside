@@ -960,7 +960,7 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
     private static string CollectionNote(BrowserCollection meaning) =>
         meaning switch
         {
-            BrowserCollection.CheckBeat =>
+            BrowserCollection.AutoWarp =>
                 "A staged stem whose beat is crateside's auto warp guess, until you have checked it.",
             BrowserCollection.Warped => "A staged stem whose warp you have saved.",
             BrowserCollection.WarpByHand =>

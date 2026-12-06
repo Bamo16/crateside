@@ -79,7 +79,7 @@ public sealed class StagingMarksTests : IDisposable
             CollectionsOf(info, saved)
         );
         Assert.Equal(
-            [TestCollections.Number(BrowserCollection.CheckBeat)],
+            [TestCollections.Number(BrowserCollection.AutoWarp)],
             CollectionsOf(info, onTheGrid)
         );
         Assert.Equal(

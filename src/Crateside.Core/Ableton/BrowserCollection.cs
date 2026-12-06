@@ -6,7 +6,7 @@ namespace Crateside.Core.Ableton;
 /// <summary>What a browser Collection can mean to crateside; which of Live's numbers carries it is the user's choice (#166).</summary>
 public enum BrowserCollection
 {
-    CheckBeat,
+    AutoWarp,
     Warped,
     WarpByHand,
     KeyCaveat,
@@ -20,7 +20,7 @@ public static class BrowserCollections
     public static IReadOnlySet<BrowserCollection> WarpStates { get; } =
         new HashSet<BrowserCollection>
         {
-            BrowserCollection.CheckBeat,
+            BrowserCollection.AutoWarp,
             BrowserCollection.Warped,
             BrowserCollection.WarpByHand,
         };

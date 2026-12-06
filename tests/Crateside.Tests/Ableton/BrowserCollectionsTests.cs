@@ -73,7 +73,7 @@ public sealed class BrowserCollectionsTests
     [Fact]
     public void Two_meanings_on_one_number_are_refused()
     {
-        var settings = new CollectionSettings { CheckBeat = 4, Warped = 4 };
+        var settings = new CollectionSettings { AutoWarp = 4, Warped = 4 };
 
         Assert.Contains("Collection 4", settings.Problem());
         Assert.Throws<ArgumentException>(() =>
@@ -95,7 +95,7 @@ public sealed class BrowserCollectionsTests
         Assert.Null(
             new CollectionSettings
             {
-                CheckBeat = 1,
+                AutoWarp = 1,
                 Warped = 7,
                 KeyCaveat = null,
             }.Problem()

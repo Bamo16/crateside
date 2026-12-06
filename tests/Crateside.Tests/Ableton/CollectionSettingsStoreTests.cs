@@ -53,6 +53,21 @@ public sealed class CollectionSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void A_file_written_while_auto_warp_was_called_check_beat_keeps_its_number_and_is_saved_under_the_new_name()
+    {
+        var path = Path.Combine(_root, "old.json");
+        File.WriteAllText(path, """{ "checkBeat": 2, "warped": 4 }""");
+        var store = new CollectionSettingsStore(path, OneRun());
+
+        var settings = store.Read();
+        store.Save(settings);
+
+        Assert.Equal(new CollectionSettings { AutoWarp = 2, Warped = 4 }, settings);
+        Assert.DoesNotContain("checkBeat", File.ReadAllText(path));
+        Assert.Equal(settings, new CollectionSettingsStore(path, OneRun()).Read());
+    }
+
+    [Fact]
     public void An_unreadable_file_reads_as_every_meaning_off_and_is_not_overwritten()
     {
         var path = Path.Combine(_root, "broken.json");

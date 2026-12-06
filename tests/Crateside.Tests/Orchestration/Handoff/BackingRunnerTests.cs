@@ -515,7 +515,7 @@ public sealed class BackingRunnerTests : IDisposable
                 {
                     RelativePath = Path.GetFileName(stem),
                     Keywords = ["Key|A", "Key|Minor", "Camelot|8", "Camelot|A"],
-                    Collections = [TestCollections.Number(BrowserCollection.CheckBeat)],
+                    Collections = [TestCollections.Number(BrowserCollection.AutoWarp)],
                 },
             ]
         );

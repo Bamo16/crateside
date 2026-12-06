@@ -104,7 +104,7 @@ public sealed class StagingMarks(
         stem switch
         {
             { Owner: WarpOwner.WaitingForLive or WarpOwner.PuttingBack } => null,
-            { Owner: WarpOwner.AutoWarp } => BrowserCollection.CheckBeat,
+            { Owner: WarpOwner.AutoWarp } => BrowserCollection.AutoWarp,
             { Owner: WarpOwner.Yours or WarpOwner.Borrowed or WarpOwner.Shifted } =>
                 BrowserCollection.Warped,
             _ => BrowserCollection.WarpByHand,
