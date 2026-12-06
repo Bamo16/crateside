@@ -93,17 +93,7 @@ public sealed class DetectorBackfill(
         if (wanted.Count is 0 && stale.Count is 0)
             return null;
 
-        var ledger = store.Read();
-        var found = sources
-            .Entries(
-                ProcessedTracks.Scan(ledger, [paths.StagingFolder, paths.LibraryFolder]),
-                ledger
-            )
-            .Select(entry => (entry.Path, Song: ledger.SongFor(entry.TrackKey)))
-            .Where(found => found.Song is not null)
-            .Select(found => (found.Path, Song: found.Song!))
-            .OrderBy(found => found.Song, StringComparer.Ordinal)
-            .ToList();
+        var found = SourcesOnDisk();
 
         return found
                 .Where(found => wanted.ContainsKey(found.Song))
@@ -127,16 +117,41 @@ public sealed class DetectorBackfill(
                 .FirstOrDefault();
     }
 
-    /// <summary>The latest runs' evidence read on keydetect's pinned build, and behind it; null while the pinned build is unknown.</summary>
+    /// <summary>The latest runs' evidence read on keydetect's pinned build, behind it with a source to re-read, and behind it with none; null while the pinned build is unknown.</summary>
     public async Task<BuildCounts?> BuildCountsAsync(CancellationToken ct = default)
     {
         if (await detectors.KeydetectSha256Async(ct) is not { } current)
             return null;
 
         var held = store.LatestEvidenceJson();
-        var behind = held.Values.Count(json => IsStale(json, current));
+        var stale = held.Where(run => IsStale(run.Value, current)).Select(run => run.Key).ToList();
 
-        return new BuildCounts(held.Count - behind, behind);
+        if (stale.Count is 0)
+            return new BuildCounts(held.Count, 0);
+
+        var readable = SourcesOnDisk()
+            .Select(found => found.Song)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var behind = stale.Count(readable.Contains);
+
+        return new BuildCounts(held.Count - stale.Count, behind, stale.Count - behind);
+    }
+
+    /// <summary>Each judged song's sources on disk, by song name: the working set's download before a kept sample.</summary>
+    private List<(string Path, string Song)> SourcesOnDisk()
+    {
+        var ledger = store.Read();
+
+        return sources
+            .Entries(
+                ProcessedTracks.Scan(ledger, [paths.StagingFolder, paths.LibraryFolder]),
+                ledger
+            )
+            .Select(entry => (entry.Path, Song: ledger.SongFor(entry.TrackKey)))
+            .Where(found => found.Song is not null)
+            .Select(found => (found.Path, Song: found.Song!))
+            .OrderBy(found => found.Song, StringComparer.Ordinal)
+            .ToList();
     }
 
     /// <summary>Reads what the target lacks and adds it; a reading that fails is remembered and left out.</summary>

@@ -1,7 +1,7 @@
 namespace Crateside.Core;
 
-/// <summary>How many of a filter's stored readings were made by its pinned build, and how many by another (ADR 0108).</summary>
-public sealed record BuildCounts(int OnPin, int Behind)
+/// <summary>A filter's readings on its pinned build, those its worker will read again, and those it cannot for want of a source (ADR 0108).</summary>
+public sealed record BuildCounts(int OnPin, int Behind, int NoSource = 0)
 {
-    public int Total => OnPin + Behind;
+    public int Total => OnPin + Behind + NoSource;
 }

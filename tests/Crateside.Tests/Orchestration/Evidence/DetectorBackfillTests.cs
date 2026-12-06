@@ -310,6 +310,31 @@ public sealed class DetectorBackfillTests : IDisposable
     }
 
     [Fact]
+    public async Task A_run_behind_the_pin_with_no_source_on_disk_is_counted_apart()
+    {
+        Judge(ReadBy("old"));
+        Assert.IsType<RecordOutcome.Recorded>(
+            _store.Record(
+                new RunRecord
+                {
+                    RecordedAt = DateTimeOffset.Parse("2026-10-01T00:00:00+00:00"),
+                    Song = "fusq - fly away",
+                    SourceUrl = "https://music.youtube.com/watch?v=aaaaaaaaaaa",
+                    Confidence = KeyConfidence.High,
+                    Center = new TonalCenter("A", DiatonicMode.Aeolian),
+                    Evidence = ReadBy("old"),
+                }
+            )
+        );
+        _detectors.Sha256 = "new";
+        var backfill = Backfill();
+        var ct = TestContext.Current.CancellationToken;
+
+        Assert.Equal(new BuildCounts(0, 1, NoSource: 1), await backfill.BuildCountsAsync(ct));
+        Assert.Equal(Song, (await backfill.NextAsync(ct))?.Song);
+    }
+
+    [Fact]
     public async Task Evidence_the_current_build_read_is_left_alone()
     {
         Judge(ReadBy("NEW"));

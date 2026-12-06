@@ -276,7 +276,7 @@
                 <span>@filter readings</span>
                 @if (counts is null)
                 {
-                    <span class="idle">build not known</span>
+                    <span class="idle">not counted yet</span>
                 }
                 else
                 {
@@ -287,13 +287,21 @@
             {
                 <span class="bar"><span style="width: @Percent(counts.OnPin, counts.Total)"></span></span>
                 <span class="note">
-                    @if (counts.Behind is 0)
+                    @if (counts is { Behind: 0, NoSource: 0 })
                     {
                         <text>none behind it</text>
                     }
-                    else
+                    @if (counts.Behind > 0)
                     {
                         <span class="mono">@counts.Behind.ToString("N0")</span><text> behind it, read again in idle ticks</text>
+                    }
+                    @if (counts is { Behind: > 0, NoSource: > 0 })
+                    {
+                        <text>; </text>
+                    }
+                    @if (counts.NoSource > 0)
+                    {
+                        <span class="mono">@counts.NoSource.ToString("N0")</span><text> behind it with no source on disk to read again</text>
                     }
                 </span>
             }

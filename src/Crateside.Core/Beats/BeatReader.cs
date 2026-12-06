@@ -32,6 +32,7 @@ public sealed partial class BeatReader
     private readonly Lock _saving = new();
     private volatile bool _changed;
     private volatile FfmpegBuild? _build;
+    private volatile IReadOnlyList<string>? _considered;
     private int _toRead;
     private int _readSoFar;
 
@@ -87,8 +88,12 @@ public sealed partial class BeatReader
     }
 
     /// <summary>The files with no reading, then those whose reading is from an older build than the pin, each in the order given.</summary>
-    public IEnumerable<string> ToRead(IReadOnlyList<string> files) =>
-        files.Where(file => Read(file) is null).Concat(files.Where(IsFromOlderBuild));
+    public IEnumerable<string> ToRead(IReadOnlyList<string> files)
+    {
+        _considered = files;
+
+        return files.Where(file => Read(file) is null).Concat(files.Where(IsFromOlderBuild));
+    }
 
     /// <summary>The file an upload's beats are read from: its source on disk, else <paramref name="stemPath"/>.</summary>
     public string ReferenceFor(string? trackKey, string stemPath) =>
@@ -181,23 +186,15 @@ public sealed partial class BeatReader
         && _build is { } pinned
         && (entry.Build is null || entry.Build.IsOlderThan(pinned));
 
-    /// <summary>The kept readings made by the pinned build and those made by an older or unidentified one; null until the pinned build is known.</summary>
+    /// <summary>The last <see cref="ToRead"/> pass's files: those it leaves alone, and those it reads; null until the pinned build is known and a pass has run.</summary>
     public BuildCounts? BuildCounts()
     {
-        if (_build is not { } pinned)
+        if (_build is null || _considered is not { } files)
             return null;
 
-        var behind = 0;
-        var onPin = 0;
+        var behind = ToRead(files).Count();
 
-        foreach (var path in _read.Keys)
-            if (Kept(path) is { } entry)
-                if (entry.Build is null || entry.Build.IsOlderThan(pinned))
-                    behind++;
-                else
-                    onPin++;
-
-        return new BuildCounts(onPin, behind);
+        return new BuildCounts(files.Count - behind, behind);
     }
 
     /// <summary>Carries a reading to where its file was moved, since the audio itself is unchanged.</summary>

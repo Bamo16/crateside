@@ -61,6 +61,12 @@ build and those behind it. keydetect's are the latest run's evidence per song, b
 (`DetectorBackfill.BuildCountsAsync`); beatdetect's are the kept readings of files still on disk
 (`BeatReader.BuildCounts`). A filter whose pinned build is not yet known says so.*
 
+*Amended 2026-12-05 again ([#211](https://github.com/Bamo16/crateside/issues/211)): each count now uses its worker's
+own definition, since the first counts never fell. beatdetect counts the files the beat worker's last pass looked at
+(an instrumental's reference and the sources), not every kept reading: a stem's reading is set aside once its source
+is read. keydetect's runs behind the pin split into those with a source on disk, which `DetectorBackfill` re-reads,
+and those with none, which it cannot.*
+
 The harnesses, [keydetect-harness](https://github.com/Bamo16/keydetect-harness) and
 [beatdetect-harness](https://github.com/Bamo16/beatdetect-harness), score each build in numbered
 reports under `docs/`; FiLL's contract changelog for keydetect is `docs/contract-changelog.md` in

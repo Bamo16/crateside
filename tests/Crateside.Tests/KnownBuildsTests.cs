@@ -212,7 +212,7 @@ public sealed class KnownBuildsTests : IDisposable
     }
 
     [Fact]
-    public async Task The_readings_on_the_pin_and_behind_it_are_counted()
+    public async Task The_last_pass_files_are_counted_as_on_the_pin_or_to_read_again()
     {
         var (old, fresh) = (Path.Combine(_folder, "old.wav"), Path.Combine(_folder, "fresh.wav"));
         WriteSilence(old);
@@ -236,11 +236,20 @@ public sealed class KnownBuildsTests : IDisposable
 
         await reader.RefreshBuildAsync(TestContext.Current.CancellationToken);
         await reader.MeasureAsync(old, TestContext.Current.CancellationToken);
+        await reader.MeasureAsync(fresh, TestContext.Current.CancellationToken);
+
+        Assert.Null(reader.BuildCounts());
+
+        _ = reader.ToRead([old]).ToList();
 
         Assert.Equal(new BuildCounts(1, 0), reader.BuildCounts());
 
         builds.Pin(FfmpegFilter.Beatdetect, newer.Known.Build.Sha256);
         await reader.RefreshBuildAsync(TestContext.Current.CancellationToken);
+        _ = reader.ToRead([old, fresh]).ToList();
+
+        Assert.Equal(new BuildCounts(0, 2), reader.BuildCounts());
+
         await reader.MeasureAsync(fresh, TestContext.Current.CancellationToken);
 
         Assert.Equal(new BuildCounts(1, 1), reader.BuildCounts());
