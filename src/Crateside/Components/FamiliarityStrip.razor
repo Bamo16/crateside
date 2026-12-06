@@ -1,0 +1,97 @@
+@using Crateside.Core.Familiarity
+@using Crateside.Core.Orchestration.Jobs
+@using Crateside.Core.Tracks
+@inject FamiliarityStore Familiarity
+@inject TracksService Tracks
+@inject ActionLog Actions
+
+@if (Row.Familiarity is null or { Written: null, LookedUpAt: null })
+{
+    <TagLine Label="Familiarity">
+        <span class="quiet">@TagOrigins.NotLookedUp</span>
+    </TagLine>
+}
+else
+{
+    var record = Row.Familiarity!;
+    var byNumbers = FamiliarityVocabulary.FromReach(record.Listeners, record.Pageviews);
+    var viewed = record.Pageviews is > 0 ? record.Pageviews : null;
+
+    <TagLine Label="Familiarity" Wide="true">
+        <Action>
+            @if (record.Settled is not null)
+            {
+                <button class="outline" disabled="@_working" @onclick="UseTheNumbers">Use the numbers</button>
+            }
+        </Action>
+        <ChildContent>
+            <ChoiceStrip Name="Familiarity" Choices="Choices(record, byNumbers)" Disabled="_working" OnChoose="Settle" />
+        </ChildContent>
+        <OriginLine>
+            @(record.Written is null ? $"No familiarity · {TagOrigins.FamiliarityWords(record)}" : TagOrigins.FamiliarityWords(record))
+        </OriginLine>
+        <Under>
+            <dl class="nums">
+                @Reach("ListenBrainz listeners", record.Listeners, FamiliarityVocabulary.ListenerCut, "no match")
+                @Reach("Wikipedia views a year", viewed, FamiliarityVocabulary.PageviewCut, "no article")
+            </dl>
+        </Under>
+    </TagLine>
+}
+
+@code {
+    public const string NumbersMark = "numbers";
+
+    private bool _working;
+
+    [Parameter, EditorRequired]
+    public required TrackRow Row { get; set; }
+
+    /// <summary>Low to high, the numbers' value marked on its segment (#251).</summary>
+    private static IReadOnlyList<ChoiceStrip.Choice> Choices(FamiliarityRecord record, string byNumbers) =>
+        [
+            .. FamiliarityVocabulary.All.Reverse().Select(value => new ChoiceStrip.Choice(
+                value,
+                value,
+                record.Written == value,
+                value == byNumbers ? NumbersMark : null
+            )),
+        ];
+
+    private static RenderFragment Reach(string key, int? figure, int cut, string missing) =>
+        @<div class="num">
+            <dt>@key</dt>
+            @if (figure is { } number)
+            {
+                <dd class="figure mono">@number.ToString("N0")</dd>
+                <dd class="result">needs <span class="mono">@cut.ToString("N0")</span> · @(number >= cut ? "counts" : "below")</dd>
+            }
+            else
+            {
+                <dd class="result">needs <span class="mono">@cut.ToString("N0")</span> · @missing</dd>
+            }
+        </div>;
+
+    private Task Settle(string value) =>
+        Write(() => Familiarity.Settle(Row.Song, value), UserActionKind.FamiliaritySettled, value);
+
+    private Task UseTheNumbers() =>
+        Write(() => Familiarity.Unsettle(Row.Song), UserActionKind.FamiliarityCleared, null);
+
+    private async Task Write(Action change, UserActionKind kind, string? detail)
+    {
+        _working = true;
+
+        try
+        {
+            change();
+            Actions.Record(Row.TrackKey, kind, detail);
+
+            await Tracks.RefreshAsync();
+        }
+        finally
+        {
+            _working = false;
+        }
+    }
+}

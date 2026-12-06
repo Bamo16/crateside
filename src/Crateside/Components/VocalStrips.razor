@@ -1,0 +1,61 @@
+@using Crateside.Core.Orchestration.Jobs
+@using Crateside.Core.Tracks
+@using Crateside.Core.Vocals
+@inject VocalAnswerStore Answers
+@inject ActionLog Actions
+
+@foreach (var stem in VocalStem.Of(Row))
+{
+    var answer = _answers.GetValueOrDefault(stem.Stem);
+
+    <TagLine @key="stem.Stem" Label="Vocal" SubLabel="@stem.Name" Title="@stem.Title">
+        <ChildContent>
+            <ChoiceStrip Name="@($"Vocal, {stem.Name}")" Choices="Choices(answer)"
+                         OnChoose="value => SettleAsync(stem, value)" />
+        </ChildContent>
+        <Action>
+            @if (answer is not null)
+            {
+                <button class="outline" aria-label="@($"Clear vocal, {stem.Name}")" @onclick="() => ClearAsync(stem)">Clear</button>
+            }
+        </Action>
+        <OriginLine>@(answer is null ? "Not measured" : TagOrigins.Word(answer.Origin))</OriginLine>
+    </TagLine>
+}
+
+@code {
+    private IReadOnlyDictionary<string, VocalAnswer> _answers = new Dictionary<string, VocalAnswer>();
+
+    [Parameter, EditorRequired]
+    public required TrackRow Row { get; set; }
+
+    // The store is the source: an answer given here shows at once, with no refresh of the rows.
+    protected override void OnParametersSet() => _answers = Answers.ReadAnswers();
+
+    private static IReadOnlyList<ChoiceStrip.Choice> Choices(VocalAnswer? answer) =>
+        [
+            .. VocalVocabulary.All.Select(value => new ChoiceStrip.Choice(
+                value,
+                value,
+                answer?.Value == value
+            )),
+        ];
+
+    private Task SettleAsync(VocalStem stem, string value)
+    {
+        Answers.Settle(stem.Stem, value);
+        Actions.Record(Row.TrackKey, UserActionKind.VocalSettled, $"{stem.Title}: {value}");
+        _answers = Answers.ReadAnswers();
+
+        return Task.CompletedTask;
+    }
+
+    private Task ClearAsync(VocalStem stem)
+    {
+        Answers.Clear(stem.Stem);
+        Actions.Record(Row.TrackKey, UserActionKind.VocalCleared, stem.Title);
+        _answers = Answers.ReadAnswers();
+
+        return Task.CompletedTask;
+    }
+}

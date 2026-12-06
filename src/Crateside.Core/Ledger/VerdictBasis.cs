@@ -1,0 +1,399 @@
+using Crateside.Core.Orchestration.Verdict;
+using Crateside.Core.Pairing;
+
+namespace Crateside.Core.Ledger;
+
+/// <summary>keydetect-harness's ranking of a page; only gold and silver pages count (ADR 0119).</summary>
+public enum PageTier
+{
+    Bronze,
+    Silver,
+    Gold,
+}
+
+public enum DetectorStance
+{
+    Unread,
+    Agrees,
+    Dissents,
+}
+
+/// <summary>What a page states of the verdict's key.</summary>
+public enum PageStance
+{
+    Agrees,
+    StatesAnother,
+}
+
+/// <summary>keydetect-harness's confidence, computed from a basis's pages alone.</summary>
+public enum CorpusConfidence
+{
+    Low,
+    Medium,
+    High,
+    Disputed,
+}
+
+/// <summary>One of keydetect, madmom and Essentia, by where it stands on the verdict's key.</summary>
+public sealed record BasisReading(
+    string Name,
+    DetectorStance Stance,
+    string? Key,
+    double? Confidence
+)
+{
+    public const double ConfidentMadmom = 0.80;
+
+    /// <summary>madmom dissenting at 0.80 or more, the one dissent worth stopping for (ADR 0076).</summary>
+    public bool IsConfidentDissent =>
+        Name is "madmom" && Stance is DetectorStance.Dissents && Confidence >= ConfidentMadmom;
+}
+
+/// <summary>A human page that states a key, ranked, and whether it agrees with the verdict.</summary>
+public sealed record BasisPage(
+    string Site,
+    string Url,
+    PageTier Tier,
+    PageStance Stance,
+    string? StatedKey,
+    int? Contributors
+)
+{
+    public bool IsCounted => Tier is not PageTier.Bronze;
+
+    public string Why =>
+        Site is "Hooktheory"
+            ? $"Hooktheory, {(Contributors is { } n ? $"{n} contributor{(n is 1 ? "" : "s")}" : "contributors unknown")}: {Tier.ToString().ToLowerInvariant()}"
+            : $"{Site}: {Tier.ToString().ToLowerInvariant()}";
+}
+
+/// <summary>What a verdict rests on, and the confidence calculated from it (ADR 0119). Derived when the verdict is read, never stored.</summary>
+public sealed record VerdictBasis
+{
+    /// <summary>The row of the calculation that matched; 0 for a withheld verdict.</summary>
+    public required int Row { get; init; }
+
+    public required KeyConfidence Confidence { get; init; }
+
+    public IReadOnlyList<BasisReading> Readings { get; init; } = [];
+
+    public IReadOnlyList<BasisPage> Pages { get; init; } = [];
+
+    /// <summary>The person set the key.</summary>
+    public bool YourCall { get; init; }
+
+    /// <summary>What the person said they hear, where it was sent with bars and counts for nothing here.</summary>
+    public string? YourEar { get; init; }
+
+    /// <summary>The judge decided on a key the evidence stands against: fewer than two detectors name it, madmom dissents confidently, or a counted page states another.</summary>
+    public bool OverDissent { get; init; }
+
+    /// <summary>The judge placed a second key centre that something independent of it confirmed.</summary>
+    public bool PlacedSecondCentre { get; init; }
+
+    public CorpusConfidence? Corpus { get; init; }
+
+    /// <summary>The calculation puts a tagged verdict below the tag line, and it stays tagged until the maintainer has seen the review list (ADR 0119).</summary>
+    public bool HeldForReview { get; init; }
+
+    public IEnumerable<BasisPage> CountedPages => Pages.Where(page => page.IsCounted);
+
+    public int DetectorsAgreeing =>
+        Readings.Count(reading => reading.Stance is DetectorStance.Agrees);
+
+    /// <summary>The song page's one-line basis.</summary>
+    public string Line { get; init; } = string.Empty;
+
+    /// <summary>The Tracks page's word for the basis; null when the verdict is withheld.</summary>
+    public string? Word =>
+        Confidence is KeyConfidence.Withheld ? null
+        : YourCall ? "your call"
+        : OverDissent ? "over a dissent"
+        : CountedPages.Any(page => page.Stance is PageStance.Agrees) ? "page-backed"
+        : "detectors only";
+
+    /// <summary>The confidence the rows give, from a verdict's stored parts.</summary>
+    internal static VerdictBasis Derive(BasisInput input)
+    {
+        var key = input.Key;
+        var readings = input
+            .Readings.Select(reading =>
+                reading.Key is null
+                    ? new BasisReading(reading.Name, DetectorStance.Unread, null, null)
+                    : new BasisReading(
+                        reading.Name,
+                        reading.Key == key ? DetectorStance.Agrees : DetectorStance.Dissents,
+                        reading.Key.LedgerName,
+                        reading.Confidence
+                    )
+            )
+            .ToList();
+        var pages = key is null ? new List<BasisPage>() : PagesOf(input.Pages, key);
+        var (row, confidence) = Calculate(input, readings, pages);
+        var counted = pages.Where(page => page.IsCounted).ToList();
+        var over =
+            input.By is DecidedBy.Judge
+            && confidence is not KeyConfidence.Withheld
+            && (
+                readings.Count(reading => reading.Stance is DetectorStance.Agrees) < 2
+                || readings.Any(reading => reading.IsConfidentDissent)
+                || counted.Any(page => page.Stance is PageStance.StatesAnother)
+            );
+        var basis = new VerdictBasis
+        {
+            Row = row,
+            Confidence = confidence,
+            Readings = readings,
+            Pages = pages,
+            YourCall = input.By is DecidedBy.Person && confidence is not KeyConfidence.Withheld,
+            YourEar = input.EarKey,
+            OverDissent = over,
+            PlacedSecondCentre =
+                input.By is DecidedBy.Judge
+                && confidence is not KeyConfidence.Withheld
+                && input.PlacedSecond,
+            Corpus = CorpusOf(pages),
+        };
+
+        return basis with
+        {
+            Line = LineOf(basis),
+        };
+    }
+
+    private static List<BasisPage> PagesOf(IReadOnlyList<BasisPageInput> raw, MusicKey key) =>
+        [
+            .. raw.Select(page =>
+                    page.Keys.Select(RecordTimeCheck.KeyOf).OfType<MusicKey>().ToList()
+                        is { Count: > 0 } stated
+                        ? new BasisPage(
+                            page.Site,
+                            page.Url,
+                            TierOf(page),
+                            stated.Contains(key) ? PageStance.Agrees : PageStance.StatesAnother,
+                            stated.Contains(key) ? null : stated[0].LedgerName,
+                            page.Contributors
+                        )
+                        : null
+                )
+                .OfType<BasisPage>(),
+        ];
+
+    /// <summary>keydetect-harness's tiers from what crateside stores (ADR 0119).</summary>
+    private static PageTier TierOf(BasisPageInput page) =>
+        page.Site switch
+        {
+            "Hooktheory" => page.Contributors >= 3 ? PageTier.Gold : PageTier.Silver,
+            "Musicnotes" => page.Kind is SourceKind.Authoritative
+            || page is { Kind: null, PublishedKey: true }
+                ? PageTier.Gold
+                : PageTier.Bronze,
+            "Ultimate Guitar" => PageTier.Bronze,
+            VerdictBasisReader.EarSite => PageTier.Silver,
+            _ => page.Kind is SourceKind.Authoritative ? PageTier.Silver : PageTier.Bronze,
+        };
+
+    private static (int Row, KeyConfidence Confidence) Calculate(
+        BasisInput input,
+        List<BasisReading> readings,
+        List<BasisPage> pages
+    )
+    {
+        if (input.Withheld || input.Key is null)
+            return (0, KeyConfidence.Withheld);
+
+        if (input.By is DecidedBy.Person)
+            return (1, KeyConfidence.High);
+
+        var counted = pages.Where(page => page.IsCounted).ToList();
+        var agreeing = counted.Where(page => page.Stance is PageStance.Agrees).ToList();
+        var dissenting = counted.Count - agreeing.Count;
+        var detectors = readings.Count(reading => reading.Stance is DetectorStance.Agrees);
+        var gold = agreeing.Count(page => page.Tier is PageTier.Gold);
+        var goldAgainst = counted.Count(page =>
+            page is { Stance: PageStance.StatesAnother, Tier: PageTier.Gold }
+        );
+
+        if (counted.Count > 0)
+        {
+            if (dissenting is 0)
+            {
+                return gold >= 2 ? (2, KeyConfidence.High)
+                    : detectors >= 2 ? (3, KeyConfidence.High)
+                    : detectors is 1 ? (4, KeyConfidence.Medium)
+                    : gold >= 1 || agreeing.Count >= 2 ? (5, KeyConfidence.Medium)
+                    : (6, KeyConfidence.Low);
+            }
+
+            return detectors >= 2 || gold > goldAgainst
+                ? (7, KeyConfidence.Medium)
+                : (8, KeyConfidence.Low);
+        }
+
+        BasisReading Of(string name) => readings.First(reading => reading.Name == name);
+
+        var (keydetect, madmom, essentia) = (Of("keydetect"), Of("madmom"), Of("Essentia"));
+        var agrees = (keydetect.Stance, madmom.Stance, essentia.Stance);
+
+        if (agrees is (DetectorStance.Agrees, DetectorStance.Agrees, DetectorStance.Agrees))
+            return (9, KeyConfidence.Medium);
+
+        if (
+            keydetect.Stance is DetectorStance.Agrees
+            && (madmom.Stance is DetectorStance.Agrees || essentia.Stance is DetectorStance.Agrees)
+        )
+            return madmom.IsConfidentDissent || (keydetect.Confidence ?? 0) < KeydetectFirm
+                ? (11, KeyConfidence.Low)
+                : (10, KeyConfidence.Medium);
+
+        return madmom.Stance is DetectorStance.Agrees && essentia.Stance is DetectorStance.Agrees
+            ? (12, KeyConfidence.Low)
+            : (13, KeyConfidence.Low);
+    }
+
+    /// <summary>keydetect's r from which it and one backer, with no page, tag the key (ADR 0119).</summary>
+    public const double KeydetectFirm = 0.80;
+
+    private static CorpusConfidence? CorpusOf(List<BasisPage> pages)
+    {
+        // The harness calls a single aural verification bronze.
+        var rest = pages.Where(page => page.Site is not VerdictBasisReader.EarSite).ToList();
+        var counted = rest.Where(page => page.IsCounted).ToList();
+
+        if (counted.Any(page => page.Stance is PageStance.StatesAnother))
+            return CorpusConfidence.Disputed;
+
+        var gold = counted.Count(page => page.Tier is PageTier.Gold);
+        var silver = counted.Count - gold;
+
+        return gold >= 2 ? CorpusConfidence.High
+            : gold is 1 || silver >= 2 ? CorpusConfidence.Medium
+            : silver is 1 || pages.Count > 0 ? CorpusConfidence.Low
+            : null;
+    }
+
+    private static string LineOf(VerdictBasis basis)
+    {
+        if (basis.Confidence is KeyConfidence.Withheld)
+            return "no single key: " + ReadingsText(basis.Readings);
+
+        var against = basis
+            .Readings.Where(reading => reading.Stance is DetectorStance.Dissents)
+            .ToList();
+
+        if (basis.YourCall)
+            return against.Count is 0
+                ? "your call"
+                : $"your call, against {Plural(against.Count, "detector")} ({string.Join(", ", against.Select(reading => reading.Key).Distinct())})";
+
+        var counted = basis.CountedPages.Where(page => page.Stance is PageStance.Agrees).ToList();
+        var parts = new List<string>();
+        var agreeing = basis
+            .Readings.Where(reading => reading.Stance is DetectorStance.Agrees)
+            .ToList();
+        var unread = basis
+            .Readings.Where(reading => reading.Stance is DetectorStance.Unread)
+            .ToList();
+
+        parts.Add(
+            string.Join(
+                " + ",
+                counted
+                    .Select(page => page.Site)
+                    .Distinct()
+                    .Append(Agreeing(agreeing, basis.Readings.Count))
+                    .Where(part => part.Length > 0)
+            )
+        );
+
+        if (counted.Count is 0)
+            parts[0] += ", no page";
+
+        foreach (var dissent in against)
+            parts.Add($"{dissent.Name} dissents ({dissent.Key}{Round(dissent.Confidence)})");
+
+        foreach (
+            var page in basis.CountedPages.Where(page => page.Stance is PageStance.StatesAnother)
+        )
+            parts.Add($"{page.Site} states {page.StatedKey}");
+
+        if (unread.Count > 0 && unread.Count < basis.Readings.Count)
+            parts.Add($"{Names(unread)} never read it");
+
+        var line = string.Join(", ", parts).TrimStart(',', ' ');
+
+        return basis switch
+        {
+            { OverDissent: true } => $"{line}; judge, over {Over(basis)}",
+            { PlacedSecondCentre: true } => $"{line}; judge, placed a second centre",
+            _ => line,
+        };
+    }
+
+    private static string Agreeing(List<BasisReading> agreeing, int total) =>
+        agreeing.Count == total ? $"{total} detectors"
+        : agreeing.Count is 0 ? "no detector"
+        : agreeing.Count is 1 ? agreeing[0].Name + " alone"
+        : string.Join(" + ", agreeing.Select(reading => reading.Name));
+
+    private static string Over(VerdictBasis basis)
+    {
+        var against = basis
+            .Readings.Where(reading => reading.Stance is DetectorStance.Dissents)
+            .ToList();
+        var pages = basis
+            .CountedPages.Where(page => page.Stance is PageStance.StatesAnother)
+            .ToList();
+
+        if (against.FirstOrDefault(reading => reading.IsConfidentDissent) is { } confident)
+            return $"a madmom dissent ({confident.Key}{Round(confident.Confidence)})";
+
+        if (pages.Count > 0)
+            return string.Join(" and ", pages.Select(page => $"{page.Site} ({page.StatedKey})"));
+
+        return against.Count > 0
+            ? $"{Names(against)} ({string.Join("/", against.Select(reading => reading.Key).Distinct())})"
+            : "too few detectors";
+    }
+
+    private static string ReadingsText(IEnumerable<BasisReading> readings) =>
+        string.Join(
+            ", ",
+            readings
+                .Where(reading => reading.Key is not null)
+                .Select(reading => $"{reading.Name} {reading.Key}")
+        );
+
+    private static string Names(IReadOnlyList<BasisReading> readings) =>
+        string.Join(" and ", readings.Select(reading => reading.Name));
+
+    private static string Round(double? confidence) =>
+        confidence is { } value ? $", {value:0.00}" : string.Empty;
+
+    private static string Plural(int count, string word) =>
+        $"{count} {word}{(count is 1 ? string.Empty : "s")}";
+}
+
+/// <summary>A reading as the run stored it: a key as a detector spelled it, or none.</summary>
+internal sealed record BasisReadingInput(string Name, MusicKey? Key, double? Confidence);
+
+/// <summary>A page as found in a run's sources, lookups and the person's choices, before it is ranked.</summary>
+internal sealed record BasisPageInput(
+    string Url,
+    string Site,
+    SourceKind? Kind,
+    IReadOnlyList<string> Keys,
+    int? Contributors,
+    bool PublishedKey
+);
+
+/// <summary>Everything the calculation reads of a verdict.</summary>
+internal sealed record BasisInput(
+    MusicKey? Key,
+    bool Withheld,
+    DecidedBy By,
+    IReadOnlyList<BasisReadingInput> Readings,
+    IReadOnlyList<BasisPageInput> Pages,
+    bool PlacedSecond,
+    string? EarKey
+);

@@ -1,0 +1,62 @@
+/* A segmented control: one of a few, every option shown, the pressed one filled (#251). */
+.segments {
+    display: flex;
+    width: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.segment {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    min-height: 28px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-75);
+    background: transparent;
+    border: 0;
+    padding: 4px 8px;
+    cursor: pointer;
+}
+
+.segment + .segment {
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.segment:hover:not(:disabled):not(.pressed) {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.segment:focus-visible {
+    outline: 2px solid var(--text-75);
+    outline-offset: -2px;
+}
+
+.segment.pressed {
+    color: var(--ink);
+    background: var(--text);
+    cursor: default;
+}
+
+.segment:disabled {
+    cursor: default;
+}
+
+.segment-mark {
+    font-size: 10.5px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--text-50);
+}
+
+.segment.pressed .segment-mark {
+    color: var(--ink);
+    opacity: 0.7;
+}

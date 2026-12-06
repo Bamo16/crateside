@@ -1,0 +1,35 @@
+<div class="segments" role="group" aria-label="@Name">
+    @foreach (var choice in Choices)
+    {
+        <button type="button" class="segment @(choice.Pressed ? "pressed" : null)" disabled="@Disabled"
+                aria-pressed="@(choice.Pressed ? "true" : "false")" @onclick="() => Choose(choice)">
+            <span class="segment-text">@choice.Text</span>
+            @if (choice.Mark is { } mark)
+            {
+                <span class="segment-mark">@mark</span>
+            }
+        </button>
+    }
+</div>
+
+@code {
+    /// <summary>The group's accessible name: <c>Familiarity</c>, <c>Vocal, Full</c>.</summary>
+    [Parameter, EditorRequired]
+    public required string Name { get; set; }
+
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<Choice> Choices { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnChoose { get; set; }
+
+    // The pressed segment stays pressed: a group of toggle buttons has no way back to empty.
+    private Task Choose(Choice choice) =>
+        choice.Pressed ? Task.CompletedTask : OnChoose.InvokeAsync(choice.Value);
+
+    /// <param name="Mark">A caption under the text, for the value the numbers give.</param>
+    public sealed record Choice(string Value, string Text, bool Pressed, string? Mark = null);
+}

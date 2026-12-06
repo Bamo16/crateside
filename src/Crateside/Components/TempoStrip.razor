@@ -1,0 +1,126 @@
+@using System.Globalization
+
+@if (Tempo.Windows is { Count: > 0 } windows)
+{
+    var length = windows.Max(window => window.End);
+    var brackets = TempoFormat.Brackets(Tempo);
+
+    <div class="strip">
+        <div class="edges mono"><span>@High</span><span>@Low</span></div>
+        <div class="plot">
+            @for (var i = 1; i < brackets.Count; i += 2)
+            {
+                <div class="band" style="left: @Percent(brackets[i].Start / length); width: @Percent((brackets[i].End - brackets[i].Start) / length)"></div>
+            }
+            <div class="shown" style="top: @Top(Tempo.Value)"></div>
+            @foreach (var window in windows)
+            {
+                <div class="slot" title="@TempoFormat.Window(window)"
+                     style="left: @Percent(window.Start / length); width: @Percent((window.End - window.Start) / length)">
+                    <span class="tick" style="top: @Top(window.Bpm)"></span>
+                </div>
+            }
+        </div>
+        @if (brackets.Count > 0)
+        {
+            <span></span>
+            <div class="brackets">
+                @foreach (var (bracket, label) in Labelled(brackets, length))
+                {
+                    <div class="bracket @(bracket.IsMinor ? "minor" : null)"
+                         style="left: @Percent(bracket.Start / length); width: @Percent((bracket.End - bracket.Start) / length)"></div>
+                    @if (label is { } place)
+                    {
+                        <span class="label @(bracket.IsMinor ? "minor" : null)" style="@place">@foreach (var (word, index) in bracket.Label.Split(' ').Select((word, index) => (word, index)))
+                        {@(index > 0 ? " " : null)@if (word.Any(char.IsDigit))
+                        {<span class="mono">@word</span>}
+                        else
+                        {@word}}</span>
+                    }
+                }
+            </div>
+        }
+        <span></span>
+        @if (brackets.Count > 0)
+        {
+            <div class="times placed mono">
+                @foreach (var at in Times(brackets, length))
+                {
+                    <span style="@at.Style">@TempoFormat.Clock(at.Seconds)</span>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="times mono"><span>@TempoFormat.Clock(0)</span><span>@TempoFormat.Clock(length)</span></div>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The pixels a plot is at the page's width cap, for deciding whether a label has room.</summary>
+    private const double PlotPixels = 560;
+
+    /// <summary>The pixels a bracket label takes per character.</summary>
+    private const double LabelCharacterPixels = 6;
+
+    // A section start this close to either end, as a share of the track, is not given a time.
+    private const double TimeClearance = 0.08;
+
+    /// <summary>A tempo with a chip or a short part: where in the track it drifts, and its sections (handoff 32, 3).</summary>
+    [Parameter, EditorRequired]
+    public required TrackTempo Tempo { get; set; }
+
+    private int Low => TempoFormat.Edge(Tempo.Windows.Min(window => window.Bpm), up: false);
+
+    private int High => Math.Max(Low + 1, TempoFormat.Edge(Tempo.Windows.Max(window => window.Bpm), up: true));
+
+    private string Top(double figure) => Percent(Math.Clamp((High - figure) / (High - Low), 0, 1));
+
+    /// <summary>Each bracket and where its label goes: from its left edge, or right-aligned to its end when that would collide; none when it has no words.</summary>
+    private static IEnumerable<(StripBracket Bracket, string? Place)> Labelled(IReadOnlyList<StripBracket> brackets, double length)
+    {
+        var taken = 0.0;
+
+        foreach (var bracket in brackets)
+        {
+            if (bracket.Label is not { Length: > 0 } label)
+            {
+                yield return (bracket, null);
+
+                continue;
+            }
+
+            var (start, end) = (bracket.Start / length, bracket.End / length);
+            var width = label.Length * LabelCharacterPixels / PlotPixels;
+
+            if (start >= taken && start + width <= 1)
+            {
+                taken = start + width;
+
+                yield return (bracket, $"left: {Percent(start)}");
+
+                continue;
+            }
+
+            taken = Math.Max(taken, end);
+
+            yield return (bracket, $"right: {Percent(1 - end)}");
+        }
+    }
+
+    /// <summary>The start, each section's start not too near either end, and the end.</summary>
+    private static IEnumerable<(double Seconds, string Style)> Times(IReadOnlyList<StripBracket> brackets, double length) =>
+    [
+        (0, "left: 0"),
+        .. brackets
+            .Skip(1)
+            .Select(bracket => bracket.Start)
+            .Where(start => start / length is var at && at > TimeClearance && at < 1 - TimeClearance)
+            .Select(start => (start, $"left: {Percent(start / length)}; transform: translateX(-50%)")),
+        (length, "right: 0"),
+    ];
+
+    private static string Percent(double fraction) =>
+        string.Create(CultureInfo.InvariantCulture, $"{fraction * 100:0.##}%");
+}

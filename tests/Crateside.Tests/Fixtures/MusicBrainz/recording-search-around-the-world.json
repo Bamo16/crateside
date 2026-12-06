@@ -1,0 +1,200 @@
+{
+  "recordings": [
+    {
+      "id": "7813d6e5-fe21-4cd0-8f8b-82b7c15662ae",
+      "score": 100,
+      "title": "Around the World",
+      "length": 429506,
+      "first-release-date": "1996",
+      "releases": [
+        {
+          "id": "02a30556-59f9-4004-a5d4-dfb13d62d00c",
+          "status": "Promotion",
+          "date": "1997-07",
+          "release-group": {}
+        },
+        {
+          "id": "0bf152ba-ac90-45d6-9e08-59d712eb2cb5",
+          "status": "Official",
+          "date": "2001-10-15",
+          "release-group": {
+            "primary-type": "Album",
+            "secondary-types": [
+              "Compilation"
+            ]
+          }
+        },
+        {
+          "id": "2feb72d4-f625-4b8d-a4d9-1031f95e7ad2",
+          "status": "Withdrawn",
+          "release-group": {
+            "primary-type": "Album",
+            "secondary-types": [
+              "Compilation"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "de0c999d-ddd0-494b-8a52-463333df64fd",
+      "score": 100,
+      "title": "Around the World",
+      "length": 240000,
+      "first-release-date": "1999",
+      "releases": [
+        {
+          "id": "170d8783-40b3-4b0b-879d-0ef6055dfeb3",
+          "status": "Official",
+          "date": "1999",
+          "release-group": {
+            "primary-type": "Album",
+            "secondary-types": [
+              "Compilation"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "0bb97c9b-eb49-4db1-b1b8-2b72111fd1ae",
+      "score": 100,
+      "title": "Around the World",
+      "length": 205587,
+      "first-release-date": "2006",
+      "releases": [
+        {
+          "id": "f1dee57a-b00c-4c59-b5f7-9e3ff841f4c2",
+          "status": "Bootleg",
+          "release-group": {
+            "primary-type": "Album",
+            "secondary-types": [
+              "Live"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "b031183e-5dcd-4e7b-939c-316e4b03fbe2",
+      "score": 100,
+      "title": "Around the World",
+      "first-release-date": "2006-10-02",
+      "releases": [
+        {
+          "id": "2fca3297-f8e0-45d6-bb2e-9e73fa90f821",
+          "status": "Official",
+          "date": "2006-10-02",
+          "release-group": {
+            "primary-type": "Album",
+            "secondary-types": [
+              "Compilation"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "93bed925-0b89-454c-b142-b8262cb3d90c",
+      "score": 100,
+      "title": "Around the World",
+      "length": 321684,
+      "releases": [
+        {
+          "id": "7e61b947-fcc6-4526-ab23-9f8f05cc8a21",
+          "status": "Bootleg",
+          "release-group": {
+            "primary-type": "Album",
+            "secondary-types": [
+              "Compilation"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "6ef1084d-239e-41bc-9b72-5fbbe9175fdd",
+      "score": 100,
+      "title": "Around the World",
+      "length": 406000,
+      "first-release-date": "2001",
+      "releases": [
+        {
+          "id": "3d0661a5-b8a4-4045-9aa9-566812b8bc78",
+          "status": "Bootleg",
+          "date": "2001",
+          "release-group": {
+            "primary-type": "Album",
+            "secondary-types": [
+              "Live"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "05e2cc5f-a633-48eb-abde-6663b673f74e",
+      "score": 100,
+      "title": "Around the World",
+      "first-release-date": "1997",
+      "releases": [
+        {
+          "id": "6b32f002-55a1-4dfd-b8f1-c45949931ada",
+          "status": "Promotion",
+          "date": "1997",
+          "release-group": {
+            "secondary-types": [
+              "Compilation"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "de1e1ded-2d21-4ee9-8127-98e33ea605dc",
+      "score": 100,
+      "title": "Around the World",
+      "length": 242000,
+      "first-release-date": "2007",
+      "releases": [
+        {
+          "id": "f28ea8ba-f98b-4054-8470-2a5728013a27",
+          "status": "Official",
+          "date": "2007",
+          "release-group": {
+            "primary-type": "Album",
+            "secondary-types": [
+              "Compilation"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "d13aeebb-461e-4d2d-b1f3-056467058852",
+      "score": 100,
+      "title": "Around the World",
+      "releases": []
+    },
+    {
+      "id": "59d61a60-0a62-4004-b0d5-8c55fa62ddbe",
+      "score": 100,
+      "title": "Around the World",
+      "length": 226866,
+      "first-release-date": "1997-06",
+      "releases": [
+        {
+          "id": "1a8242b9-3b56-4400-96ae-9bb981faed32",
+          "status": "Bootleg",
+          "date": "1997-06",
+          "release-group": {
+            "primary-type": "Album",
+            "secondary-types": [
+              "Compilation"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
