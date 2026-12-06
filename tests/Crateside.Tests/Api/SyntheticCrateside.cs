@@ -74,6 +74,8 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
 
     public TrackMarkStore Marks { get; private set; } = null!;
 
+    public MeasuringExclusionStore Exclusions { get; private set; } = null!;
+
     public TrackInstructionStore Instructions { get; private set; } = null!;
 
     public RecordingBarRuns BarRuns { get; } = new();
@@ -343,7 +345,17 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
                 Actions
             )
         );
-        builder.Services.AddSingleton(new MeasuringExclusionsReader(_tracks, exclusions));
+        var exclusionsReader = new MeasuringExclusionsReader(_tracks, exclusions);
+        Exclusions = exclusions;
+        builder.Services.AddSingleton(exclusionsReader);
+        builder.Services.AddSingleton<IMeasuringExclusionRequests>(
+            new MeasuringExclusionRequests(
+                exclusions,
+                exclusionsReader,
+                new StemWarpReader(written, new TransientOrigins(), new LiveAnalyses()),
+                Actions
+            )
+        );
         builder.Services.AddSingleton(
             new CoverArt(
                 new ProcessRunner(),

@@ -346,6 +346,9 @@ public static class ServiceRegistration
         services.AddSingleton<MeterStore>();
         services.AddSingleton<MeasuringExclusionStore>();
         services.AddSingleton<MeasuringExclusionsReader>();
+        services.AddSingleton<ITrackExclusions>(provider =>
+            provider.GetRequiredService<MeasuringExclusionsReader>()
+        );
 
         return services;
     }
@@ -550,6 +553,7 @@ public static class ServiceRegistration
         services.AddSingleton<IStagesReader, StagesReader>();
         services.AddSingleton<IRejudgeRequests, RejudgeRequests>();
         services.AddSingleton<ITrackMarkRequests, TrackMarkRequests>();
+        services.AddSingleton<IMeasuringExclusionRequests, MeasuringExclusionRequests>();
         services.AddSingleton<ITrackRenameRequests, TrackRenameRequests>();
         services.AddSingleton<StemDetailsReader>();
         services.AddSingleton<FiledRecordsReader>();

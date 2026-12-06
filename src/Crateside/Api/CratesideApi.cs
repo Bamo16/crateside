@@ -84,6 +84,19 @@ public static class CratesideApi
             .WithName("ClearTrackMark")
             .WithSummary("Clear a track's mark, recorded under who asked.");
 
+        tracks
+            .MapPost("/{trackKey}/measuring-exclusions", MarkNotFitAsync)
+            .WithName("MarkTrackNotFitForMeasuring")
+            .WithSummary(
+                "Mark the whole track, or one stretch of it, as not fit for measuring detectors, with the reason, recorded under who asked."
+            );
+        tracks
+            .MapDelete("/{trackKey}/measuring-exclusions", LiftNotFitAsync)
+            .WithName("LiftTrackNotFitForMeasuring")
+            .WithSummary(
+                "Lift one marked stretch (give its range, or startSeconds and endSeconds), or the whole mark when none is given, recorded under who asked."
+            );
+
         endpoints
             .MapGet("/api/stages", ReadStagesAsync)
             .WithTags("Stages")
@@ -251,6 +264,72 @@ public static class CratesideApi
                     why,
                     statusCode: status,
                     title: "The mark was not changed"
+                );
+            default:
+                throw new UnreachableException();
+        }
+    }
+
+    private static Task<
+        Results<Ok<TrackExclusion>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > MarkNotFitAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        [FromBody] MeasuringExclusionRequest request,
+        TracksService tracks,
+        IMeasuringExclusionRequests exclusions,
+        CancellationToken ct
+    ) => ChangeExclusionAsync(trackKey, remove: false, request, tracks, exclusions, ct);
+
+    private static Task<
+        Results<Ok<TrackExclusion>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > LiftNotFitAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        [FromBody] MeasuringExclusionRequest request,
+        TracksService tracks,
+        IMeasuringExclusionRequests exclusions,
+        CancellationToken ct
+    ) => ChangeExclusionAsync(trackKey, remove: true, request, tracks, exclusions, ct);
+
+    private static async Task<
+        Results<Ok<TrackExclusion>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > ChangeExclusionAsync(
+        string trackKey,
+        bool remove,
+        MeasuringExclusionRequest request,
+        TracksService tracks,
+        IMeasuringExclusionRequests exclusions,
+        CancellationToken ct
+    )
+    {
+        await tracks.EnsureFreshAsync(Freshness, ct);
+
+        if (
+            tracks.Current?.Rows.FirstOrDefault(row =>
+                row.TrackKey.Equals(trackKey, StringComparison.Ordinal)
+            )
+            is not { } found
+        )
+            return TypedResults.NotFound(
+                new ProblemDetails
+                {
+                    Status = StatusCodes.Status404NotFound,
+                    Title = $"crateside has no track for {trackKey}",
+                }
+            );
+
+        switch (remove ? exclusions.Remove(found, request) : exclusions.Add(found, request))
+        {
+            case MeasuringOutcome.Changed(var result):
+                await tracks.RefreshAsync(ct);
+
+                return TypedResults.Ok(result);
+            case MeasuringOutcome.Refused(var status, var why):
+                return TypedResults.Problem(
+                    why,
+                    statusCode: status,
+                    title: status is StatusCodes.Status404NotFound
+                        ? "No such stretch"
+                        : "Not changed"
                 );
             default:
                 throw new UnreachableException();

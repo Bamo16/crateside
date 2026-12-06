@@ -703,6 +703,34 @@ activity and `actions.jsonl` (`by`) as a `MarkSet` or `MarkCleared`.
 - The answer (200) gives the track's `videoId`, its `song` and every mark it now has. Asking for the
   state it already has changes and records nothing. An unknown track is a 404.
 
+## `POST` and `DELETE /api/tracks/{trackKey}/measuring-exclusions`
+
+Marks a track, or one stretch of it, as not fit for measuring detectors, or lifts it, through the
+store the track page's strip uses (ADR 0085). Recorded under who asked as a `MarkSet` or
+`MarkCleared` ("Not fit for measuring") in the song's activity and `actions.jsonl`, so the page shows
+what an agent marked. crateside's own tuning reading leaves a marked stretch out too.
+
+```json
+{
+  "requestedBy": "agent: coordination",
+  "startSeconds": 230.0,
+  "endSeconds": 277.0,
+  "reason": "Fade-out, then an answering-machine message"
+}
+```
+
+- **`requestedBy`** is required free text; blank is a 400.
+- **POST** takes `wholeTrack: true` (which replaces any stretches), or one stretch given as `range`,
+  typed as the strip takes it (`183–191` in Live's bars when the track has a warp, `2:22–3:39` when
+  it has none), or as `startSeconds` and `endSeconds` in seconds of the source file. **`reason`** is
+  required for both. Marking a stretch on a whole-track mark leaves only the stretch. A stretch
+  already marked is not added twice.
+- **DELETE** lifts the stretch given by `range` (as it was typed) or by `startSeconds` and
+  `endSeconds` (within half a second); a stretch that is not marked is a 404. With no stretch given
+  it clears the whole mark.
+- The answer (200) is the track's record as `GET /api/measuring-exclusions` lists it, with
+  `wholeTrack` false and no stretches when nothing is marked. An unknown track is a 404.
+
 ## `GET /art/{trackKey}`
 
 A track's cover as an image, outside the JSON schema and the OpenAPI document. `size=small` (the

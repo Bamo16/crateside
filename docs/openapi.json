@@ -370,6 +370,108 @@
           }
         }
       }
+    },
+    "/api/tracks/{trackKey}/measuring-exclusions": {
+      "post": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Mark the whole track, or one stretch of it, as not fit for measuring detectors, with the reason, recorded under who asked.",
+        "operationId": "MarkTrackNotFitForMeasuring",
+        "parameters": [
+          {
+            "name": "trackKey",
+            "in": "path",
+            "description": "The track key, as in /song/{trackKey}.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeasuringExclusionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackExclusion"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Lift one marked stretch (give its range, or startSeconds and endSeconds), or the whole mark when none is given, recorded under who asked.",
+        "operationId": "LiftTrackNotFitForMeasuring",
+        "parameters": [
+          {
+            "name": "trackKey",
+            "in": "path",
+            "description": "The track key, as in /song/{trackKey}.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeasuringExclusionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackExclusion"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2345,6 +2447,59 @@
           }
         },
         "description": "A song marked as not fit for measuring detectors: all of it, or the stretches given (ADR 0085)."
+      },
+      "MeasuringExclusionRequest": {
+        "type": "object",
+        "properties": {
+          "requestedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who is asking, as free text: `agent: coordination`, `maintainer`."
+          },
+          "wholeTrack": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "True to mark the whole track, which replaces any stretches."
+          },
+          "range": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The stretch as the strip takes it: bars in Live's ruler (`183–191`) when the track has a warp, `2:22–3:39` when it has none."
+          },
+          "startSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The stretch in seconds of the source file, in place of string? MeasuringExclusionRequest.Range.",
+            "format": "double"
+          },
+          "endSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why the track or stretch is not fit for measuring; required to mark, unused to remove."
+          }
+        },
+        "description": "What the track page's strip saves: the whole track or one stretch, and why."
       },
       "MeasuringExclusionsView": {
         "required": [

@@ -100,3 +100,15 @@ the store holds it under (the song, else the video ID), as `records.marks` is:
   lands where that warp puts it, which is where Live shows it.
 - The harness side (reading the endpoint, leaving the stretches out, reporting the share left out,
   the review list) is filed in the harness repos.
+
+## Amended (2026-12-06, #206)
+
+- **An agent can write the mark.** `POST /api/tracks/{trackKey}/measuring-exclusions` marks the
+  whole track or one stretch (`range` as typed, or `startSeconds` and `endSeconds`) with the required
+  reason, and `DELETE` on the same path lifts one stretch, or the whole mark when none is given. Both
+  take `requestedBy` and record it as the Activity note's *by*, as the track marks' endpoints do, so
+  the maintainer can tell what an agent marked from what he did. Details in `docs/api.md`.
+- **crateside's own readings skip the mark.** The detune pass ([ADR 0101](0101-a-detune-brings-a-track-to-a-440-in-its-clip.md)) skips
+  a whole-track mark, and drops a 30 s stretch that overlaps marked stretches by more than half,
+  placing it at the nearest clear spot not already read. A mark made after a track was decided does
+  not undo that decision; the next keydetect build decides it again over the clear stretches.

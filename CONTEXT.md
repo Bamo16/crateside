@@ -389,7 +389,8 @@ by hand; everything below describes candidates against it.
 - **Not fit for measuring** — a mark on a track, or on stretches of it, that the harnesses leave out
   when scoring detectors, each with a reason. Stretches are typed in Live's bars with a warp and in
   `m:ss` without, and kept in seconds of the source. In the ledger's `MeasuringExclusions` table by
-  song, and served at `/api/measuring-exclusions`
+  song, served at `/api/measuring-exclusions` and written there by agents, who are named in the
+  Activity note, and left out by crateside's own detune pass too
   ([ADR 0085](docs/adr/0085-a-track-or-a-stretch-of-it-can-be-marked-unfit-for-measuring-detectors.md)).
   It is not a **Track mark** and not a Collection.
 - **Page choice** — the person's correction to a track's lookup, on the song page: *Not this song* on
