@@ -112,3 +112,7 @@ own. Nothing is re-judged.
 - The thresholds in row 10 and 11 are small measurements (27 tracks); a better count is a reason to move them.
 - keydetect-harness keeps its words; its `docs/adding-tracks.md` §1a may add that crateside's API carries each
   page's tier and the corpus confidence as leads. That is its maintainer's to add.
+- **Amended 2026-12-06 (#253):** the song page's header no longer unfolds the readings. The basis line
+  links down to the Evidence section (`#evidence`) and carries the readings as its hover text, one per
+  line; the Evidence section lists the same readings under its heading. An unfold grew the header, whose
+  tiles are sized from the cover.

@@ -17,6 +17,24 @@ public static class KeyText
 
     public static string BasisWord(string? word) => word ?? "—";
 
+    /// <summary>What a verdict rests on, one reading per line: each detector, the pages, the maintainer's ear, the corpus rank.</summary>
+    public static IReadOnlyList<string> BasisReadings(VerdictBasis basis) =>
+        [
+            .. basis.Readings.Select(reading =>
+                $"{reading.Name}: {(reading.Stance is DetectorStance.Unread ? "never read it" : $"{Spell(reading.Key)}{(reading.Confidence is { } r ? $" ({r:0.00})" : "")}, {reading.Stance.ToString().ToLowerInvariant()}")}"
+            ),
+            .. basis.Pages.Select(page =>
+                $"{(page.IsCounted ? page.Why : $"{page.Why}, shown, not counted")}: {(page.Stance is PageStance.Agrees ? "agrees" : $"states {Spell(page.StatedKey)}")}"
+            ),
+            .. basis.YourEar is { } ear ? (string[])[$"your ear: {ear}"] : [],
+            .. basis.Corpus is { } corpus
+                ? (string[])
+                    [
+                        $"as keydetect-harness would rank these pages: {corpus.ToString().ToLowerInvariant()}",
+                    ]
+                : [],
+        ];
+
     /// <summary>The song page's basis tile: the basis word, or the outcome of a withheld verdict.</summary>
     public static string Headline(LedgerRun? verdict) =>
         verdict?.Basis is { Word: { } word } ? word

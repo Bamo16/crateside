@@ -22,6 +22,13 @@
     color: var(--text-60);
 }
 
+.basis-readings {
+    margin: 0.5rem 0 0;
+    padding-left: 1.1rem;
+    font-size: 12.5px;
+    color: var(--text-60);
+}
+
 .to-timeline {
     color: var(--text-75);
     text-decoration: underline;

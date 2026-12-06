@@ -24,6 +24,15 @@
                     <text> · </text><a class="to-timeline" href="@WarpViewLink">@windows</a>
                 }
             </p>
+            @if (Basis is { } basis)
+            {
+                <ul class="basis-readings" aria-label="What the verdict rests on">
+                    @foreach (var line in KeyText.BasisReadings(basis))
+                    {
+                        <li>@line</li>
+                    }
+                </ul>
+            }
         </div>
         @if (Subject is not null)
         {
@@ -434,6 +443,10 @@
     /// <summary>What the verdict rested on, in one line under the head.</summary>
     [Parameter]
     public string? Summary { get; set; }
+
+    /// <summary>What the verdict rests on, listed under the head; null for none.</summary>
+    [Parameter]
+    public VerdictBasis? Basis { get; set; }
 
     /// <summary>Whether the run is no verdict at all: the evidence of a track the rules left open.</summary>
     [Parameter]

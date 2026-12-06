@@ -190,20 +190,9 @@ h1 {
     vertical-align: top;
 }
 
-/* The headline cell's third row: the basis line, its toggle and the note stack here, not in
-   separate grid rows (#250). The open details grow the row, so nothing here is clamped as a block. */
+/* The headline cell's third row: the basis line and the note stack here, not in separate grid rows (#250). */
 .basis-notes {
     min-width: 0;
-}
-
-/* With nothing in the basis cell's foot, the notes run on into the foot's row (beside the tempo
-   strip), so the open list fills that space instead of growing the header. */
-.cells.has-foot .cell:has(> .cell-foot:empty) .basis-notes {
-    grid-row: span 2;
-}
-
-.cells.has-foot .cell:has(> .cell-foot:empty) > .cell-foot {
-    display: none;
 }
 
 .basis-notes .note {
@@ -214,27 +203,12 @@ h1 {
     margin-bottom: 11px;
 }
 
-.basis-details {
-    padding: 0 22px 4px;
-    font-size: 12.5px;
-    color: var(--text-60);
+a.basis-line {
+    text-decoration: none;
 }
 
-.basis-details summary {
-    cursor: pointer;
-}
-
-.basis-details ul {
-    margin: 4px 0 0;
-    padding-left: 16px;
-    /* The list adds nothing to its column's intrinsic width: it wraps inside the tile instead of widening it, so opening it moves no other tile (#253). */
-    contain: inline-size;
-    overflow-wrap: anywhere;
-}
-
-/* header-cover.js measures the strip with the lists hidden, so the cover keeps the closed height when one opens (#253). */
-.hs.measuring .basis-details ul {
-    display: none;
+a.basis-line:hover {
+    color: var(--text);
 }
 
 .note {
