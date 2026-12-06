@@ -125,3 +125,30 @@ Stated neutrally; none are answered here.
 8. What is the narrowest width the header must support in the four-column layout before it falls back to the two-by-two layout?
 9. Does the "Where it is" cell belong in the header, given the stage flow strip and Player sit directly below it?
 10. Should unconfirmed key changes (hypotheses) appear in the header's Key cell, or only where they can be judged?
+
+## 6. Answers (2026-12-06)
+
+1. **At a glance:** title, key, BPM, state, cover. The confidence word may leave the header, but it
+   must appear somewhere on the page; if the basis word leaves too, confidence becomes the more
+   useful of the two to keep.
+2. **To Evidence:** all of it may go, on one condition: the header must show at a glance that the
+   reading is more than the one key (sections in different keys, a key change). The listed key plus
+   an indicator is enough if the indicator reveals the detail on hover, jumps to it on click, or
+   both, so the reader can tell which section (verse, chorus…) the key belongs to and which part
+   needs care in a mashup.
+3. **Basis word:** keep it beside confidence if the set of basis words is known and short (a
+   bounded length); its details go to Evidence, likely at the top of the "why" section.
+4. **Ableton tag note:** drop it from the header. Tagging is near universal, and the samples table
+   already has an Ableton key column.
+5. **Tempo note:** likely moves out of the header. Whatever stays must be short: "Your warp holds one
+   tempo, but the beat jumps partway through. That takes a marker in Live where it jumps, not a
+   retype." loses its second sentence, which is hard to parse ("jumps", "retype"). The expected
+   maximum length decides where it can live.
+6. **Release facts:** further down the page; the year may stay in the meta line.
+7. **Cover:** a fixed size, independent of the content (decided with the rebuild;
+   `header-cover.js` goes).
+8. **Breakpoint:** set during the rebuild from the screenshots in §4.
+9. **Where it is:** remove the cell. The stage strip has spare width for a short Library / Staging
+   callout, which replaces it.
+10. **Unconfirmed key changes:** a flag or indicator only, as in answer 2, never a paragraph of
+    timings, detector names and scores in the header.
