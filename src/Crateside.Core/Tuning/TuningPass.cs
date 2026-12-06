@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Crateside.Core.KeyDetection;
 using Crateside.Core.Ledger;
+using Crateside.Core.Marks;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Warps;
 
@@ -16,11 +17,13 @@ public sealed class TuningPass(
     SidecarWriter writer,
     TuningStore store,
     TimeProvider clock,
-    StageNotes? notes = null
+    StageNotes? notes = null,
+    ITrackExclusions? exclusions = null
 )
 {
     private const int Stretches = 5;
     private const double StretchSeconds = 30;
+    private const double Step = 5;
 
     private readonly HashSet<string> _unread = [with(StringComparer.Ordinal)];
 
@@ -173,10 +176,16 @@ public sealed class TuningPass(
         CancellationToken ct
     )
     {
-        if (_unread.Contains(track.TrackKey) || track.ReadFrom is not { } audio)
+        var marked = exclusions?.OfTrack(track.TrackKey);
+
+        if (
+            _unread.Contains(track.TrackKey)
+            || track.ReadFrom is not { } audio
+            || marked is { WholeTrack: true }
+        )
             return null;
 
-        var readings = await ReadAsync(audio, track.Duration, ct);
+        var readings = await ReadAsync(audio, track.Duration, marked?.Stretches ?? [], ct);
 
         if (readings.Count < TuningVerdict.SteadyReadings)
         {
@@ -225,16 +234,14 @@ public sealed class TuningPass(
     private async Task<IReadOnlyList<double>> ReadAsync(
         string audio,
         TimeSpan? duration,
+        IReadOnlyList<MeasuringStretch> marked,
         CancellationToken ct
     )
     {
-        var stretches = Math.Min(Stretches, (int)((duration?.TotalSeconds ?? 0) / StretchSeconds));
         List<double> readings = [];
 
-        for (var i = 0; i < stretches; i++)
+        foreach (var start in Starts(duration?.TotalSeconds ?? 0, marked))
         {
-            var middle = duration!.Value.TotalSeconds * (i + 0.5) / stretches;
-            var start = Math.Max(0, middle - StretchSeconds / 2);
             var window = new RunWindow(start, start + StretchSeconds, null, null);
 
             if (
@@ -247,6 +254,73 @@ public sealed class TuningPass(
         }
 
         return readings;
+    }
+
+    /// <summary>
+    /// Where the stretches start: spread across the track, each dropped where more than half of it
+    /// is marked not fit for measuring (ADR 0085) and placed at the nearest clear spot instead.
+    /// </summary>
+    internal static IReadOnlyList<double> Starts(
+        double seconds,
+        IReadOnlyList<MeasuringStretch> marked
+    )
+    {
+        var stretches = Math.Min(Stretches, (int)(seconds / StretchSeconds));
+        var latest = Math.Max(0, seconds - StretchSeconds);
+        List<double> chosen = [];
+
+        for (var i = 0; i < stretches; i++)
+        {
+            var start = Math.Max(0, seconds * (i + 0.5) / stretches - StretchSeconds / 2);
+
+            if (Clear(start, marked, chosen, strict: false))
+            {
+                chosen.Add(start);
+
+                continue;
+            }
+
+            var elsewhere = Enumerable
+                .Range(0, (int)(latest / Step) + 2)
+                .Select(step => Math.Min(latest, step * Step))
+                .OrderBy(candidate => Math.Abs(candidate - start))
+                .FirstOrDefault(candidate => Clear(candidate, marked, chosen, strict: true), -1);
+
+            if (elsewhere >= 0)
+                chosen.Add(elsewhere);
+        }
+
+        return [.. chosen.Order()];
+    }
+
+    private static bool Clear(
+        double start,
+        IReadOnlyList<MeasuringStretch> marked,
+        List<double> chosen,
+        bool strict
+    ) =>
+        Overlap(start, marked) <= StretchSeconds / 2
+        && !(strict && chosen.Any(other => Math.Abs(other - start) < StretchSeconds));
+
+    /// <summary>Seconds of the stretch starting here that lie inside a marked stretch, counted once where marks overlap.</summary>
+    private static double Overlap(double start, IReadOnlyList<MeasuringStretch> marked)
+    {
+        var end = start + StretchSeconds;
+        var covered = 0.0;
+        var from = start;
+
+        foreach (var each in marked.OrderBy(stretch => stretch.StartSeconds))
+        {
+            var (low, high) = (Math.Max(from, each.StartSeconds), Math.Min(end, each.EndSeconds));
+
+            if (high > low)
+            {
+                covered += high - low;
+                from = high;
+            }
+        }
+
+        return covered;
     }
 
     private bool WriteTo(TuningTrack track, TuningEntry entry)

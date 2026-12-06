@@ -1,6 +1,7 @@
 using AbleKit.Analysis;
 using Crateside.Core.KeyDetection;
 using Crateside.Core.Ledger;
+using Crateside.Core.Marks;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Pairing;
 using Crateside.Core.Tuning;
@@ -337,6 +338,76 @@ public sealed class TuningPassTests : IDisposable
         Assert.Equal(-17.5f, AnalysisFile.Read($"{Instrumental}.asd").Clip.PitchFine);
     }
 
+    [Fact]
+    public async Task A_stretch_that_is_mostly_marked_not_fit_for_measuring_is_read_elsewhere()
+    {
+        var detectors = new FixedDetectors([16, 18, 17.5, 17, 17.5]);
+        var pass = Pass(
+            detectors,
+            exclusions: Marked(Stretch(270, 300)) // the voicemail at the end of five minutes
+        );
+        Saved(Instrumental, Vocal);
+
+        Assert.True(
+            await pass.SettleAsync(
+                Track() with
+                {
+                    Duration = TimeSpan.FromMinutes(5),
+                },
+                TestContext.Current.CancellationToken
+            )
+        );
+
+        Assert.Equal(5, detectors.Windows.Count);
+        Assert.All(
+            detectors.Windows,
+            window => Assert.True(Math.Min(window.End, 300) - Math.Max(window.Start, 270) <= 15)
+        );
+        Assert.Equal(-17.5f, AnalysisFile.Read($"{Instrumental}.asd").Clip.PitchFine);
+    }
+
+    [Fact]
+    public void A_stretch_less_than_half_marked_stays_where_it_was()
+    {
+        Assert.Equal([3, 39, 75, 111, 147], TuningPass.Starts(180, [Stretch(150, 160)]));
+        Assert.DoesNotContain(147, TuningPass.Starts(180, [Stretch(140, 180)]));
+    }
+
+    [Fact]
+    public async Task A_track_marked_whole_is_not_read_or_decided()
+    {
+        var store = new TuningStore();
+        var detectors = new FixedDetectors([16, 18, 17.5, 17, 17.5]);
+        var pass = Pass(detectors, store, exclusions: Marked(whole: true));
+        Saved(Instrumental, Vocal);
+
+        Assert.False(await pass.SettleAsync(Track(), TestContext.Current.CancellationToken));
+
+        Assert.Empty(detectors.Windows);
+        Assert.Null(store.Of(TrackKey));
+    }
+
+    private static MeasuringStretch Stretch(double start, double end) =>
+        new()
+        {
+            StartSeconds = start,
+            EndSeconds = end,
+            Typed = $"{start}–{end}",
+            Reason = "a voicemail",
+        };
+
+    private static Marks Marked(MeasuringStretch? stretch = null, bool whole = false) =>
+        new(
+            whole
+                ? new MeasuringExclusion { Song = TrackKey, Reason = "no steady pitch" }
+                : new MeasuringExclusion { Song = TrackKey, Stretches = [stretch!] }
+        );
+
+    private sealed class Marks(MeasuringExclusion marked) : ITrackExclusions
+    {
+        public MeasuringExclusion? OfTrack(string trackKey) => marked;
+    }
+
     private TuningTrack Track(params string[] samples) =>
         new(
             TrackKey,
@@ -355,7 +426,8 @@ public sealed class TuningPassTests : IDisposable
     private static TuningPass Pass(
         FixedDetectors detectors,
         TuningStore? store = null,
-        StageNotes? notes = null
+        StageNotes? notes = null,
+        ITrackExclusions? exclusions = null
     ) =>
         new(
             detectors,
@@ -367,7 +439,8 @@ public sealed class TuningPassTests : IDisposable
             ),
             store ?? new TuningStore(),
             new FakeTimeProvider(),
-            notes
+            notes,
+            exclusions
         );
 
     private static void Saved(params string[] samples)
@@ -389,6 +462,8 @@ public sealed class TuningPassTests : IDisposable
     {
         public int Reads { get; private set; }
 
+        public List<RunWindow> Windows { get; } = [];
+
         public string? Build { get; set; } = "build-a";
 
         public double[] Readings { get; set; } = readings;
@@ -397,8 +472,11 @@ public sealed class TuningPassTests : IDisposable
             string audioPath,
             RunWindow? window,
             CancellationToken ct = default
-        ) =>
-            Task.FromResult<KeydetectReading>(
+        )
+        {
+            Windows.AddRange(window is null ? [] : [window]);
+
+            return Task.FromResult<KeydetectReading>(
                 new KeydetectReading.Read(
                     MusicKey.FromString("C major")!,
                     0.8,
@@ -407,6 +485,7 @@ public sealed class TuningPassTests : IDisposable
                     TuningCents: Readings[Reads++ % Readings.Length]
                 )
             );
+        }
 
         public Task<DetectionOutcome> DetectAsync(
             string audioPath,
