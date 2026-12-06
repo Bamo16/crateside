@@ -678,6 +678,8 @@ public sealed class VerdictDrainerTests : IDisposable
         Assert.True(result.IsRefused);
         Assert.Equal(1, _control.Backoff.Refusals);
         Assert.False(_control.IsPaused);
+        Assert.True(_jobs.TryGet(TrackKey, JobStage.Verdict, out var job));
+        Assert.Equal(JobStatus.Held, job.Status);
     }
 
     [Fact]

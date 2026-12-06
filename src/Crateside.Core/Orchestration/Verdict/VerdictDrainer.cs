@@ -136,6 +136,23 @@ public sealed class VerdictDrainer(
                 result = VerdictResult.Failed(ex.Message);
             }
 
+            // Held, not Failed, as in the ordinary pass: a refusal is not this track's fault and
+            // carries no strike.
+            if (result is { IsRefused: true, Error: { } refusal })
+            {
+                var refused = control.Backoff.Refused(refusal, result.RetryAfter);
+
+                jobs.Record(
+                    order.TrackKey,
+                    JobStage.Verdict,
+                    JobStatus.Held,
+                    error: refused.Reason,
+                    heldUntil: refused.RetryAt
+                );
+
+                return result;
+            }
+
             jobs.Record(
                 order.TrackKey,
                 JobStage.Verdict,
@@ -152,9 +169,6 @@ public sealed class VerdictDrainer(
 
             switch (result)
             {
-                case { IsRefused: true, Error: { } reason }:
-                    control.Backoff.Refused(reason, result.RetryAfter);
-                    break;
 
                 case { IsAgentUnavailable: true }:
                     control.Pause();
