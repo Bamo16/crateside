@@ -124,6 +124,51 @@ public sealed class TrackTempoTests
     }
 
     [Fact]
+    public void A_drifting_readings_windows_at_half_its_figure_give_a_range_that_contains_it()
+    {
+        var reading = new BeatReading
+        {
+            Bpm = 184.2,
+            Windows = [91.3, 91.6, 92.4, 93.8, 93.5, 92.2, 91.8],
+        };
+
+        var range = TrackTempo.Of(null, reading, null)!.Range;
+
+        Assert.Equal(new TempoRange(182.6, 187.6), Rounded(range));
+    }
+
+    [Fact]
+    public void A_drifting_readings_windows_at_another_tempo_than_its_figure_give_no_range()
+    {
+        // Bohemian Rhapsody (#264): the whole file reads 206, its majority windows ~71, which
+        // folded by octaves sit at 281–293, outside the figure they would qualify.
+        var reading = new BeatReading
+        {
+            Bpm = 206.29295,
+            Windows =
+            [
+                142.06,
+                71.05,
+                70.46,
+                71.64,
+                70.51,
+                141.51,
+                149.46,
+                151.26,
+                206.67,
+                207.21,
+                73.23,
+            ],
+        };
+
+        var tempo = TrackTempo.Of(null, reading, null)!;
+
+        Assert.True(tempo.Drifts);
+        Assert.Empty(tempo.Windows);
+        Assert.Null(tempo.Range);
+    }
+
+    [Fact]
     public void A_drifting_warps_range_runs_from_its_5th_to_95th_percentile_window_not_its_bars()
     {
         var warp = new WarpTempo(129.9, TempoShape.Drifting, 69.5, 136.5, [])

@@ -95,7 +95,8 @@ public sealed record TrackTempo
             ? grid
             : null;
 
-    /// <summary>The source's windows in the octave of <see cref="Value"/>: a warp's four bars, a reading's 30 s, less its off-tempo ones.</summary>
+    /// <summary>The source's windows in the octave of <see cref="Value"/>: a warp's four bars, a reading's 30 s, less its off-tempo ones;
+    /// none from a reading whose windows, so folded, do not span its figure.</summary>
     public IReadOnlyList<TempoWindow> Windows =>
         this switch
         {
@@ -201,7 +202,7 @@ public sealed record TrackTempo
         var median = windows.Select(window => window.Bpm).Order().ElementAt(windows.Count / 2);
         var octave = Math.Pow(2, Math.Round(Math.Log2(Value / median)));
 
-        return
+        TempoWindow[] folded =
         [
             .. windows.Select(window => new TempoWindow(
                 window.Index * BeatReading.WindowSeconds,
@@ -209,6 +210,14 @@ public sealed record TrackTempo
                 window.Bpm * octave
             )),
         ];
+
+        // The majority windows can hold another tempo than the whole file's figure, not an
+        // octave of it (Bohemian Rhapsody: ~71 against 206): their range would qualify a figure
+        // it does not contain, so there are none to give (#264).
+        return
+            Value >= folded.Min(window => window.Bpm) && Value <= folded.Max(window => window.Bpm)
+            ? folded
+            : [];
     }
 }
 

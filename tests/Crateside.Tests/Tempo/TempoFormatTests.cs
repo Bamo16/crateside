@@ -156,6 +156,21 @@ public sealed class TempoFormatTests
     }
 
     [Fact]
+    public void A_drifting_reading_whose_windows_hold_another_tempo_gives_no_range_beside_its_figure()
+    {
+        var reading = new BeatReading
+        {
+            Bpm = 206.29,
+            Windows = [142.06, 71.05, 70.46, 71.64, 70.51, 141.51, 206.67, 207.21, 73.23],
+        };
+
+        var shown = TempoFormat.Format(TrackTempo.Of(null, reading, null)!);
+
+        Assert.Equal(("~206", "drifts · crateside's reading"), (shown.Text, shown.Note));
+        Assert.Equal(new TempoFlag("drifts"), shown.Flag);
+    }
+
+    [Fact]
     public void A_drift_under_one_percent_reads_as_less_than_one()
     {
         var warp = new WarpTempo(92.2, TempoShape.Drifting, 90.8, 93.5, [])
