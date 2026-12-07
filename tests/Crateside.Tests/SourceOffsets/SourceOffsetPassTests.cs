@@ -82,6 +82,35 @@ public sealed class SourceOffsetPassTests : IDisposable
     }
 
     [Fact]
+    public async Task A_source_renamed_with_its_track_keeps_its_measurement()
+    {
+        // Huey - Pop, Lock & Drop It (#219, 2026-12-06): the track rename dropped "(Main Version)"
+        // from both added sources' names in the library, and both were measured again.
+        var mix = Touch("mix", "mix.flac");
+        var source = Touch("library", "Song (Main Version) (Official Acappella).flac");
+        Remember(mix, source);
+        var renamed = Rename(source, "Song (Official Acappella).flac");
+
+        var measured = await Pass()
+            .SettleAsync(Pair(mix, renamed), TestContext.Current.CancellationToken);
+
+        Assert.False(measured);
+        Assert.Equal(0, _decoder.Calls);
+        Assert.Equal(renamed, _store.Of("added")!.Source.Path);
+    }
+
+    [Fact]
+    public void A_renamed_source_is_usable_at_its_new_name_before_any_pass_runs()
+    {
+        var mix = Touch("mix", "mix.flac");
+        var source = Touch("library", "Song (Main Version) (Official Acappella).flac");
+        Remember(mix, source);
+        var renamed = Rename(source, "Song (Official Acappella).flac");
+
+        Assert.True(_store.Of("added")!.IsUsableAt(renamed));
+    }
+
+    [Fact]
     public void A_second_move_of_the_same_source_is_new_work()
     {
         var staging = Pair("mix.flac", Path.Combine("staging", "source.flac"));
@@ -132,6 +161,15 @@ public sealed class SourceOffsetPassTests : IDisposable
         var target = Path.Combine(_root, folder, Path.GetFileName(path));
 
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.Move(path, target);
+
+        return target;
+    }
+
+    private static string Rename(string path, string name)
+    {
+        var target = Path.Combine(Path.GetDirectoryName(path)!, name);
+
         File.Move(path, target);
 
         return target;

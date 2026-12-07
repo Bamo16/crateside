@@ -290,10 +290,13 @@ which refused a plan that unticked every stem and the Source while added sources
     file changed since, waits for the measurement before the re-cut decides. The track's own
     drums guide is unchanged. The worker refreshes the rows after each measurement so the guide,
     if owed, is queued without waiting for another change.
-29. **A record follows its file when the file is moved**: the file at the new path has the same
-    name, size and modified time as measured, so the record stays standing, its stored path is
-    updated, and nothing is measured again (rule 2 counts size and modified time, not the folder).
-    The mix is treated the same way.
+29. **A record follows its file when the file is moved or renamed**: the file at the new path has
+    the same size and modified time as measured, so the record stays standing, its stored path is
+    updated, and nothing is measured again (rule 2 counts size and modified time, not the folder or
+    the name). The record is kept per added source, so a track rename that renames the file (the
+    track rename's move, as in rule 36) is not a change either (#219: a rename of Huey – *Pop, Lock
+    & Drop It* dropping "(Main Version)" had both added sources measured again). The mix is
+    treated the same way.
 30. **The warp view draws each lane's clip as a block on the grid (#229)**, the stretch outside it
     dimmed. The mix and its stems start at the mix's clip start. An added source starts at the
     mix's clip start too, which in its own file is `clip start - d` (rule 15); where its file

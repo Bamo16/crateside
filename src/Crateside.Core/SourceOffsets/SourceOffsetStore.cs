@@ -72,15 +72,13 @@ public sealed record FileStamp(string Path, long Length, DateTime Written)
 
     public bool Holds => Of(Path) == this;
 
-    /// <summary>Whether <paramref name="other"/> is this file wherever it now sits: same name, size and modified time.</summary>
+    /// <summary>
+    /// Whether <paramref name="other"/> is this file wherever it now sits and whatever it is now called:
+    /// same size and modified time. The record is kept per added source, so a move or a track rename
+    /// (which renames the file and keeps both) is not a change (ADR 0111, rules 2 and 29; #219).
+    /// </summary>
     public bool IsSameFileAs(FileStamp other) =>
-        Length == other.Length
-        && Written == other.Written
-        && string.Equals(
-            System.IO.Path.GetFileName(Path),
-            System.IO.Path.GetFileName(other.Path),
-            StringComparison.OrdinalIgnoreCase
-        );
+        Length == other.Length && Written == other.Written;
 }
 
 /// <param name="Mix">The track's full mix, the reference.</param>
