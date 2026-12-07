@@ -469,6 +469,10 @@
                         {
                             <span><span class="mono figure">@headline.Head<span class="zeros">@headline.Zeros</span></span> <span class="note">@headline.Brief</span></span>
                         }
+                        @if (group.Bars is not { Numerator: 4, Denominator: 4 })
+                        {
+                            <span class="note" title="Time signature">@group.Bars.Numerator/@group.Bars.Denominator</span>
+                        }
                     </span>
                     <div class="tempo-line" title="@("marker".ToQuantity(group.SharedMarkers.Count)) · @Headline?.Note">
                         @GridBox(gridLines, from, to)

@@ -86,6 +86,7 @@ public sealed class WarpTempoTests
     [Theory]
     [InlineData(7, 4, "7/4")]
     [InlineData(6, 8, "6/8")]
+    [InlineData(13, 8, "13/8")]
     [InlineData(4, 4, null)]
     public void A_sidecar_time_signature_other_than_four_four_is_the_meter(
         int numerator,

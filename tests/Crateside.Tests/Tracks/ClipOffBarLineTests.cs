@@ -42,6 +42,15 @@ public sealed class ClipOffBarLineTests
     }
 
     [Fact]
+    public void A_thirteen_eight_bar_is_six_and_a_half_beats_long()
+    {
+        var thirteenEight = BarRuler.Of(new TimeSignature(13, 8));
+
+        Assert.True(ClipStartPosition.Of(13, thirteenEight).OnBarLine);
+        Assert.False(ClipStartPosition.Of(12, thirteenEight).OnBarLine);
+    }
+
+    [Fact]
     public void A_row_is_flagged_when_any_sample_starts_its_clip_off_a_bar_line()
     {
         var row = Row(Sample(132), Sample(130.25));
