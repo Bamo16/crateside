@@ -47,3 +47,29 @@ several recordings that all score 100 at different lengths, and a hit's `length`
   already say these keeps them.
 - A track whose recording MusicBrainz lacks, or only has at another length, shows what it showed.
 - MusicBrainz sees one request a second from crateside, whichever lookup asks.
+
+## Amended, 2026-12-07: the year, label and cover are the song's first release
+
+MusicBrainz keeps a remaster, a remix or a new mix of a song as a recording of its own, first
+released on the reissue that carried it. A length match can land on one: Queen – *Bohemian
+Rhapsody* (`BSTsnWoslP4`) matched the 2001 DVD-Audio 5.1 mix (356 s against the original's 355 s),
+so the song page said 2001, DTS Entertainment and the DVD's cover. Re-fetching the 436 filled
+tracks on 2026-12-07, the rule above reproduced every stored year, so the fault was the rule and not
+the data.
+
+- **The length match still decides which recording the track is.**
+- **Then one more search** (`limit=100`) asks for recordings with the matched title, the first
+  credited artist's id and a first release no later than the matched year. Among those with the same
+  title (a remaster note dropped, a remix or version note kept) and the same artist ids, and an
+  official album, single or EP with no secondary type, the earliest gives the **year**, and its
+  earliest such release the **label and cover**. Nothing earlier keeps the matched recording's own.
+- **A take of its own is dated by itself.** A matched recording whose disambiguation says live,
+  acoustic, demo, karaoke, instrumental, remix, cover, unplugged, rehearsal or re-recorded looks for
+  nothing earlier, and such recordings are never taken as the original. A different mix of the same
+  take (a 5.1 or mono mix) is folded.
+- **A release with an empty date** counts as undated, not as the earliest.
+- **Existing fills are asked again.** A ledger migration drops every `Filled` row, so the worker
+  fills those tracks again in the background under this rule; `NoMatch` and `NoAnswer` rows stay.
+  Only MusicBrainz's side is dropped: a source's own year or label still wins on the page.
+- The tracks whose year or label change are listed in
+  [the 2026-12-07 note](../notes/2026-12-07-release-year-reissues.md).

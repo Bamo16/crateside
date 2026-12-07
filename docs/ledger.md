@@ -89,7 +89,7 @@ restores both. They change; a run does not.
   is rewritten.
 - **ReleaseFills**: what MusicBrainz said of a track's release ([ADR 0118](adr/0118-release-year-label-and-cover-are-filled-from-musicbrainz.md)),
   by `TrackKey`: `Outcome` (`Filled`, `NoMatch`, `NoAnswer`), `AskedAt`, `Attempts` (three unanswered
-  tries settle it), and for a match `RecordingId`, `ReleaseId` (the earliest official release),
+  tries settle it), and for a match `RecordingId`, `ReleaseId` (the song's first official album, single or EP),
   `Year`, `Label`, `ReleaseType` and `CoverFile` (a name in the covers folder). A source swap deletes
   the row.
 - **VocalAnswers**: the Lead or Sparse the person gave a vocal stem in Live (ADR 0087, 0090), by `Stem`

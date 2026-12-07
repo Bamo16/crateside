@@ -5,7 +5,7 @@ using Crateside.Core.Tracks;
 namespace Crateside.Core.MusicBrainz;
 
 /// <summary>
-/// Asks MusicBrainz which recording a track is and which release it first came out on, then the
+/// Asks MusicBrainz which recording a track is and which release its song first came out on, then the
 /// Cover Art Archive for that release's front cover (ADR 0118).
 /// </summary>
 public sealed class ReleaseLookup(
@@ -35,8 +35,20 @@ public sealed class ReleaseLookup(
         {
             using var search = await SearchAsync(artist, title, ct);
 
-            if (RecordingMatcher.Pick(search.RootElement, duration) is not { } match)
+            if (RecordingMatcher.Pick(search.RootElement, duration) is not { } picked)
                 return new ReleaseFill(trackKey, ReleaseFillOutcome.NoMatch, at, 0);
+
+            var match = picked;
+
+            if (RecordingMatcher.EarlierQuery(picked) is { } earlierQuery)
+            {
+                using var earlier = await GetJsonAsync(
+                    $"https://musicbrainz.org/ws/2/recording?query={Uri.EscapeDataString(earlierQuery)}&limit=100&fmt=json",
+                    ct
+                );
+
+                match = RecordingMatcher.Original(picked, earlier.RootElement);
+            }
 
             var label = match.Release is { } release ? await LabelOfAsync(release.Id, ct) : null;
             var cover = match.Release is { } front

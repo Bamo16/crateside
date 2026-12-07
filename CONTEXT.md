@@ -42,7 +42,7 @@ the views, and running the workflow.
 - **Release** — what a track's source says about the release it came from: album, album artist,
   track and disc numbers, genre, composer, organization, a year that says whether it is a release
   year or an upload date, and the cover. MusicBrainz's side is kept apart as a **release fill**
-  (year, label, cover of the matched recording's earliest official release); the song page shows
+  (year, label, cover of the matched song's first official album, single or EP); the song page shows
   the source's value, else the fill's, and says which (ADR 0118).
 - **Inbox** — the folder crateside consumes: audio files and zips saved there become tracks.
 - **Source video ID** — the YouTube video identifier a YouTube track came from, embedded in each stem

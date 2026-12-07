@@ -1,0 +1,255 @@
+{
+ "count": 236,
+ "recordings": [
+  {
+   "id": "2bb98783-c4e2-49a3-af3b-650ba7a8ec14",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 353000,
+   "disambiguation": "karaoke",
+   "first-release-date": "2007-10-02",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "93e87ebe-5a66-4793-a962-30691956bda9",
+     "status": "Official",
+     "date": "2007-10-02",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "9b310a50-db21-43a9-8386-1952c5982f01",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 314506,
+   "first-release-date": "1991",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "e81ede4f-be73-4007-95e8-7bb38c7e3c0d",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 338200,
+   "disambiguation": "live, 1982-06-05: Milton Keynes Bowl, Buckinghamshire, England, UK",
+   "first-release-date": "2004-10-24",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "f576d74d-2df0-3318-886f-a5d7a78671e1",
+     "status": "Official",
+     "date": "2004-10-24",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "e4f06df3-0187-41f1-bed7-84b5d6b5b5c2",
+     "status": "Official",
+     "date": "2004-10-25",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "c165e390-b67a-44f4-ac76-ed23d5f3f522",
+     "status": "Official",
+     "date": "2004-10-25",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "2dc11e11-bc22-4cf2-966b-e38683a025d4",
+     "status": "Official",
+     "date": "2004-10-25",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "aa0e355a-7bd7-48a7-8612-e085ef7ce02e",
+     "status": "Official",
+     "date": "2004-10-27",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "c3f1d264-5544-4a3b-9752-8dcc3ed8b2df",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 326774,
+   "disambiguation": "live, 1981-02-16: Nippon Budokan, Tokyo, Japan",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "41371bec-026d-4870-be67-625f9b2551ca",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 356000,
+   "disambiguation": "2002 5.1 mix",
+   "first-release-date": "2002",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "a8f9aae5-4b43-3729-bfa0-890e639ddec2",
+     "status": "Official",
+     "date": "2002",
+     "release-group": {
+      "primary-type": "Album"
+     }
+    },
+    {
+     "id": "4dff2c59-0907-4a36-b18b-462a17909d35",
+     "status": "Official",
+     "date": "2013",
+     "release-group": {
+      "primary-type": "Album"
+     }
+    }
+   ]
+  },
+  {
+   "id": "40041b26-3edd-4ccc-aab4-32502638f145",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 320173,
+   "disambiguation": "live",
+   "first-release-date": "1992-01",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "ecfa6746-7bc4-4088-ace6-d209477bd63f",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 135266,
+   "disambiguation": "live, 1976-09-18: Hyde Park, London, England, UK",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "f1248820-11bf-4c35-8b70-0660b05325e5",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 338333,
+   "disambiguation": "live, 1985-05-11: Yoyogi Auditorium, Tokyo, Japan",
+   "first-release-date": "1992",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "b4302b20-4ae4-4fa7-8c1a-33ffe0bb9c4a",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 326000,
+   "first-release-date": "1992",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "b4c0fd8d-38b4-4c64-ae48-5b0b28b91379",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "disambiguation": "live, 1977-12-11: The Summit, Houston, TX, USA",
+   "first-release-date": "2017",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  }
+ ]
+}
