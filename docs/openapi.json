@@ -1009,7 +1009,7 @@
               "number",
               "string"
             ],
-            "description": "The whole file's tempo, or null when the filter reported none.",
+            "description": "The whole file's tempo as the filter read it, or null when the filter reported none.",
             "format": "double"
           },
           "confidence": {
@@ -5933,6 +5933,16 @@
                 "$ref": "#/components/schemas/TempoRange"
               }
             ]
+          },
+          "foldedFrom": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The reading as the filter read it, where the headline is that reading folded into the range (#265).",
+            "format": "double"
           }
         },
         "description": "A BPM as crateside shows it: the value, where it came from, and the figures behind it (ADR 0049, 0050)."
@@ -6571,7 +6581,7 @@
               "number",
               "string"
             ],
-            "description": "The tempo written: the reading's, refined on the transients (ADR 0050).",
+            "description": "The tempo written: the reading's, refined on the transients (ADR 0050) and folded into the range (ADR 0123).",
             "format": "double"
           },
           "readBpm": {
@@ -6580,7 +6590,7 @@
               "number",
               "string"
             ],
-            "description": "The reading's tempo before it was refined.",
+            "description": "The reading's tempo before it was refined or folded.",
             "format": "double"
           },
           "markerSeconds": {
@@ -6633,6 +6643,16 @@
             "description": "The confidence the downbeat had to reach to be used, when this was written.",
             "format": "double"
           },
+          "fold": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WrittenFold"
+              }
+            ]
+          },
           "beatFrom": {
             "$ref": "#/components/schemas/AutoWarpBeat"
           },
@@ -6648,6 +6668,28 @@
           }
         },
         "description": "An auto warp as written: its tempo and marker, the reading they came from, and why the marker got its beat (#176)."
+      },
+      "WrittenFold": {
+        "required": [
+          "doubled",
+          "limit"
+        ],
+        "type": "object",
+        "properties": {
+          "doubled": {
+            "type": "boolean"
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The floor when doubled, the ceiling when halved, as it stood when the warp was written.",
+            "format": "int32"
+          }
+        },
+        "description": "An auto warp's tempo folded into the range, and the limit that sent it there (ADR 0123)."
       },
       "WrittenShift": {
         "required": [

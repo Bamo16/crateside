@@ -239,8 +239,8 @@ public sealed record WrittenShift(
 );
 
 /// <summary>An auto warp as written: its tempo and marker, the reading they came from, and why the marker got its beat (#176).</summary>
-/// <param name="Bpm">The tempo written: the reading's, refined on the transients (ADR 0050).</param>
-/// <param name="ReadBpm">The reading's tempo before it was refined.</param>
+/// <param name="Bpm">The tempo written: the reading's, refined on the transients (ADR 0050) and folded into the range (ADR 0123).</param>
+/// <param name="ReadBpm">The reading's tempo before it was refined or folded.</param>
 /// <param name="MarkerBeat">The marker's beat within its bar, 0 being the downbeat.</param>
 /// <param name="ReadBeatSeconds">The reading's beat, which picked the 16th the transients' fold placed the marker in; null when the fold chose alone.</param>
 /// <param name="Downbeat">The reading's downbeat, used or not; null when it read none.</param>
@@ -253,7 +253,8 @@ public sealed record WrittenAutoWarp(
     double? ReadBeatSeconds,
     ReadDownbeat? Downbeat,
     AutoWarpBar BarFrom,
-    double DownbeatSureAt
+    double DownbeatSureAt,
+    WrittenFold? Fold = null
 )
 {
     public AutoWarpBeat BeatFrom =>
@@ -268,7 +269,7 @@ public sealed record WrittenAutoWarp(
     public static WrittenAutoWarp Of(AutoWarpGrid grid, double bpm, WarpMarker marker) =>
         new(
             bpm,
-            grid.Bpm,
+            grid.ReadBpm,
             marker.Seconds,
             marker.Beat,
             grid.BeatSeconds,
@@ -281,9 +282,16 @@ public sealed record WrittenAutoWarp(
                     AutoWarpBar.UnsureDownbeat,
                 _ => AutoWarpBar.NotInFours,
             },
-            AutoWarpGrid.DownbeatSureAt
+            AutoWarpGrid.DownbeatSureAt,
+            grid.Factor == 1
+                ? null
+                : new(grid.Factor > 1, grid.Factor > 1 ? grid.Range.Floor : grid.Range.Ceiling)
         );
 }
+
+/// <summary>An auto warp's tempo folded into the range, and the limit that sent it there (ADR 0123).</summary>
+/// <param name="Limit">The floor when doubled, the ceiling when halved, as it stood when the warp was written.</param>
+public sealed record WrittenFold(bool Doubled, int Limit);
 
 /// <summary>Where an auto warp's marker took its beat from.</summary>
 public enum AutoWarpBeat

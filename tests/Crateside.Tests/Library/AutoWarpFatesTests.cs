@@ -1,6 +1,7 @@
 using Crateside.Core.Ableton;
 using Crateside.Core.Beats;
 using Crateside.Core.Library;
+using Crateside.Core.Tempo;
 
 namespace Crateside.Tests.Library;
 
@@ -77,7 +78,14 @@ public sealed class AutoWarpFatesTests
     [InlineData(60)]
     [InlineData(240)]
     public void An_auto_warp_at_half_or_double_the_tempo_was_retyped(double bpm) =>
-        Assert.Equal(AutoWarpFate.OtherOctave, AutoWarpFates.Of(Reading(bpm), Warp));
+        Assert.Equal(
+            AutoWarpFate.OtherOctave,
+            AutoWarpFates.Of(Reading(bpm) with { Fold = TempoFold.None }, Warp)
+        );
+
+    [Fact]
+    public void A_reading_the_range_folds_onto_the_warps_tempo_is_judged_at_the_folded_tempo() =>
+        Assert.Equal(AutoWarpFates.Of(Reading(120), Warp), AutoWarpFates.Of(Reading(240), Warp));
 
     [Fact]
     public void A_reading_that_drifts_gives_no_auto_warp()

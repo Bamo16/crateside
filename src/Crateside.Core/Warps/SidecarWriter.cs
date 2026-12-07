@@ -193,8 +193,10 @@ public sealed class SidecarWriter(
                         ct
                     );
 
-            var warp = AutoWarp(timing.Bpm, firstBeat, grid.DownbeatSeconds);
-            var autoWarp = WrittenAutoWarp.Of(grid, timing.Bpm, warp.Markers[0]);
+            var bpm = timing.Bpm * grid.Factor;
+            var marker = KeptBeat(firstBeat, grid.DownbeatSeconds, timing.Bpm, grid.Factor);
+            var warp = AutoWarp(bpm, marker, grid.DownbeatSeconds);
+            var autoWarp = WrittenAutoWarp.Of(grid, bpm, warp.Markers[0]);
 
             if (
                 own is { IsAutoWarp: true, Analysis: { Clip.LoopStart: 0 } kept }
@@ -212,15 +214,7 @@ public sealed class SidecarWriter(
                 null,
                 await GainAsync(target, ct),
                 analysis =>
-                    (
-                        AutoWarp(
-                            warp,
-                            timing.Bpm,
-                            (double)audio.Frames / audio.SampleRate,
-                            analysis
-                        ),
-                        timing.Bpm
-                    ),
+                    (AutoWarp(warp, bpm, (double)audio.Frames / audio.SampleRate, analysis), bpm),
                 autoWarp: autoWarp
             );
         }
@@ -470,6 +464,20 @@ public sealed class SidecarWriter(
             _ => throw new UnreachableException(),
         };
 
+    /// <summary>A halved tempo keeps every other beat, or every fourth: the first beat that is a kept one when the downbeat is sure, else the first beat itself (#265).</summary>
+    private static double KeptBeat(double first, double? downbeat, double readBpm, double factor)
+    {
+        if (factor >= 1 || downbeat is not { } bar)
+            return first;
+
+        var kept = (long)Math.Round(1 / factor);
+        var readBeat = 60 / readBpm;
+        var index = (long)Math.Round((first - bar) / readBeat);
+        var skipped = (kept - index % kept) % kept;
+
+        return first + skipped * readBeat;
+    }
+
     /// <summary>
     /// One marker on the first beat (#72), numbered within its bar from the downbeat when there is one,
     /// else as a downbeat, with bar lines on every fourth beat from 0 (ADR 0054).
@@ -545,7 +553,7 @@ public sealed class SidecarWriter(
         CancellationToken ct
     )
     {
-        var key = (reference, new FileInfo(reference).Length, grid.Bpm, grid.BeatSeconds);
+        var key = (reference, new FileInfo(reference).Length, grid.ReadBpm, grid.BeatSeconds);
 
         if (_timings.TryGetValue(key, out var kept))
             return kept;
@@ -560,7 +568,7 @@ public sealed class SidecarWriter(
             audio,
             key.Length
         );
-        var tempo = Refined(grid.Bpm, transients, audio.SampleRate);
+        var tempo = Refined(grid.ReadBpm, transients, audio.SampleRate);
 
         return _timings[key] = new AutoWarpTiming(
             tempo,

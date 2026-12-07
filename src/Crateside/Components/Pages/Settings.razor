@@ -5,6 +5,7 @@
 @implements IDisposable
 
 @using System.Diagnostics
+@using System.Globalization
 @using Crateside.Core
 @using Crateside.Core.Ableton
 @using Crateside.Core.Imports
@@ -14,6 +15,7 @@
 @using Crateside.Core.Orchestration.Verdict
 @using Crateside.Core.Playlist
 @using Crateside.Core.Quota
+@using Crateside.Core.Tempo
 @using Crateside.Core.Tracks
 @using Crateside.Core.Warps
 @using Crateside.Core.WorkLists
@@ -347,6 +349,27 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
                         }
                     </div>
                     <span class="status">@AutoWarpNote(AutoWarp)</span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="name">
+                    <span>Tempo range<InfoTip Text="A steady reading below the floor is doubled and one above the ceiling halved, until it falls inside. A saved warp, and a tempo you set with ×2 or /2, are never folded." /></span>
+                    <span class="gist">The floor and ceiling a steady reading's tempo is folded into.</span>
+                </div>
+                <div class="control">
+                    <div class="field">
+                        <label>Floor
+                            <input id="tempo-floor" type="number" min="@TempoFold.Lowest" max="@TempoFold.Highest" step="1"
+                                   value="@_floorText" @onchange="OnFloorChanged" />
+                        </label>
+                        <label>Ceiling
+                            <input id="tempo-ceiling" type="number" min="@TempoFold.Lowest" max="@TempoFold.Highest" step="1"
+                                   value="@_ceilingText" @onchange="OnCeilingChanged" />
+                        </label>
+                        <button class="outline" id="tempo-reset" @onclick="ResetTempoRange">Back to @TempoFold.DefaultFloor and @TempoFold.DefaultCeiling</button>
+                    </div>
+                    <span class="status" id="tempo-status">@_rangeStatus</span>
                 </div>
             </div>
 
@@ -982,6 +1005,61 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
             _ => "Every stem of a track you marked as having odd bars.",
         };
 
+    private string _floorText = "";
+    private string _ceilingText = "";
+    private string _rangeStatus = "";
+
+    private void ShowTempoRange()
+    {
+        _floorText = $"{Warps.Value.TempoFloor}";
+        _ceilingText = $"{Warps.Value.TempoCeiling}";
+        _rangeStatus = RangeNote;
+    }
+
+    private string RangeNote =>
+        $"A steady reading is folded into {Warps.Value.TempoFloor}–{Warps.Value.TempoCeiling} BPM. The range applies to the BPM shown, not only to auto warps; a staged auto warp is rewritten to it within ten minutes, and saved warps are never touched.";
+
+    private void OnFloorChanged(ChangeEventArgs change) =>
+        SetTempoRange(change.Value?.ToString(), _ceilingText);
+
+    private void OnCeilingChanged(ChangeEventArgs change) =>
+        SetTempoRange(_floorText, change.Value?.ToString());
+
+    private void SetTempoRange(string? floorText, string? ceilingText)
+    {
+        _floorText = floorText ?? "";
+        _ceilingText = ceilingText ?? "";
+
+        var floorOk = int.TryParse(floorText, NumberStyles.None, CultureInfo.InvariantCulture, out var floor);
+        var ceilingOk = int.TryParse(ceilingText, NumberStyles.None, CultureInfo.InvariantCulture, out var ceiling);
+
+        if (!floorOk || !ceilingOk)
+        {
+            _rangeStatus = $"Not saved: enter whole numbers. {RangeNote}";
+
+            return;
+        }
+
+        if (TempoFold.Refusal(floor, ceiling) is { } refusal)
+        {
+            _rangeStatus = $"Not saved: {refusal} The range in force stays {Warps.Value.TempoFloor}–{Warps.Value.TempoCeiling}.";
+
+            return;
+        }
+
+        Warps.Value.TempoFloor = floor;
+        Warps.Value.TempoCeiling = ceiling;
+        WarpStore.RememberTempoRange(floor, ceiling);
+        ShowTempoRange();
+        _ = Tracks.RefreshAsync();
+    }
+
+    private void ResetTempoRange() =>
+        SetTempoRange(
+            $"{TempoFold.DefaultFloor}",
+            $"{TempoFold.DefaultCeiling}"
+        );
+
     private void SetClipFlag(bool flag)
     {
         Warps.Value.FlagClipOffBarLine = flag;
@@ -1132,6 +1210,7 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
     {
         _collections = CollectionStore.Read();
         _tempoBands = TempoTagStore.ReadBands();
+        ShowTempoRange();
         Tracks.Changed += OnChanged;
         Spend.Changed += OnChanged;
 

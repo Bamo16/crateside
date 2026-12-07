@@ -32,6 +32,12 @@ The Collections below are written only for a meaning mapped to a number in Setti
     starting on the bar line.
 
   *Tempo only*, a marker at 0 s that only set the tempo, was removed on 2026-10-19 (ADR 0054).
+- **`TempoFloor` and `TempoCeiling`**, in Settings → *Auto warps* → *Tempo range* and kept in
+  `warp-settings.json`: 60 and 220 BPM by default, each from 20 to 999, the ceiling at least twice
+  the floor. A steady reading's tempo is folded into them ([ADR 0123](adr/0123-an-auto-warps-tempo-is-folded-into-a-floor-and-ceiling.md)),
+  and the same folded figure is the headline BPM everywhere, with auto warps Off too. A change
+  applies at once to the BPM shown, and rewrites a staged auto warp on the next pass; saved warps
+  and library files are not touched.
 - **`Warps:LendAutomatically`**: whether a sibling's saved warp is copied without asking. When a
   stem has a warp to borrow, that always comes first, so no auto warp is written even with lending off.
 
@@ -70,7 +76,8 @@ replaces a lent warp or the maintainer's own.
    where the instrumental was) is read once, and one that falls back is read by its own. A reading from an older build than
    the pin is used until the beat worker reads the file again, which it does once every file with
    no reading has one (`BeatReader.ToRead`).
-3. **Gate on the reading** (`TrackTempo.AutoWarpBpm`). No auto warp when:
+3. **Gate on the reading** (`TrackTempo.AutoWarpBpm`), as read: steps 3 to 7 work at the reading's
+   own tempo, and the fold in step 8 comes after. No auto warp when:
    - **it drifts**: the 30 s windows in their majority octave spread 0.1% or more (interquartile range
      over median); or
    - there is no reading.
@@ -99,12 +106,20 @@ replaces a lent warp or the maintainer's own.
    with no beat leaves the whole fold to choose. That is the first beat in the file, at most one beat
    from its start. With fewer than 32 transients no beat is placed, and the stem gets a clip with
    Warp off.
-8. **Number the marker's beat in its bar** (`AutoWarpGrid`, `SidecarWriter.AutoWarp`). Bar lines
+8. **Fold the tempo into the range** (`TempoFold`, `AutoWarpGrid.Factor`). The refined tempo is
+   doubled while it is under the floor and halved while it is over the ceiling; a tempo on a limit
+   stays. This is the tempo the marker is written at. Doubling keeps every beat of the reading on a
+   beat, so the marker stays where step 7 put it. Halving drops every other beat: when the
+   downbeat is sure (below) the marker moves to the nearest later beat that keeps it, and
+   otherwise stays on the beat step 7 placed, which may be the off-beat. A drifting reading is
+   never folded, and the range never decides whether a track gets an auto warp.
+9. **Number the marker's beat in its bar** (`AutoWarpGrid`, `SidecarWriter.AutoWarp`). Bar lines
    are every fourth beat from beat 0. When the reading's `downbeat_confidence` is 0.6 or more (1.4.0's scale, the same on 1.5.0; 0.03 on 1.3.x), in
    bars of four, the marker is the beat it falls on counting from beatdetect's downbeat: 0 to 3, so
-   a pickup makes it 1, 2 or 3. Otherwise the marker is beat 0, a downbeat. On the library this puts
+   a pickup makes it 1, 2 or 3 (counted in the folded tempo's beats). Otherwise the marker is beat
+   0, a downbeat. On the library this puts
    the bar right on 66% of steady tracks, against 52% for the marker always as a downbeat (ADR 0054).
-9. **Write the sidecar** for each stem (`SidecarWriter.AutoWarp`):
+10. **Write the sidecar** for each stem (`SidecarWriter.AutoWarp`):
    - the marker, plus Live's hidden marker 1/32 of a beat later;
    - the clip from beat 0, the bar line at or before the marker, to the end of the file, looping
      off. That bar line is usually before the audio starts;
@@ -113,12 +128,15 @@ replaces a lent warp or the maintainer's own.
    - its color by kind.
 
    The stem goes in its Collection (table above). `written-warps.json` records, beside the sidecar,
-   how the auto warp was made (`WrittenAutoWarp`): the tempo written and the reading's, the marker in
+   how the auto warp was made (`WrittenAutoWarp`): the tempo written and the reading's, the fold
+   (doubled or halved, and the floor or ceiling in force), the marker in
    seconds and its beat, the reading's beat and downbeat with its confidence and the gate in force,
    where the beat came from (the reading's 16th placed by the fold, or the fold alone), and how the
    bar was numbered (the reading's downbeat, or beat 0 and why). The stem's warp card on the song
    page shows it as one line, its beats numbered from 1 as Live's ruler numbers them: "marker on
-   beat 1: downbeat confidence 0.32 under 0.6, so beat 1 (beatdetect said beat 3)". The API returns
+   beat 1: downbeat confidence 0.32 under 0.6, so beat 1 (beatdetect said beat 3)". A folded warp's
+   line leads with the fold: "read 53.35, doubled to 106.70 (below the 60 BPM floor); marker on beat
+   1: …", and a halved one without a sure downbeat ends "so beat 1, which may be the off-beat". The API returns
    it under the stem's `warp.written.autoWarp`. Auto warps written before 2026-11-01 have none.
 
 ## When it does not apply
@@ -177,3 +195,5 @@ pass it (MEASURED, ADR 0048).
   Warp-off clip records its reason (2026-11-20)
 - [ADR 0065](adr/0065-the-starter-warps-beats-are-read-on-the-source.md): beatdetect reads the
   source, else the instrumental
+- [ADR 0123](adr/0123-an-auto-warps-tempo-is-folded-into-a-floor-and-ceiling.md): the tempo folded
+  into a floor and ceiling (2026-12-07)

@@ -318,11 +318,11 @@ public static class TempoFormat
                 "until the stems are cut"
             ),
             { Source: TempoSource.Reading, IsVouched: true } => Join(
-                FromReading,
+                Source(tempo),
                 "steady to the hundredth"
             ),
             { Source: TempoSource.Reading } => Join(
-                FromReading,
+                Source(tempo),
                 "steady, but not to the hundredth"
             ),
             { Source: TempoSource.Estimate } => Join(FromEstimate, "not read yet"),
@@ -433,6 +433,10 @@ public static class TempoFormat
         {
             { IsFromFullMix: true } => FromFullMix,
             { Source: TempoSource.Warp } => FromWarp,
+            { Source: TempoSource.Reading, FoldedFrom: { } read } => Join(
+                FromReading,
+                $"{(tempo.Reading?.FoldedBpm > read ? "doubled" : "halved")} from {Hundredths(read)}"
+            ),
             { Source: TempoSource.Reading } => FromReading,
             { Source: TempoSource.Estimate } => FromEstimate,
             _ => string.Empty,

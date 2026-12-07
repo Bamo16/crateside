@@ -138,7 +138,7 @@ public sealed record TrackTempo
                 Reading = reading,
                 Estimate = estimate,
             },
-            (null, { Bpm: > 0 and var read }, _) => new()
+            (null, { Bpm: > 0, FoldedBpm: { } read }, _) => new()
             {
                 Source = TempoSource.Reading,
                 Value = read,
@@ -157,10 +157,18 @@ public sealed record TrackTempo
 
     public static TrackTempo Typed(double bpm) => new() { Source = TempoSource.Typed, Value = bpm };
 
-    /// <summary>The tempo an auto warp's single marker is written at, as read; null when the reading drifts or there is none (ADR 0048).</summary>
+    /// <summary>The tempo an auto warp is read and refined at, as the filter read it, before any fold; null when the reading drifts or there is none (ADR 0048).</summary>
     public static double? AutoWarpBpm(BeatReading? reading) =>
-        Of(null, reading, null) is { Source: TempoSource.Reading, Drifts: false, Value: var bpm }
+        Of(null, reading, null)
+            is { Source: TempoSource.Reading, Drifts: false, Reading.Bpm: { } bpm }
             ? bpm
+            : null;
+
+    /// <summary>The reading as the filter read it, where the headline is that reading folded into the range (#265).</summary>
+    public double? FoldedFrom =>
+        this is { Source: TempoSource.Reading, Reading: { Bpm: { } read, FoldedBpm: { } folded } }
+        && folded != read
+            ? read
             : null;
 
     /// <summary>This tempo as one source alone would give it, for showing the sources side by side; null when that source has nothing.</summary>
@@ -169,7 +177,11 @@ public sealed record TrackTempo
         {
             _ when source == Source => this,
             TempoSource.Warp => Warp is null ? null : Of(Warp, Reading, null),
-            TempoSource.Reading => Of(null, Reading, null),
+            TempoSource.Reading => Of(
+                null,
+                Reading is { } read ? read with { Fold = TempoFold.None } : null,
+                null
+            ),
             TempoSource.Estimate => Of(null, null, Estimate),
             _ => null,
         };

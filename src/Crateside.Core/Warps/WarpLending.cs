@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Crateside.Core.Orchestration.Jobs;
+using Crateside.Core.Tempo;
 using Microsoft.Extensions.Options;
 
 namespace Crateside.Core.Warps;
@@ -167,6 +168,16 @@ public sealed class WarpOptions
     /// offers the filter for it (#177). Changed from Settings while crateside runs.
     /// </summary>
     public bool FlagClipOffBarLine { get; set; } = true;
+
+    /// <summary>The floor a steady reading's tempo is doubled up to (#265, ADR 0123); changed from Settings while crateside runs.</summary>
+    public int TempoFloor { get; set; } = TempoFold.DefaultFloor;
+
+    public int TempoCeiling { get; set; } = TempoFold.DefaultCeiling;
+
+    public TempoFold Fold =>
+        TempoFold.Refusal(TempoFloor, TempoCeiling) is null
+            ? new(TempoFloor, TempoCeiling)
+            : TempoFold.Default;
 }
 
 /// <summary>What crateside writes for a stem nothing of its upload is warped on.</summary>

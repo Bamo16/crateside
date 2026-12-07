@@ -70,13 +70,22 @@ public sealed class WarpWording(WarpGroup group, Func<string, string> nameOf)
                 ? "; beatdetect gave no beat, so the transients alone placed it"
                 : string.Empty;
 
-        return $"marker on beat {autoWarp.MarkerBeat + 1:0}: {bar}{beat}";
+        var offBeat = autoWarp is { Fold.Doubled: false, BarFrom: not AutoWarpBar.Downbeat }
+            ? ", which may be the off-beat"
+            : string.Empty;
+
+        return $"{FoldSaid(autoWarp)}marker on beat {autoWarp.MarkerBeat + 1:0}: {bar}{offBeat}{beat}";
     }
 
-    private static string ReadSaid(WrittenAutoWarp autoWarp) =>
-        autoWarp.ReadMarkerBeat is { } said
-            ? $" (beatdetect said beat {said + 1:0})"
+    private static string FoldSaid(WrittenAutoWarp autoWarp) =>
+        autoWarp.Fold is { } fold
+            ? $"read {Hundredths(autoWarp.ReadBpm)}, {(fold.Doubled ? "doubled" : "halved")} to {Hundredths(autoWarp.Bpm)} ({(fold.Doubled ? "below the " + fold.Limit + " BPM floor" : "above the " + fold.Limit + " BPM ceiling")}); "
             : string.Empty;
+
+    private static string ReadSaid(WrittenAutoWarp autoWarp) =>
+        autoWarp is { Fold.Doubled: false } ? string.Empty
+        : autoWarp.ReadMarkerBeat is { } said ? $" (beatdetect said beat {said + 1:0})"
+        : string.Empty;
 
     private static string Hundredths(double value) =>
         value.ToString("0.00", CultureInfo.InvariantCulture);

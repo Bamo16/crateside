@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Crateside.Core.Tempo;
 
 namespace Crateside.Core.Warps;
 
@@ -38,6 +39,24 @@ public sealed class WarpSettingsStore(CratesidePaths paths)
                 ?.FlagClipOffBarLine;
     }
 
+    /// <summary>Never throws: an unreadable file, or a pair that breaks the rules, reads as nothing chosen.</summary>
+    public (int Floor, int Ceiling)? ReadTempoRange()
+    {
+        lock (_gate)
+            return
+                WarpSettingsJsonContext.Default.WarpSettings.ReadFileOrDefault(
+                    _path,
+                    LegacyWarpNames.StoredKeys
+                )
+                    is { TempoFloor: { } floor, TempoCeiling: { } ceiling }
+                && TempoFold.Refusal(floor, ceiling) is null
+                ? (floor, ceiling)
+                : null;
+    }
+
+    public void RememberTempoRange(int floor, int ceiling) =>
+        Write(settings => settings with { TempoFloor = floor, TempoCeiling = ceiling });
+
     public void Remember(AutoWarps chosen) =>
         Write(settings => settings with { AutoWarps = chosen });
 
@@ -68,6 +87,10 @@ public sealed record WarpSettings
     public AutoWarps? AutoWarps { get; init; }
 
     public bool? FlagClipOffBarLine { get; init; }
+
+    public int? TempoFloor { get; init; }
+
+    public int? TempoCeiling { get; init; }
 }
 
 [JsonSourceGenerationOptions(

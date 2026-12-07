@@ -1061,6 +1061,11 @@ Where the build departs from a canvas, by page. Clear an entry once a later desi
 - **Folders also lists Ableton projects**, which postdates the design (ADR 0040).
 - **An *Auto warps* section** (Off · On the grid, with a note under the pills; *Tempo only* was removed on 2026-10-19) sits
   before Emptying the playlist. It was added without a design, from the existing row and pills.
+  Below the pills sit two more rows, built the same way (#265, ADR 0123): *Tempo range*, whose two
+  whole-number fields (*Floor*, *Ceiling*, committed on change) and *Back to 60 and 220* button sit
+  on one line over a status line. An entry that breaks a rule is left in its field, not saved, and
+  the status line says why and which range stays in force; it also says the range applies to the
+  BPM shown, not only to auto warps. The second row is *Flag a clip start off a bar line* (#177).
 - **Emptying as tracks are taken on** is disabled until removal access is granted, with a status
   saying so. The canvas only drew the authorized state.
 

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
+using Crateside.Core.Tempo;
 
 namespace Crateside.Core.Beats;
 
@@ -14,8 +15,16 @@ public sealed record BeatReading
     private const double SameTempoClass = 0.06;
     private const int MinWindows = 3;
 
-    /// <summary>The whole file's tempo, or null when the filter reported none.</summary>
+    /// <summary>The whole file's tempo as the filter read it, or null when the filter reported none.</summary>
     public double? Bpm { get; init; }
+
+    /// <summary>The range a steady tempo is folded into where it is shown and written (#265); set by whoever hands the reading out.</summary>
+    [JsonIgnore]
+    public TempoFold Fold { get; init; } = TempoFold.Default;
+
+    /// <summary><see cref="Bpm"/> folded into <see cref="Fold"/>; as read when the reading drifts, which is never folded.</summary>
+    [JsonIgnore]
+    public double? FoldedBpm => Bpm is > 0 and var bpm && !Drifts ? bpm * Fold.Factor(bpm) : Bpm;
 
     public double? Confidence { get; init; }
 

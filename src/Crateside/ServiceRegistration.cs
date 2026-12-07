@@ -155,6 +155,9 @@ public static class ServiceRegistration
 
                     if (store.ReadFlagClipOffBarLine() is { } flag)
                         options.FlagClipOffBarLine = flag;
+
+                    if (store.ReadTempoRange() is var (floor, ceiling))
+                        (options.TempoFloor, options.TempoCeiling) = (floor, ceiling);
                 }
             );
 

@@ -1,5 +1,6 @@
 using AbleKit.Analysis;
 using Crateside.Core;
+using Crateside.Core.Beats;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Warps;
 using Microsoft.Extensions.Options;
@@ -237,11 +238,59 @@ public sealed class WarpLendingTests : IDisposable
         Assert.False(File.Exists($"{recut}.asd"));
     }
 
+    [Fact]
+    public async Task Changing_the_tempo_range_rewrites_a_staged_auto_warp_and_leaves_a_saved_warp_alone()
+    {
+        var staged = Stem(
+            _paths.StagingFolder,
+            "Song (Instrumental - Full).flac",
+            "Instrumental - Full"
+        );
+        var options = new WarpOptions { AutoWarps = AutoWarps.OnTheGrid };
+        var written = new WrittenWarps();
+        var lending = Lending(
+            options,
+            steady: true,
+            written: written,
+            grids: new ReadingGrids(options, new BeatReading { Bpm = 120, BeatOffsetMs = 250 })
+        );
+        var other = Stem(
+            _paths.LibraryFolder,
+            "Other (Vocal - Full).flac",
+            "Vocal - Full",
+            "https://www.youtube.com/watch?v=zzzzzzzzzzz"
+        );
+        Saved(other);
+        var savedBytes = File.ReadAllBytes($"{other}.asd");
+
+        await lending.LendAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(120, AnalysisFile.Read($"{staged}.asd").Warp.TempoAt(0) ?? 0, 0.5);
+
+        (options.TempoFloor, options.TempoCeiling) = (40, 100);
+        var loans = await lending.LendAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains(
+            loans,
+            loan => loan.Outcome is WarpOutcome.Started(var bpm, _, _) && Math.Abs(bpm - 60) < 0.5
+        );
+        Assert.Equal(60, AnalysisFile.Read($"{staged}.asd").Warp.TempoAt(0) ?? 0, 0.5);
+        Assert.Equal(savedBytes, File.ReadAllBytes($"{other}.asd"));
+        Assert.True(written.Of(staged)?.IsAutoWarp);
+    }
+
+    private sealed class ReadingGrids(WarpOptions options, BeatReading reading) : IAutoWarpGrids
+    {
+        public AutoWarpGrid? Of(SiblingFile cut) =>
+            AutoWarpGrid.Of(reading with { Fold = options.Fold });
+    }
+
     private WarpLending Lending(
         WarpOptions options,
         double? bpm = null,
         bool steady = false,
-        WrittenWarps? written = null
+        WrittenWarps? written = null,
+        IAutoWarpGrids? grids = null
     ) =>
         new(
             _paths,
@@ -252,17 +301,17 @@ public sealed class WarpLendingTests : IDisposable
                 new TransientOrigins()
             ),
             Options.Create(options),
-            new Grids(bpm is { } tempo ? new AutoWarpGrid(tempo, null, null) : null),
+            grids ?? new Grids(bpm is { } tempo ? new AutoWarpGrid(tempo, null, null) : null),
             notes: _notes
         );
 
-    private static string Stem(string root, string name, string preset)
+    private static string Stem(string root, string name, string preset, string upload = Upload)
     {
         var path = Path.Combine(root, name);
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "silence.flac"), path);
 
         using var file = TagLib.File.Create(path);
-        file.Tag.Comment = $"stemforge/0.4.0.0 | preset: {preset} | source: {Upload}";
+        file.Tag.Comment = $"stemforge/0.4.0.0 | preset: {preset} | source: {upload}";
         file.Save();
 
         return path;

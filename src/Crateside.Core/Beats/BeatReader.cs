@@ -7,6 +7,9 @@ using Crateside.Core.Ableton;
 using Crateside.Core.Orchestration;
 using Crateside.Core.Orchestration.Loop;
 using Crateside.Core.Samples;
+using Crateside.Core.Tempo;
+using Crateside.Core.Warps;
+using Microsoft.Extensions.Options;
 
 namespace Crateside.Core.Beats;
 
@@ -28,6 +31,7 @@ public sealed partial class BeatReader
     private readonly string _filter;
     private readonly KnownBuilds? _builds;
     private readonly ISourceLocator? _sources;
+    private readonly Func<TempoFold>? _fold;
     private readonly ConcurrentDictionary<string, BeatEntry> _read;
     private readonly Lock _saving = new();
     private volatile bool _changed;
@@ -44,7 +48,8 @@ public sealed partial class BeatReader
         IProcessRunner processes,
         CratesidePaths paths,
         KnownBuilds builds,
-        SourceIndex sources
+        SourceIndex sources,
+        IOptions<WarpOptions> warps
     )
         : this(
             processes,
@@ -52,7 +57,8 @@ public sealed partial class BeatReader
             paths.BeatdetectFfmpeg,
             "beatdetect=hpss=1",
             builds,
-            sources
+            sources,
+            () => warps.Value.Fold
         ) { }
 
     /// <summary>Keeps nothing on disk when <paramref name="path"/> is null.</summary>
@@ -62,9 +68,11 @@ public sealed partial class BeatReader
         string fileName = "ffmpeg",
         string filter = "beatdetect",
         KnownBuilds? builds = null,
-        ISourceLocator? sources = null
+        ISourceLocator? sources = null,
+        Func<TempoFold>? fold = null
     )
     {
+        _fold = fold;
         _processes = processes;
         _path = path;
         FileName = fileName;
@@ -146,9 +154,11 @@ public sealed partial class BeatReader
 
         return (
             (trackKey, stemPath) =>
-                (Kept(ReferenceOf(trackKey, stemPath)) ?? Kept(stemPath))?.Reading,
+                Folded((Kept(ReferenceOf(trackKey, stemPath)) ?? Kept(stemPath))?.Reading),
             trackKey =>
-                SourceOf(trackKey) is { } source && Kept(source) is { } kept ? kept.Reading : null
+                SourceOf(trackKey) is { } source && Kept(source) is { } kept
+                    ? Folded(kept.Reading)
+                    : null
         );
 
         FileInfo FileOf(string path) => files.GetOrAdd(path, static path => new FileInfo(path));
@@ -175,7 +185,11 @@ public sealed partial class BeatReader
             .Distinct(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The kept reading, whichever build made it, or null when the file changed since.</summary>
-    public BeatReading? Read(string audioPath) => Kept(audioPath)?.Reading;
+    public BeatReading? Read(string audioPath) => Folded(Kept(audioPath)?.Reading);
+
+    /// <summary>The reading stamped with the range a steady tempo is folded into now, so a change of range reaches everything that holds one (#265).</summary>
+    private BeatReading? Folded(BeatReading? reading) =>
+        reading is not null && _fold is { } fold ? reading with { Fold = fold() } : reading;
 
     /// <summary>The build that made the kept reading; null when there is none or its build was never identified.</summary>
     public FfmpegBuild? BuildOf(string audioPath) => Kept(audioPath)?.Build;
@@ -257,7 +271,7 @@ public sealed partial class BeatReader
         _changed = true;
         Interlocked.Increment(ref _readSoFar);
 
-        return reading;
+        return Folded(reading)!;
     }
 
     /// <summary>Writes what was read since the last save, leaving out files that are gone.</summary>
