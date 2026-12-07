@@ -37,8 +37,21 @@ public sealed class TrackRenameRequests(TrackRename rename, ActionLog actions)
         var revert = row.DerivedTitle is { } derived && name == derived;
         var plan = rename.PlanFor(row.TrackKey, name);
 
+        // The row counts files awaiting the name; a plan that finds none of them has not looked
+        // where they are, and saying "renamed 0" is not a success (#212).
+        if (!revert && plan is { Refusal: null, Renaming.Count: 0 } && row.AwaitingRename > 0)
+            plan = plan with
+            {
+                Refusal =
+                    $"The track has {row.AwaitingRename} files awaiting this name, but the rename "
+                    + "found none of them.",
+            };
+
         if (dryRun)
             return new RenameApiOutcome.Done(Result(row, name, plan, dryRun: true));
+
+        if (plan.Refusal is { } why)
+            return new RenameApiOutcome.Refused(StatusCodes.Status409Conflict, why);
 
         var outcome = revert
             ? rename.Revert(row.TrackKey, row.DerivedTitle!)

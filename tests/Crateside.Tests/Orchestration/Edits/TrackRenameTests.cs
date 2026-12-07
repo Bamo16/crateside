@@ -6,7 +6,9 @@ using Crateside.Core.Ableton;
 using Crateside.Core.Ledger;
 using Crateside.Core.Library;
 using Crateside.Core.Orchestration.Edits;
+using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Staging;
+using Crateside.Core.Tracks;
 using Crateside.Core.Warps;
 using Crateside.Core.WorkLists;
 
@@ -157,6 +159,57 @@ public sealed class TrackRenameTests : IDisposable
         Assert.True(File.Exists(Staged("Starjunk 95 - 99th Street (Vocal - Full).flac")));
         Assert.True(File.Exists(Staged("Starjunk 95 - 99th Street (Instrumental - Full).flac")));
         Assert.True(File.Exists(Staged("Starjunk 95 - 99th Street (Drums).flac")));
+    }
+
+    [Fact]
+    public void A_track_cut_from_a_swapped_in_upload_renames_the_files_tagged_with_that_upload()
+    {
+        // #212: the playlist's upload is Video, the files are cut from the upload swapped in.
+        const string swapped = "bbbbbbbbbbb";
+        var settings = Settings();
+        settings.SetSourceUrl(Video, $"https://music.youtube.com/watch?v={swapped}");
+        var staged = Stage("Old (Vocal - Full).flac");
+        var renamer = new TrackRename(
+            settings,
+            new ByUpload(swapped, () => _staged),
+            _writer,
+            _paths,
+            new FilesInLibrary(_library),
+            _sets
+        );
+
+        var plan = renamer.PlanFor(Video, "New");
+        var outcome = renamer.Apply(Video, "New");
+
+        Assert.Equal([staged], plan.Renaming);
+        Assert.Equal(1, outcome.Renamed);
+        Assert.True(File.Exists(Staged("New (Vocal - Full).flac")));
+    }
+
+    [Fact]
+    public void The_api_refuses_a_rename_whose_plan_finds_none_of_the_files_the_row_counts()
+    {
+        // #212: the row said 3 files awaited the name, the plan found none: that is not a success.
+        var requests = new Crateside.Api.TrackRenameRequests(
+            Renamer(),
+            new ActionLog(Path.Combine(_root, "actions.jsonl"))
+        );
+        var row = new TrackRow
+        {
+            TrackKey = Video,
+            Title = "New",
+            AwaitingRename = 3,
+        };
+        var request = new Crateside.Api.RenameRequest { Name = "New", RequestedBy = "test" };
+
+        var real = requests.Request(row, request, dryRun: false);
+        var dry = requests.Request(row, request, dryRun: true);
+
+        Assert.IsType<Crateside.Api.RenameApiOutcome.Refused>(real);
+        Assert.False(
+            ((Crateside.Api.RenameApiOutcome.Done)dry).Result.Possible,
+            "a dry run that plans nothing must not say possible"
+        );
     }
 
     [Fact]
@@ -690,6 +743,11 @@ internal sealed class FakeSets : ISetLinks
 internal sealed class FilesInLibrary(List<string> files) : ILibraryFiles
 {
     public IReadOnlyList<string> Of(string trackKey) => files;
+}
+
+internal sealed class ByUpload(string upload, Func<IReadOnlyList<StagedFile>> files) : IStagedFiles
+{
+    public IReadOnlyList<StagedFile> Of(string trackKey) => trackKey == upload ? files() : [];
 }
 
 internal sealed class FilesByUpload(Dictionary<string, List<string>> files) : ILibraryFiles

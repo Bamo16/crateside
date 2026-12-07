@@ -466,22 +466,29 @@ public sealed class TrackRename(
 
     private Dictionary<string, string[]> AddedSourcesOf(IReadOnlyCollection<string> trackKeys)
     {
-        var plans = instructions
+        var tracks = instructions
             .Read()
-            .Where(track => track.Plan is { AddedSources.Count: > 0 })
             .DistinctBy(track => track.TrackKey)
-            .ToDictionary(track => track.TrackKey, track => track.Plan!.AddedSources);
+            .ToDictionary(track => track.TrackKey);
 
+        // The upload a swap cut the files from: their tags name it, not the playlist's (#212).
         return trackKeys.ToDictionary(
             key => key,
-            key =>
-                plans.TryGetValue(key, out var sources)
-                    ? sources
-                        .Select(source => source.TrackKey)
-                        .Where(upload => upload != key)
-                        .ToArray()
-                    : []
+            key => tracks.TryGetValue(key, out var track) ? UploadsBeside(key, track) : []
         );
+    }
+
+    private static string[] UploadsBeside(string key, TrackInstruction track)
+    {
+        List<string> uploads =
+        [
+            .. track.Plan?.AddedSources.Select(source => source.TrackKey) ?? [],
+        ];
+
+        if (track.SourceUrl is { } url && YouTubeUrl.TryGetVideoId(url, out var swapped))
+            uploads.Add(swapped);
+
+        return [.. uploads.Where(upload => upload != key).Distinct(StringComparer.Ordinal)];
     }
 
     private string RootOf(string path) =>
