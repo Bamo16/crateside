@@ -1,5 +1,7 @@
 @using Crateside.Core.Orchestration.Jobs
+@using Crateside.Core.Orchestration.Verdict
 @using Crateside.Core.Tracks
+@inject BarJudging Judging
 @inject JobStore Jobs
 @inject ActionLog Actions
 
@@ -20,13 +22,53 @@
                 <span class="rule"></span>
             }
             <span class="chip @Class(step.State)">
-                @Glyph(step.State) @step.Label@(step.Note is { } note ? $" · {note}" : null)
+                @Glyph(step.State) @step.Label@(step.Note is { } note ? $" · {note}" : null)@if (step.State is FlowState.Running && Row.RunningSince is { } since)
+                {
+                    <span class="mono elapsed"> · @Clock.Elapsed(since)@(Expected is { } expected ? $" of about {expected.Humanize()}" : null)</span>
+                }
+            </span>
+        }
+        @if (Judging.Of(Row.TrackKey) is { IsRunning: true } running)
+        {
+            <span class="rule"></span>
+            <span class="chip running" title="@(JudgeText.Spans(running.Direction.Windows) + " · " + JudgeText.Brief(running))">● judging from bars · started @running.StartedAt.ToLocalTime().ToString("h:mm tt")</span>
+        }
+    </div>
+
+    <div class="where">
+        @if (Row.Next is { Length: > 0 } next)
+        {
+            <span class="next" title="@next">@next</span>
+        }
+        @if (Row.Home is not FileHome.None)
+        {
+            <span class="home" title="Where this track's files are">
+                <span class="home-label">Files</span> @HomeText(Row.Home)
             </span>
         }
     </div>
 </div>
 
+@if (Row.RunningSince is { } started && Expected is { } estimate)
+{
+    <div class="progress" aria-hidden="true"><span style="width: @Percent(started, estimate)%"></span></div>
+}
+
 @code {
+    private TimeSpan? Expected =>
+        Row is { State: TrackState.Separating, Recipe.Passes: > 0 } ? Row.Recipe.Estimate : null;
+
+    private static int Percent(DateTimeOffset since, TimeSpan expected) =>
+        (int)Math.Clamp((DateTimeOffset.UtcNow - since) / expected * 100, 0, 100);
+
+    private static string HomeText(FileHome home) =>
+        home switch
+        {
+            FileHome.Library => "Library",
+            FileHome.Both => "Staging + Library",
+            _ => "Staging",
+        };
+
     private StageFlow _flow = new(1, string.Empty, []);
 
     [Parameter, EditorRequired]

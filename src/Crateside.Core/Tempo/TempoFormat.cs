@@ -386,7 +386,7 @@ public static class TempoFormat
             { Off: { } off } =>
                 $"Your warp is typed at {Hundredths(tempo.Measured)}. crateside reads {Hundredths(off.Bpm)}.",
             { Unconfirmed.Reason: TrueUpReason.Steps } =>
-                "Your warp holds one tempo, but the beat jumps partway through. That takes a marker in Live where it jumps, not a retype.",
+                "Your warp holds one tempo, but the beat shifts partway through. Add a warp marker in Live where it shifts.",
             { Unconfirmed: not null } =>
                 "Too few transients to check your warp against. The figure is the one you typed; crateside can't vouch for it.",
             _ => null,

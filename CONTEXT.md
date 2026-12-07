@@ -139,8 +139,9 @@ the views, and running the workflow.
   Governs whether a tag is recommended. What the decider wrote is the **recorded confidence**, history
   only; the judge writes none. **Withheld** is an outcome, "no single key to give", not a confidence.
 - **Basis** — what a verdict rests on: its **readings**, its **pages**, the person's call or ear, and the
-  **judge's part**. Derived when the verdict is read and shown on the song page as one line instead of a
-  grade, with the Tracks page's word for it: page-backed, detectors only, over a dissent, your call.
+  **judge's part**. Derived when the verdict is read and shown on the song page as its word, under the
+  confidence word (page-backed, detectors only, over a dissent, your call; the Tracks page uses the same
+  words), with each reading listed under *Why this key*.
 - **Agrees / dissents / unread** — a detector's stance on a verdict's key. A missing reading is unread,
   never a dissent. A **confident dissent** is madmom dissenting at 0.80 or more.
 - **Page tier** — gold, silver or bronze: keydetect-harness's ranking of a page, set by its site and what

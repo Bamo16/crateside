@@ -22,11 +22,37 @@
     color: var(--text-60);
 }
 
+#evidence-why {
+    scroll-margin-top: 1rem;
+}
+
 .basis-readings {
-    margin: 0.5rem 0 0;
-    padding-left: 1.1rem;
+    display: grid;
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+    gap: 0.25rem 1rem;
+    margin: 0 0 1rem;
     font-size: 12.5px;
     color: var(--text-60);
+}
+
+.basis-readings dt {
+    color: var(--text-40);
+}
+
+.basis-readings dd {
+    margin: 0;
+    color: var(--text-75);
+}
+
+@media (max-width: 56rem) {
+    .basis-readings {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .basis-readings dd {
+        margin-bottom: 0.3rem;
+    }
 }
 
 .to-timeline {

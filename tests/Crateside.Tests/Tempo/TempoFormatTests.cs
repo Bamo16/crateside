@@ -85,6 +85,17 @@ public sealed class TempoFormatTests
     }
 
     [Fact]
+    public void A_warp_that_steps_says_where_to_put_the_marker_in_plain_words()
+    {
+        var shown = TempoFormat.Format(Warped(100, grid: new(TrueUpReason.Steps, null, 0)));
+
+        Assert.Equal(
+            "Your warp holds one tempo, but the beat shifts partway through. Add a warp marker in Live where it shifts.",
+            shown.Explanation
+        );
+    }
+
+    [Fact]
     public void A_tight_reading_is_vouched_and_says_so()
     {
         var shown = TempoFormat.Format(TrackTempo.Of(null, Tight(174.0004), null)!);

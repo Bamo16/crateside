@@ -1,9 +1,61 @@
-<span class="info" tabindex="0" role="note" aria-label="@Text">
-    <span class="mark" aria-hidden="true">i</span>
-    <span class="tip" aria-hidden="true">@Text</span>
-</span>
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+@if (Href is null)
+{
+    <span class="info" tabindex="0" role="note" aria-label="@Text">
+        <span class="mark" aria-hidden="true">i</span>
+        <span class="tip" aria-hidden="true">@Text</span>
+    </span>
+}
+else
+{
+    <span class="info linked" @ref="_root">
+        <a class="trigger" href="@Href" aria-describedby="@_id" @onclick="OnClick">@Label</a>
+        <span class="tip" role="tooltip" id="@_id">@ChildContent</span>
+    </span>
+}
 
 @code {
-    [Parameter, EditorRequired]
+    private readonly string _id = $"tip-{Guid.NewGuid():N}"[..12];
+    private ElementReference _root;
+    private IJSObjectReference? _module;
+
+    [Parameter]
     public string Text { get; set; } = string.Empty;
+
+    /// <summary>With a link, the tip becomes a hoverable tooltip on a visible label that goes to the link, closed by Escape (WCAG 1.4.13).</summary>
+    [Parameter]
+    public string? Href { get; set; }
+
+    [Parameter]
+    public string? Label { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && Href is not null)
+        {
+            _module = await Js.InvokeAsync<IJSObjectReference>("import", "./Components/InfoTip.razor.js");
+            await _module.InvokeVoidAsync("watch", _root);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null)
+            return;
+
+        try
+        {
+            await _module.InvokeVoidAsync("unwatch", _root);
+            await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
 }

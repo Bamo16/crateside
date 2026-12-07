@@ -96,9 +96,9 @@ and carry no marks.
   over the figure shown, as a whole percent, `<1%` under one. A warp's range runs from its 5th to
   95th percentile four-bar window, so an ending or break does not count; a reading's is its slowest
   and fastest 30 s window.
-- **Track details**: the verdict band's BPM cell is the 52px headline with its weight and the note
+- **Track details**: the header's BPM cell is the 28px figure with its weight and the note
   under it. A tempo with a chip, or a warp with a short part worth naming, adds the **tempo strip**
-  under the note: 44px, one `--text-75` tick per four-bar window, placed by its time and between the
+  at the head of the Warp view, above its grid: 44px, one `--text-75` tick per four-bar window, placed by its time and between the
   slowest and fastest window, a dashed `--text-35` line at the figure shown, edges left and times
   below (mono 10.5, `--text-40`), a tick's title `2:30–2:38 · ~112`. Where the warp has sections to
   mark (two tempos, a drifting stretch, a short part), every second part gets a band
@@ -112,11 +112,12 @@ and carry no marks.
   filled (`--text` at 80%) from 10 ms by the end, hollow (1px `--text-60`) below. It means one thing,
   *crateside can fix this for you*, so `steps in its grid`, `grid not confirmed` and a reading that
   merely disagrees get none. In a Tracks BPM cell it sits in the invisible `.00`'s slot, 4px after
-  the figure (7×9, the column stays 84px); on Track details it is 11×14, top-aligned. `OffMarkGlyph`.
-- **Track details names both figures** under the note, 13px `--text-75`: `Your warp is typed at
-  125.00. The audio holds 125.017, so its grid falls 27 ms behind by the end.` with a *True up in Warp ↓*
-  link; hollow: `…: 4 ms by the end, too little to hear.`; the other states say why there is no
-  retype. The words live in `TempoFormat.Explanation`.
+  the figure (7×9, the column stays 84px); on Track details it is 11×14, top-aligned. `OffMarkGlyph`. A time signature other than 4/4 is a small outlined
+  mark after the figure (`13/8`), and nothing for 4/4.
+- **The Warp view names both figures** above its grid, 12.5px `--text-75`: `Your warp is typed at
+  125.00. The audio holds 125.017, so its grid falls 27 ms behind by the end.`; hollow: `…: 4 ms by the end, too little to hear.`; the other states say why there is no
+  retype (a warp that steps says `Your warp holds one tempo, but the beat shifts partway through. Add a warp
+  marker in Live where it shifts.`). The words live in `TempoFormat.Explanation`.
 - **The evidence panel's Tempo block**: the headline at 20px and its note, then a ruled line per
   other source: label, figure (mono 13, `--text-75`, decimal-padded in 64px) and how it relates
   (*agrees*, *half of it*, *double it*, *two-thirds of it*, *three-quarters of it*, *not warped
@@ -341,10 +342,10 @@ running totals, so a change is where the whole-song estimate flipped, not where 
   whole track) and falls back to `chord_starts` + `chords` (the tail) where a run has none. A run recorded before they were kept has the gutter
   note `chord times pending: reading the track again` and no blocks until the evidence backfill reads
   keydetect again and attaches them (`DetectorBackfill`, wanted as `chord times`; no verdict changes, no re-judging).
-- **The band invites it** only where the verdict is WITHHELD, or LOW with the whole-file detectors
-  split: the Confidence cell adds the reason and an `.outline` *Judge from these bars ↓* that scrolls
-  here and opens the form. Running, the cell holds the teal chip `● judging from bars` and
-  `{spans} · {step} · started {time}`; recorded, `judged from bars 33–48, 82–96 · just now`.
+- **The Evidence panel invites it** only where the verdict is WITHHELD, or LOW with the whole-file detectors
+  split: under *Why this key* it adds the reason and an `.outline` *Judge from these bars ↓* that scrolls
+  here and opens the form. Running, the stage strip holds the teal chip `● judging from bars` and
+  `{spans} · {step}` on hover; recorded, the panel's subtitle reads `judged from bars 33–48, 82–96 · just now`.
 
 ### Editing the warp (handoff 24, #105)
 
@@ -408,29 +409,45 @@ one column below 56rem of panel (a container query).
 - **Share** sits in the head: `.outline`, a share icon, `Share ▾`. It is a disabled placeholder
   until #152 builds the menu and the card.
 
-### The header strip (handoff 22, #105)
+### The header strip (handoff 22, #105, rebuilt in #260)
 
-One `--surface` box, radius 10, replacing the heading and the band. The **cover** is 216px wide and as tall as the
-strip (square on a strip with no foot row; the art is cropped to fill a taller one), at the left,
-flush to the top, left and bottom, an `<img>` and not a button. Its width is set, not taken from
-the strip's height: a width that follows the height narrows the cells after their rows are sized,
-and the foot is cut off. The **title block**
-(padding 15px 22px 12px) is the title 24/600 over the meta line 13.5 `--text-60`, which ends
-`· YouTube ↗` (underlined, a new tab) for the upload the files are cut from; an import has none
-and reads `House · imported file`. Under a `--line` rule, **four cells** on four equal columns with
-`--line` dividers: the caps label (10.5/600), the value in mono 28/600, and under it the caption
-(12.5 `--text-60`, two lines at most), every cell left- and top-aligned on rows the four share, so
-the captions sit on one line. The tempo
-keeps its weights (`~111` at 400) and the pennant its place after the figure, 9×11. *Where it is* is
-the chip as its value, with its sentence and *Why B min ↓* as the caption.
+One `--surface` box, radius 10, **fixed in every dimension**: the same height for every track (189px at
+desktop widths), because every slot has a set size and what does not fit is clipped, never grown into.
+The **cover** is a fixed 189px column at the left, flush to top, left and bottom, uncropped
+(`object-fit: contain`), an `<img>` and not a button; it takes nothing from the strip's height and
+nothing sets it by script. The **title block** is 80px: the title 24/600 on one line (ellipsis, full
+name on hover) over the meta line 13.5 `--text-60`, one line, which holds the genre, the year, an
+upload count when there are several, `imported file` for an import, and `· YouTube ↗` (underlined, a
+new tab) for the upload the files are cut from. The rest of the release (album, track and disc, label,
+the MusicBrainz marks) is the *Release* list at the top of the rail.
 
-When a cell has more than a note (the sections list, the judging chip or the invitation with
-*Judge from these bars ↓*, the tempo strip or *Your warp is typed at…*, the running time), the strip
-grows a **foot row** under the cells on the same columns; a cell with a foot draws a `--line` rule
-over it, and a cell without one stays a single panel with no rule. The cover keeps the
-strip's height. At 56rem and below the cover is 96px beside the title (21/600)
-and the cells go two by two under both. `← Tracks` stays above the strip; the player follows it, then
-the findings line, then the stage flow, drawn as its own `--surface` strip.
+Under a `--line` rule, **three cells** on three columns with `--line` dividers, each a label (caps
+10.5/600, 24px row), a value (mono 28/600, 38px row) and a caption (12.5 `--text-60`, 46px row, two
+lines at most), on rows the three share:
+
+- **Key**: the key, with its mode lead (`B Dorian →`) beside it. Where the sections have more than the
+  one key, the caption is the indicator: `+N keys` when another section is confirmed, `key change?`
+  when the others are only the judge's unconfirmed reading. It is a link to Evidence (to the section's
+  own page when there is exactly one other) with a tip that opens on hover or focus, closes on Escape
+  and stays open under the pointer: one row per section (`Chorus · B min`, `· tag` on the primary,
+  `· possible` on an unconfirmed one), four at most.
+- **Confidence**: the word (`HIGH`, `MEDIUM`, `LOW`, `WITHHELD`, or a dim `—`; red for LOW and
+  WITHHELD, and the word is the signal, not the colour) with the basis word as its caption
+  (`page-backed ↓`, `detectors only`, `over a dissent`, `your call`, `no single key`, `not judged`),
+  which links to *Why this key*, where the readings are listed.
+- **BPM**: the figure with its pennant, then the time signature as a small outlined mark when it is
+  not 4/4 (`13/8`), and the caption naming where the figure comes from. The sentence about an
+  off-tempo warp and the tempo strip are in the Warp view, above its grid.
+
+There is no *Where it is* cell and no foot row. The **stage strip** under the player carries what the
+cell did: the running chip's elapsed time and a thin progress bar, the teal `judging from bars` chip,
+the `next` line, and at the right a read-only tag `FILES Staging`, `Library` or `Staging + Library`
+(square-cornered and without a glyph, so it does not read as a stage). The judge invitation and the
+*Judge these bars ↓* links for unconfirmed sections, and *judged* with its date, are in the Evidence
+panel. At 48rem and below the cover is 96px beside the title (21/600) and the cells span the full
+width; at 40rem and below they go two by two, with the BPM cell across the second row. `← Tracks`
+stays above the strip; the player follows it, then the findings line, then the stage flow, drawn as
+its own `--surface` strip.
 
 ### The tuning line (#187, ADR 0101)
 
@@ -867,10 +884,8 @@ Where the build departs from a canvas, by page. Clear an entry once a later desi
   says it seeks and switches. A click on the ruler starts playback if paused (2026-11-20).
 - **A seek brings the window to the bar** only when the spot is outside it, and the window then keeps
   its width in bars; the new window is reported as any other.
-- **The header strip's foot row is a subgrid**: each cell holds its head and its foot, so the rows
-  line up across the four whatever wraps, and at 56rem each foot stays under its own
-  cell. A cell whose note has two statements (the mode's reason, then where the tag follows)
-  runs them together in its two lines.
+- **The header strip's cells are a subgrid on fixed rows**: label, value and caption line up across
+  the three whatever the text, and the strip's height does not move (#260).
 - **The upload count leaves the meta line** when there is one upload; with several it stays.
 - **The sound of the click is synthesized and untuned**: three voices, each with an accent, drawn
   from a triangle, a filtered noise burst and a falling sine; the maintainer's ear sets them (ADR 0094).

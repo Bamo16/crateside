@@ -1066,6 +1066,17 @@ public sealed class TracksViewCompositionTests : IDisposable
 
         Assert.Equal("2 files + folder info", partly.RenameScope);
         Assert.Contains("Staging and the library", partly.RenameDetail);
+        Assert.Equal(FileHome.Both, partly.Home);
+    }
+
+    [Fact]
+    public void Files_are_at_staging_or_nowhere_until_one_reaches_the_library()
+    {
+        Assert.Equal(FileHome.None, Assert.Single(Compose()).Home);
+
+        var staged = Assert.Single(Compose(View([]), staging: [Staged(Stem("Vocal - Full"))]));
+
+        Assert.Equal(FileHome.Staging, staged.Home);
     }
 
     [Fact]

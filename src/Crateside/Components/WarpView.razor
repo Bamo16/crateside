@@ -89,6 +89,20 @@
             }
         </div>
 
+        @if (group.Stems.Count > 0 && Headline is { } headFigure && (headFigure.Explanation is not null || (Row.Bpm is { } shaped && TempoFormat.HasStrip(shaped))))
+        {
+            <div class="tempo-note">
+                @if (headFigure.Explanation is { } explanation)
+                {
+                    <p>@explanation</p>
+                }
+                @if (Row.Bpm is { } stripped && TempoFormat.HasStrip(stripped))
+                {
+                    <TempoStrip Tempo="stripped" />
+                }
+            </div>
+        }
+
         @if (_form is { } form)
         {
             var unreadable = form.Unreadable(group);

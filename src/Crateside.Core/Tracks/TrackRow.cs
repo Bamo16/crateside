@@ -150,14 +150,25 @@ public sealed record TrackRow
     /// <summary>This track's files on disk, warp guide included.</summary>
     private int FileCount => Samples.Count + (HasWarpGuide ? 1 : 0);
 
-    private string Folders =>
+    /// <summary>Where this track's files sit, or <see cref="FileHome.None"/> before there are any.</summary>
+    [JsonIgnore]
+    public FileHome Home =>
         (
             Samples.Any(sample => !sample.IsInLibrary) || HasWarpGuide,
             Samples.Any(sample => sample.IsInLibrary)
         ) switch
         {
-            (true, true) => "Staging and the library",
-            (false, true) => "the library",
+            (true, true) => FileHome.Both,
+            (false, true) => FileHome.Library,
+            (true, false) => FileHome.Staging,
+            _ => FileHome.None,
+        };
+
+    private string Folders =>
+        Home switch
+        {
+            FileHome.Both => "Staging and the library",
+            FileHome.Library => "the library",
             _ => "Staging",
         };
 
@@ -645,6 +656,15 @@ public sealed record TrackUpload(
     [property: JsonPropertyName("videoId")] string TrackKey,
     string Role
 );
+
+/// <summary>Where a track's files are: Staging, the library, both while they move, or nowhere yet.</summary>
+public enum FileHome
+{
+    None,
+    Staging,
+    Library,
+    Both,
+}
 
 /// <summary>Where a track's derived name came from, best first.</summary>
 public enum TrackNameSource

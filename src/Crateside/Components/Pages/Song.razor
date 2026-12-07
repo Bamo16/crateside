@@ -7,7 +7,9 @@
 @using Crateside.Core.Orchestration.Verdict
 @using Crateside.Core.Tempo
 @using Crateside.Core.Tracks
+@using Crateside.Core.Warps
 @using Microsoft.Extensions.Options
+@inject StemWarpReader Warps
 @inject TrackDetailsReader Details
 @inject TracksService Tracks
 @inject IServiceProvider Services
@@ -36,146 +38,80 @@
         <header class="hs">
             <div class="hs-cover"><Cover TrackKey="@TrackKey" Side="320" /></div>
             <div class="hs-title">
-                <h1>@Name</h1>
+                <h1 title="@Name">@Name</h1>
                 <p class="meta">@Meta@if (YouTubeId is { } watch)
                 {<text>@(Meta.Length > 0 ? " · " : null)<a href="@($"https://www.youtube.com/watch?v={watch}")" target="_blank" rel="noopener noreferrer">YouTube ↗</a></text>}</p>
             </div>
 
-            <div class="cells @(HasFoot ? "has-foot" : null) @(_row?.IsLibraryOnly is true ? "library-only" : null)">
+            <div class="cells @(_row?.IsLibraryOnly is true ? "library-only" : null)">
                 <div class="cell">
-                    <div class="cell-head">
-                        <span class="label">@(_row?.IsLibraryOnly is true ? "Key · tagged in Ableton" : "Key")</span>
-                        <div class="key-lines">
-                            <div class="line">
-                                @if (Center is { } center && ModeText.Lead(center, Mixed) is { } lead)
-                                {
-                                    <span class="mono lead">@lead <span class="arrow">→</span></span>
-                                }
-                                <span class="mono value key @(Key is null ? "empty" : null)">@(KeyText.Spell(Key) ?? "—")</span>
-                            </div>
-                            @if (ListedSections is { Count: > 1 } listed)
-                            {
-                                <ul class="sections">
-                                    @foreach (var part in listed)
+                    <span class="label">@(_row?.IsLibraryOnly is true ? "Key · tagged in Ableton" : "Key")</span>
+                    <div class="line" title="@(Center is { } reasoned ? ModeText.Reason(reasoned, Mixed) : null)">
+                        @if (Center is { } center && ModeText.Lead(center, Mixed) is { } lead)
+                        {
+                            <span class="mono lead">@lead <span class="arrow">→</span></span>
+                        }
+                        <span class="mono value key @(Key is null ? "empty" : null)">@(KeyText.Spell(Key) ?? "—")</span>
+                    </div>
+                    <span class="note has-tip">
+                        @if (OtherSections is { Count: > 0 })
+                        {
+                            <InfoTip Href="@EvidenceLink" Label="@KeyChangeLabel" OnClick="PickOther">
+                                <ul class="tip-rows">
+                                    @foreach (var part in ListedSections.Take(TipRows))
                                     {
                                         <li>
-                                            <a class="section-pick" href="@($"song/{Uri.EscapeDataString(TrackKey)}#evidence")" title="What was found for this section" @onclick="() => _section = part.Label">
-                                                <span class="section-label"><ProseText Text="@part.Label" Inline="true" /></span>
-                                                <span class="sep">·</span>
-                                                <span class="mono section-key">@(ModeText.Arrow(part.Center, false) ?? ModeText.Tag(part.Center))</span>
-                                            </a>
+                                            <ProseText Text="@part.Label" Inline="true" />
+                                            <span class="sep">·</span>
+                                            <span class="mono">@(ModeText.Arrow(part.Center, false) ?? ModeText.Tag(part.Center))</span>
                                             @if (part.Center == Center)
                                             {
-                                                <span class="basis">@BasisOf(part)</span>
+                                                <span class="sep">· tag</span>
                                             }
                                             else if (part.IsHypothesis)
                                             {
-                                                <span class="note hypothesis">possible key change (the judge's reading, unconfirmed)@(part.Start is { } from ? $" · from {TempoFormat.Clock(from)}" : null)</span>
-                                                @if (StretchOf(part) is { } proposed && Judging.Of(TrackKey) is not { IsRunning: true })
-                                                {
-                                                    <a class="outline invite" href="@WarpViewLink" @onclick="() => Suggest(proposed)">Judge these bars ↓</a>
-                                                }
+                                                <span class="sep">· possible</span>
                                             }
                                         </li>
                                     }
+                                    @if (ListedSections.Count > TipRows)
+                                    {
+                                        <li class="sep">+@(ListedSections.Count - TipRows) more</li>
+                                    }
                                 </ul>
-                            }
-                        </div>
-                        <span class="note" title="@NoteTitle">
-                            @if (Center is { } reasoned && ModeText.Reason(reasoned, Mixed) is { } reason)
-                            {
-                                <text>@reason&#32;</text>
-                            }
-                            <ProseText Text="@KeyNote" Inline="true" />
-                        </span>
-                    </div>
+                            </InfoTip>
+                        }
+                    </span>
                 </div>
 
                 <div class="cell">
-                    <div class="cell-head">
-                        <span class="label">Basis</span>
-                        <div class="line">
-                            <span class="mono value conf @KeyText.ConfidenceTone(Confidence) @(Verdict?.DecidedBy is DecidedBy.Person ? "call" : null)">@KeyText.Headline(Verdict)</span>
-                        </div>
-                        @* One grid item for everything under the headline: a separate line, toggle and note were more items than the cell's three rows, and the toggle landed on the line (#250). *@
-                        <div class="basis-notes">
-                        @if (Verdict?.Basis is { } basis)
-                        {
-                            <a class="note basis-line" href="@($"song/{Uri.EscapeDataString(TrackKey)}#evidence")" title="@string.Join("\n", KeyText.BasisReadings(basis))">@basis.Line@(basis.HeldForReview ? " (the calculation puts it below the tag line; it stays tagged until you have seen the review list)" : null)</a>
-                        }
-                        <span class="note">@ConfidenceNote</span>
-                        </div>
+                    <span class="label">Confidence</span>
+                    <div class="line">
+                        <span class="mono value conf @KeyText.ConfidenceTone(Confidence)">@KeyText.Confidence(Confidence)</span>
                     </div>
-                    <div class="cell-foot">
-                        @if (Judging.Of(TrackKey) is { IsRunning: true } running)
+                    <span class="note">
+                        @if (HasEvidenceSection)
                         {
-                            <span class="judging-chip"><span class="dot"></span>judging from bars</span>
-                            <span class="note">
-                                @JudgeText.Spans(running.Direction.Windows) · @JudgeText.Brief(running) · started @running.StartedAt.ToLocalTime().ToString("h:mm tt")
-                            </span>
+                            <a class="basis-line" href="@($"{EvidenceLink}-why")" title="What the verdict rests on">@KeyText.BasisCaption(Verdict) ↓</a>
                         }
-                        else if (Invitation is { } invitation)
+                        else
                         {
-                            <span class="invitation">@invitation</span>
-                            <a class="outline invite" href="@WarpViewLink" @onclick="() => _openRequests++">Judge from these bars ↓</a>
+                            @KeyText.BasisCaption(Verdict)
                         }
-                    </div>
+                    </span>
                 </div>
 
                 <div class="cell">
-                    <div class="cell-head">
-                        <span class="label">BPM</span>
-                        <div class="line">
-                            <span class="mono value bpm @(Tempo is { } toned ? ToneClass(TempoFormat.Tone(toned, _row?.State is TrackState.ReadyToWarp)) : "empty") @(Bpm?.IsApproximate is true ? "approx" : null)">@(Bpm?.Head ?? "—")<span class="zeros">@Bpm?.Zeros</span>@if (Bpm is { Mark: not OffMark.None })
-                            {<OffMarkGlyph Mark="Bpm.Mark" Large="true" />}</span>
-                        </div>
-                        <span class="note">@(Bpm?.Note ?? "not measured")</span>
-                    </div>
-                    <div class="cell-foot">
-                        @if (Bpm?.Explanation is { } explanation)
+                    <span class="label">BPM</span>
+                    <div class="line">
+                        <span class="mono value bpm @(Tempo is { } toned ? ToneClass(TempoFormat.Tone(toned, _row?.State is TrackState.ReadyToWarp)) : "empty") @(Bpm?.IsApproximate is true ? "approx" : null)">@(Bpm?.Head ?? "—")<span class="zeros">@Bpm?.Zeros</span>@if (Bpm is { Mark: not OffMark.None })
+                        {<OffMarkGlyph Mark="Bpm.Mark" Large="true" />}</span>
+                        @if (_meter is { } meter && meter is not { Numerator: 4, Denominator: 4 })
                         {
-                            <span class="explain">@explanation@if (Bpm.Mark is not OffMark.None)
-                            {<text> </text><a href="@WarpViewLink">True up in Warp ↓</a>}</span>
-                        }
-                        @if (Tempo is { } shaped && TempoFormat.HasStrip(shaped))
-                        {
-                            <TempoStrip Tempo="shaped" />
+                            <span class="meter" title="Time signature">@meter.Numerator/@meter.Denominator</span>
                         }
                     </div>
-                </div>
-
-                <div class="cell where">
-                    <div class="cell-head">
-                        <span class="label">Where it is</span>
-                        <div class="line where-line">
-                            @if (_row is not null)
-                            {
-                                <StateChip Row="_row" />
-                            }
-                        </div>
-                        <span class="note where-note">
-                            @if (_row is not null)
-                            {
-                                <span class="next">@_row.Next</span>
-                            }
-                            @if (HasEvidenceSection)
-                            {
-                                <a class="why" href="@($"song/{Uri.EscapeDataString(TrackKey)}#evidence")">Why @Verdicted ↓</a>
-                            }
-                        </span>
-                    </div>
-                    <div class="cell-foot">
-                        @if (_row?.RunningSince is { } since)
-                        {
-                            <span class="mono elapsed">
-                                @Clock.Elapsed(since)@(Expected is { } expected ? $" of about {expected.Humanize()}" : null)
-                            </span>
-                            @if (Expected is { } estimate)
-                            {
-                                <span class="progress"><span style="width: @Percent(since, estimate)%"></span></span>
-                            }
-                        }
-                    </div>
+                    <span class="note" title="@Bpm?.Note">@(Bpm?.Note ?? "not measured")</span>
                 </div>
             </div>
         </header>
@@ -215,20 +151,22 @@
                         @if (_run is null && _pending is { } pending)
                         {
                             <Evidence Run="pending" Row="_row" Tempo="Tempo" Heading="What was found" Summary="Nothing is decided yet: the detectors' readings and the pages the lookup found."
-                                      Withheld="true" Pending="true" />
+                                      Withheld="true" Pending="true" Invitation="InviteBlock" />
                         }
                         else if (_run is null)
                         {
-                            <h2>Why @Verdicted</h2>
+                            <h2 id="evidence-why">Why @Verdicted</h2>
                             <p class="summary">
                                 Judged @Verdict?.Timestamp.ToLocalTime().ToString("yyyy-MM-dd"), before crateside
                                 kept evidence. The verdict stands; its reasons were not saved.
                             </p>
+                            @InviteBlock
                         }
                         else
                         {
                             <Evidence Run="_run" Row="_row" Tempo="Tempo" Heading="@($"Why {HeadingKey}")" Summary="@RunSummary.Of(_run)" Subject="ShareOf(_run)"
-                                      Withheld="Confidence is KeyConfidence.Withheld" Basis="Verdict?.Basis"
+                                      Withheld="Confidence is KeyConfidence.Withheld" Basis="Verdict?.Basis" Judged="@(Verdict is null ? null : ConfidenceNote)"
+                                      KeyReason="@(Center is { } modeCenter ? ModeText.Reason(modeCenter, Mixed) : null)" Invitation="InviteBlock"
                                       WarpViewLink="@(_row is null ? null : WarpViewLink)" @bind-SelectedSection="_section" />
                         }
                     </section>
@@ -241,6 +179,18 @@
             </div>
 
             <aside class="rail">
+                @if (ReleaseFacts is { Count: > 0 } facts)
+                {
+                    <section class="release" aria-label="Release">
+                        <h2>Release</h2>
+                        <ul>
+                            @foreach (var fact in facts)
+                            {
+                                <li>@fact</li>
+                            }
+                        </ul>
+                    </section>
+                }
                 @if (_row is not null)
                 {
                     <SideStack Row="_row" Editor="_stems" OnTrackDetails="true" Uploads="_row.Uploads"
@@ -266,6 +216,7 @@
     private int _openRequests;
     private RunWindow? _suggested;
     private string? _section;
+    private BarRuler? _meter;
 
     private LedgerRun? Verdict => _row?.Verdict;
 
@@ -317,15 +268,48 @@
     /// <summary>The sections the header lists: all of them when there are several, so the primary's key sits beside the others.</summary>
     private IReadOnlyList<Section> ListedSections => Center is null ? [] : Sections;
 
-    /// <summary>What names the primary center's section: the sources that state its key for it, else the detectors and the judge.</summary>
-    private string BasisOf(Section part) =>
-        (Verdict?.DecidedBy, _run?.SourcesNaming(part).Select(source => source.Host?.Replace("www.", string.Empty) ?? "a source").Distinct().ToList()) switch
-        {
-            (DecidedBy.Person, _) => "your call",
-            (_, [_, ..] hosts) => $"named by {string.Join(" and ", hosts)}",
-            (DecidedBy.Rules, _) => "from the detectors, ruled by crateside",
-            _ => "from the detectors and the judge's reading",
-        };
+    private const int TipRows = 4;
+
+    /// <summary>The sections in another key than the tagged one: what the header's indicator is for.</summary>
+    private IReadOnlyList<Section> OtherSections =>
+        [.. ListedSections.Where(part => part.Center != Center)];
+
+    private string KeyChangeLabel =>
+        OtherSections.Count(part => !part.IsHypothesis) is > 0 and var confirmed
+            ? $"+{confirmed} keys"
+            : "key change?";
+
+    private string EvidenceLink => $"song/{Uri.EscapeDataString(TrackKey)}#evidence";
+
+    private void PickOther() => _section = OtherSections is [{ } only] ? only.Label : null;
+
+    /// <summary>The judge invitation and the "Judge these bars" links for unconfirmed sections, which live under Why this key.</summary>
+    private bool HasInvite =>
+        Judging.Of(TrackKey) is not { IsRunning: true }
+        && (Invitation is not null || OtherSections.Any(part => part.IsHypothesis && StretchOf(part) is not null));
+
+    private RenderFragment? InviteBlock => HasInvite ? InviteMarkup : null;
+
+    private RenderFragment InviteMarkup =>
+        @<div class="invite-block">
+            @if (Invitation is { } invitation)
+            {
+                <span class="invitation">@invitation</span>
+                <a class="outline invite" href="@WarpViewLink" @onclick="() => _openRequests++">Judge from these bars ↓</a>
+            }
+            @foreach (var part in OtherSections.Where(part => part.IsHypothesis && StretchOf(part) is not null))
+            {
+                var proposed = StretchOf(part)!;
+                <span class="invitation">Possible key change at <ProseText Text="@part.Label" Inline="true" />@(part.Start is { } from ? $" from {TempoFormat.Clock(from)}" : null): the judge's reading, unconfirmed.</span>
+                <a class="outline invite" href="@WarpViewLink" @onclick="() => Suggest(proposed)">Judge these bars ↓</a>
+            }
+        </div>;
+
+    /// <summary>The year, where the release has one; the rest of the release line goes to the rail.</summary>
+    private int? Year => _row?.Release?.ReleaseYear ?? _row?.ReleaseFill?.Year;
+
+    private IReadOnlyList<string> ReleaseFacts =>
+        [.. _row?.ReleaseLine.Where(phrase => Year is not { } year || !phrase.StartsWith(year.ToString(), StringComparison.Ordinal)) ?? []];
 
     /// <summary>A library-only track never ran through crateside, so it has no stages to draw.</summary>
     private bool HasFlow => _row is { IsLibraryOnly: false };
@@ -371,10 +355,6 @@
             _ => null,
         };
 
-    /// <summary>How long the running stage should take, where there is an estimate: only separation has one.</summary>
-    private TimeSpan? Expected =>
-        _row is { State: TrackState.Separating, Recipe.Passes: > 0 } row ? row.Recipe.Estimate : null;
-
     /// <summary>A library-only track has no verdict, so its key is whatever Ableton was told.</summary>
     private string? LibraryKey =>
         _row is { IsLibraryOnly: true } row
@@ -388,7 +368,7 @@
             string?[] parts =
             [
                 _row?.Genre is { Genres: [_, ..] genres } ? string.Join(", ", genres) : null,
-                .. _row?.ReleaseLine ?? [],
+                Year?.ToString(),
                 _row is { Uploads.Count: > 1 } ? "upload".ToQuantity(_row.Uploads.Count) : null,
                 _row is { HasUpload: true } && !IsOnYouTube ? "imported file" : null,
             ];
@@ -403,30 +383,6 @@
 
     /// <summary>The upload the files are cut from, for the header's link; none for an imported file.</summary>
     private string? YouTubeId => IsOnYouTube ? CutFrom : null;
-
-    /// <summary>Whether a cell has more than a note to say, which grows the strip a second row.</summary>
-    private bool HasFoot =>
-        Judging.Of(TrackKey) is { IsRunning: true }
-        || Invitation is not null
-        || Bpm?.Explanation is not null
-        || (Tempo is { } shaped && TempoFormat.HasStrip(shaped))
-        || _row?.RunningSince is not null;
-
-    private string NoteTitle =>
-        Center is { } reasoned && ModeText.Reason(reasoned, Mixed) is { } reason
-            ? $"{reason} {KeyNote}"
-            : KeyNote;
-
-    private string KeyNote =>
-        _row switch
-        {
-            _ when Sections.FirstOrDefault(section => section.Center == Center) is { } primary =>
-                $"The {primary.Label}, the primary center: the tag follows it.",
-            { Samples.Count: 0 } => "No samples yet.",
-            { Samples: var samples } =>
-                $"Tagged in Ableton on {samples.Count(IsTaggedWithKey)} of {"sample".ToQuantity(samples.Count)}.",
-            null => string.Empty,
-        };
 
     protected override async Task OnInitializedAsync()
     {
@@ -462,19 +418,14 @@
             _ = InvokeAsync(StateHasChanged);
     }
 
-    private static int Percent(DateTimeOffset since, TimeSpan expected) =>
-        (int)Math.Clamp((DateTimeOffset.UtcNow - since) / expected * 100, 0, 100);
-
     private void OnStemsChanged() => _ = InvokeAsync(StateHasChanged);
 
     private void OnRemoved((string Title, string Note) removed) => Navigation.NavigateTo(string.Empty);
 
-    private bool IsTaggedWithKey(TrackSample sample) =>
-        Key is { } key && key.Equals(sample.AbletonKey, StringComparison.OrdinalIgnoreCase);
-
     private void Read()
     {
         (_row, _run) = Details.Find(TrackKey);
+        _meter = _row is { Samples.Count: > 0 } ? Warps.GroupOf(_row).Bars : null;
 
         // Evidence kept before any run is the pending view's, not a verdict's.
         var beforeRun = _run is { DecidedBy: null };

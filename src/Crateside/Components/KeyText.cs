@@ -35,11 +35,11 @@ public static class KeyText
                 : [],
         ];
 
-    /// <summary>The song page's basis tile: the basis word, or the outcome of a withheld verdict.</summary>
-    public static string Headline(LedgerRun? verdict) =>
+    /// <summary>The caption under the song page's confidence word: the basis word, or the outcome of a withheld verdict.</summary>
+    public static string BasisCaption(LedgerRun? verdict) =>
         verdict?.Basis is { Word: { } word } ? word
         : verdict is { Confidence: KeyConfidence.Withheld } ? "no single key"
-        : "—";
+        : "not judged";
 
     /// <summary>The share card's confidence: the band, or "your call".</summary>
     public static string ShareHeadline(DecidedBy? by, KeyConfidence confidence) =>

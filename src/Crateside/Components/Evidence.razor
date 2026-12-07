@@ -23,16 +23,11 @@
                 {
                     <text> · </text><a class="to-timeline" href="@WarpViewLink">@windows</a>
                 }
+                @if (Judged is { Length: > 0 } judged)
+                {
+                    <text> · @judged</text>
+                }
             </p>
-            @if (Basis is { } basis)
-            {
-                <ul class="basis-readings" aria-label="What the verdict rests on">
-                    @foreach (var line in KeyText.BasisReadings(basis))
-                    {
-                        <li>@line</li>
-                    }
-                </ul>
-            }
         </div>
         @if (Subject is not null)
         {
@@ -136,7 +131,37 @@
                 }
             }
 
-            <h3>@(Pending ? "Why the rules gave no ruling" : "Why this key")</h3>
+            <h3 id="evidence-why">@(Pending ? "Why the rules gave no ruling" : "Why this key")</h3>
+            @if (Basis is not null || KeyReason is not null)
+            {
+                <dl class="basis-readings" aria-label="What the verdict rests on">
+                    @if (Basis is { } basis)
+                    {
+                        @if (basis.Word is { } word)
+                        {
+                            <dt>Basis</dt>
+                            <dd>@word</dd>
+                        }
+                        @if (basis.HeldForReview)
+                        {
+                            <dt>Held</dt>
+                            <dd>the calculation puts it below the tag line; it stays tagged until you have seen the review list</dd>
+                        }
+                        @foreach (var line in KeyText.BasisReadings(basis))
+                        {
+                            var cut = line.IndexOf(": ", StringComparison.Ordinal);
+                            <dt>@(cut < 0 ? line : line[..cut])</dt>
+                            <dd>@(cut < 0 ? null : line[(cut + 2)..])</dd>
+                        }
+                    }
+                    @if (KeyReason is { } reason)
+                    {
+                        <dt>Tag</dt>
+                        <dd>@reason</dd>
+                    }
+                </dl>
+            }
+            @Invitation
             @if (!Pending && Run is { Candidates: [], TonicCheck: null, DecidedBy: DecidedBy.Judge })
             {
                 <p class="older">An older verdict: one paragraph, as the judge wrote it, through the formatter.</p>
@@ -447,6 +472,18 @@
     /// <summary>What the verdict rests on, listed under the head; null for none.</summary>
     [Parameter]
     public VerdictBasis? Basis { get; set; }
+
+    /// <summary>Why the tag says the key it does, where it is not plain (a mode, mixed harmony).</summary>
+    [Parameter]
+    public string? KeyReason { get; set; }
+
+    /// <summary>When and by whom the verdict was made, for the subtitle.</summary>
+    [Parameter]
+    public string? Judged { get; set; }
+
+    /// <summary>The invitation to judge from bars, shown under the basis; the page decides whether there is one.</summary>
+    [Parameter]
+    public RenderFragment? Invitation { get; set; }
 
     /// <summary>Whether the run is no verdict at all: the evidence of a track the rules left open.</summary>
     [Parameter]

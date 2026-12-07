@@ -61,3 +61,42 @@
     visibility: visible;
     opacity: 1;
 }
+
+/* A linked tip: a visible label that goes somewhere, with a body the pointer can enter and Escape closes. */
+.info.linked {
+    margin-left: 0;
+    vertical-align: baseline;
+}
+
+.info.linked .trigger {
+    color: var(--text-75);
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.info.linked .trigger:hover,
+.info.linked .trigger:focus-visible {
+    color: var(--text);
+}
+
+.info.linked .tip {
+    pointer-events: auto;
+}
+
+.info.linked .tip::before {
+    content: "";
+    position: absolute;
+    inset: -8px 0 auto;
+    height: 8px;
+}
+
+.info.linked:focus-within .tip {
+    visibility: visible;
+    opacity: 1;
+}
+
+.info.linked.dismissed .tip {
+    visibility: hidden;
+    opacity: 0;
+}
