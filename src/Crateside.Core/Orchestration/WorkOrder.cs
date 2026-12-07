@@ -151,7 +151,11 @@ public sealed record SeparationRecipe
                 !inventory.HasOwnWarpGuide(plan)
                 && (
                     shortfall.Presets.Count > 0
-                    || (shortfall.KeepSource && inventory is { Presets.Count: 0, HasSource: false })
+                    || (
+                        shortfall.KeepSource
+                        && inventory.Presets.Count is 0
+                        && !inventory.HasOwnSource(plan)
+                    )
                     || (
                         plan is { Presets.Count: 0, KeepSource: true }
                         && inventory is { Presets.Count: 0, IsFinished: false }
@@ -159,7 +163,8 @@ public sealed record SeparationRecipe
                     // Only added sources are kept and nothing of the track's own is on disk to warp on: the guide is what the mix's markers are placed on (ADR 0111, rule 24).
                     || (
                         plan is { Presets.Count: 0, KeepSource: false, AddedSources.Count: > 0 }
-                        && inventory is { Presets.Count: 0, HasSource: false, IsFinished: false }
+                        && inventory is { Presets.Count: 0, IsFinished: false }
+                        && !inventory.HasOwnSource(plan)
                     )
                 ),
             KeepSource = shortfall.KeepSource,

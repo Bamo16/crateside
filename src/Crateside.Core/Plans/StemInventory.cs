@@ -32,6 +32,15 @@ public sealed record StemInventory
     /// <summary>The source track is on disk as a sample in its own right.</summary>
     public bool HasSource => Files.Any(file => file.Kind is StemKind.Source);
 
+    /// <summary>
+    /// The track's own mix is on disk as a sample. An added source's file is a Source too, and is
+    /// not it: counting it left Keep as Source with nothing owed and nothing queued (#232).
+    /// </summary>
+    public bool HasOwnSource(StemPlan plan) =>
+        Files.Any(file =>
+            file.Kind is StemKind.Source && !plan.AddedSources.Any(added => IsFrom(file, added))
+        );
+
     /// <summary>A file of the track has reached the library, so its warping is done.</summary>
     public bool IsFinished { get; init; }
 
@@ -98,7 +107,7 @@ public sealed record StemInventory
         new()
         {
             Presets = [.. wanted.Presets.Where(preset => !Presets.Contains(preset))],
-            KeepSource = wanted.KeepSource && !HasSource,
+            KeepSource = wanted.KeepSource && !HasOwnSource(wanted),
         };
 
     /// <summary>

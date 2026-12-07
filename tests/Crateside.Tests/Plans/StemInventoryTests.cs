@@ -43,6 +43,30 @@ public sealed class StemInventoryTests
     }
 
     [Fact]
+    public void An_added_sources_file_is_not_the_tracks_own_source()
+    {
+        // #232: Huey held only its added Instrumental and Acappella, so Keep as Source found a
+        // Source on disk, owed nothing, and queued no copy of the mix.
+        var added = new StemOnDisk
+        {
+            Path = Path.Combine(Staging, "Huey - Pop (Official Instrumental).flac"),
+            Root = Staging,
+            SourceTrackKey = "CUq_ReV_AbE",
+        };
+        var plan = new StemPlan
+        {
+            Presets = [],
+            KeepSource = true,
+            AddedSources = [new() { TrackKey = "CUq_ReV_AbE", Label = "Official Instrumental" }],
+        };
+
+        var inventory = StemInventory.Of([added], Catalog);
+
+        Assert.False(inventory.HasOwnSource(plan));
+        Assert.True(inventory.Shortfall(plan).KeepSource);
+    }
+
+    [Fact]
     public void A_stem_written_before_provenance_carried_a_preset_is_read_off_its_name()
     {
         // Old StemForge wrote the models it used and no preset at all.

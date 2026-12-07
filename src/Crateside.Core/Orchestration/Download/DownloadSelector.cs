@@ -73,7 +73,9 @@ public sealed class DownloadSelector(
     /// </summary>
     private WantedDownload? Kept(WorkListsView view) =>
         view
-            .Everything.Where(item => item is { Plan.KeepSource: true, Inventory.HasSource: false })
+            .Everything.Where(item =>
+                item.Plan.KeepSource && !item.Inventory.HasOwnSource(item.Plan)
+            )
             .Select(KeptSource)
             .OfType<WantedDownload>()
             .FirstOrDefault();
