@@ -613,6 +613,10 @@
     [SupplyParameterFromQuery(Name = "q")]
     public string? OpenSearch { get; set; }
 
+    /// <summary>A link to open the Add track form on, as the header's search sends one crateside lacks (#263).</summary>
+    [SupplyParameterFromQuery(Name = "add")]
+    public string? OpenAdd { get; set; }
+
     /// <summary>The box's starting text only: the box stays uncontrolled after that.</summary>
     private string _initialSearch = string.Empty;
     private QuotaSnapshot _quota = QuotaSnapshot.Unknown;
@@ -1117,10 +1121,45 @@
         await Source.EnsureFreshAsync(TimeSpan.FromSeconds(30));
 
         _view = Source.Current;
+        _addressSeen = (_search, OpenAdd);
+        OpenAddForm(OpenAdd);
         _quota = await Quota.ReadAsync();
         await _stems.LoadAsync();
 
         _clock = new System.Threading.Timer(_ => Redraw(), null, Tick, Tick);
+    }
+
+    private (string Search, string? Add) _addressSeen;
+
+    protected override void OnParametersSet()
+    {
+        (string Search, string? Add) address = (OpenSearch?.Trim() ?? string.Empty, OpenAdd);
+
+        if (address == _addressSeen || _view is null)
+            return;
+
+        _addressSeen = address;
+
+        if (address.Search.Length > 0 && address.Search != _search)
+        {
+            _typing?.Cancel();
+            _search = _initialSearch = address.Search;
+            _searchBox++;
+        }
+
+        OpenAddForm(address.Add);
+    }
+
+    /// <summary>Opens the Add track form on a link and adds nothing: the form's own note and confirmation still apply.</summary>
+    private void OpenAddForm(string? link)
+    {
+        if (string.IsNullOrWhiteSpace(link))
+            return;
+
+        _addingTrack = true;
+        _problem = null;
+        _focusTrack = true;
+        OnAddTrack(link.Trim());
     }
 
     private bool _consentToast => DateTimeOffset.UtcNow < _consentUntil;

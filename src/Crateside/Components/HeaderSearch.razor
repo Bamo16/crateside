@@ -1,0 +1,80 @@
+@using Crateside.Core.Tracks
+@implements IAsyncDisposable
+@inject TracksService Tracks
+@inject IJSRuntime Js
+
+@* The header's search box (#263, handoff 33). Below 700px the box is a button that opens it across the header. *@
+<div class="header-search @(_bar ? "bar-open" : null)" @ref="_root">
+    <button type="button" class="open-button" aria-label="Search tracks" aria-expanded="@(_bar ? "true" : "false")"
+            aria-keyshortcuts="/ Control+K" title="Search tracks · / or Ctrl+K" @onclick="OpenBar">
+        <svg viewBox="0 0 14 14" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <circle cx="5.75" cy="5.75" r="4.75" />
+            <path d="M9.25 9.25 13 13" />
+        </svg>
+    </button>
+
+    <div class="field">
+        <TrackSearchBox Header="true" Rows="Tracks.Current?.Rows ?? []" OnClose="Closed" />
+    </div>
+
+    @if (_bar)
+    {
+        <button type="button" class="close-button" aria-label="Close search" @onclick="CloseBar">
+            <svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <path d="M2 2 12 12M12 2 2 12" />
+            </svg>
+        </button>
+    }
+</div>
+
+@code {
+    private ElementReference _root;
+    private IJSObjectReference? _module;
+    private bool _bar;
+    private bool _focusBar;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _module = await Js.InvokeAsync<IJSObjectReference>("import", "./Components/HeaderSearch.razor.js");
+            await _module.InvokeVoidAsync("bind", _root);
+
+            if (Tracks.Current is null)
+            {
+                await Tracks.EnsureFreshAsync(TimeSpan.FromMinutes(5));
+                StateHasChanged();
+            }
+        }
+
+        if (_focusBar && _module is not null)
+        {
+            _focusBar = false;
+            await _module.InvokeVoidAsync("focusInput", _root);
+        }
+    }
+
+    private void OpenBar()
+    {
+        _bar = true;
+        _focusBar = true;
+    }
+
+    private void CloseBar() => _bar = false;
+
+    private void Closed() => _bar = false;
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("unbind");
+                await _module.DisposeAsync();
+            }
+        }
+        // The circuit is already gone when the tab is closed.
+        catch (JSDisconnectedException) { }
+    }
+}

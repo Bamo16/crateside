@@ -40,6 +40,74 @@
     padding: 0 22px;
 }
 
+/* The header search (#263) sits in the slot at the brand's line; Pin has no second row, so there it
+   follows the tabs instead. The open bar below 700px covers the header's own height. */
+.top {
+    --bar-h: 95px;
+}
+
+.top.pin {
+    --bar-h: var(--pin-nav);
+}
+
+.top.shade {
+    --bar-h: 100px;
+}
+
+.top.pin ::deep .header-search {
+    position: relative;
+    top: auto;
+    left: auto;
+    flex: none;
+}
+
+.top.pin ::deep .field:focus-within {
+    width: min(420px, calc(100vw - 379px - 22px));
+}
+
+.top.pin ::deep .field .results {
+    right: 0;
+    left: auto;
+}
+
+@media (max-width: 699.98px) {
+    .top.pin ::deep .header-search {
+        width: 32px;
+    }
+
+    .top.pin ::deep .header-search.bar-open {
+        position: fixed;
+        top: 0;
+        right: 0;
+        left: 0;
+        width: auto;
+    }
+
+    .top.pin ::deep .bar-open .field,
+    .top.pin ::deep .bar-open .field:focus-within {
+        top: 5px;
+        right: 62px;
+        left: 22px;
+        width: auto;
+        height: 28px;
+    }
+
+    .top.pin ::deep .bar-open .field .search-box,
+    .top.pin ::deep .bar-open .field .search {
+        height: 28px;
+        font-size: 13px;
+    }
+
+    .top.pin ::deep .bar-open .close-button {
+        top: 3px;
+    }
+
+    .top.pin ::deep .bar-open .field .results {
+        right: auto;
+        left: 0;
+    }
+}
+
 .top.shade {
     position: sticky;
     top: 0;

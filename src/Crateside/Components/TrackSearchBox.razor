@@ -2,15 +2,26 @@
 @using Crateside.Core.Tracks
 @implements IAsyncDisposable
 @inject IJSRuntime Js
+@inject NavigationManager Navigation
 
-<div class="search-box">
-    <input type="text" class="search" placeholder="@Placeholder" role="combobox" aria-autocomplete="list"
+<div class="search-box @(Header ? "header" : null)">
+    @if (Header)
+    {
+        <svg class="glass" viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <circle cx="5.75" cy="5.75" r="4.75" />
+            <path d="M9.25 9.25 13 13" />
+        </svg>
+        <kbd class="hint" aria-hidden="true">/</kbd>
+    }
+    <input type="text" class="search" placeholder="@(Header ? (_focused ? HeaderPlaceholder : "Search") : Placeholder)" role="combobox" aria-autocomplete="list"
            aria-expanded="@(_open ? "true" : "false")" aria-controls="@_listId"
-           aria-activedescendant="@(_open && _hits.Count > 0 ? $"{_listId}-{_highlight}" : null)"
+           aria-activedescendant="@(_open && RowCount > 0 ? $"{_listId}-{_highlight}" : null)"
+           aria-label="@(Header ? "Search tracks" : null)" title="@(Header ? "Search tracks · / or Ctrl+K" : null)"
+           aria-keyshortcuts="@(Header ? "/ Control+K" : null)"
            autocomplete="off" @ref="_box" value="@_query"
-           @oninput="OnInput" @onkeydown="OnKey" @onfocus="OnFocus" @onblur="Close" />
+           @oninput="OnInput" @onkeydown="OnKey" @onfocus="OnFocus" @onblur="OnBlur" />
 
-    @if (_open)
+    @if (_open && (!Header || RowCount > 0 || _heading is not null || _query.Trim().Length > 0))
     {
         <ul class="results" id="@_listId" role="listbox" @onmousedown:preventDefault="true">
             @if (_heading is { } heading)
@@ -27,7 +38,7 @@
                 <li id="@($"{_listId}-{index}")" role="option" aria-selected="@(index == _highlight ? "true" : "false")"
                     aria-disabled="@(hit.Pickable ? null : "true")"
                     class="@(index == _highlight ? "highlight" : null) @(hit.Pickable ? null : "unpickable")"
-                    @onclick="() => Choose(hit)" @onmouseover="() => _highlight = index">
+                    @onclick="e => Choose(hit, e.CtrlKey)" @onauxclick="e => ChooseAux(hit, e)" @onmouseover="() => _highlight = index">
                     <Cover TrackKey="@row.TrackKey" Side="28" />
                     <span class="name" title="@row.Title">@row.Title</span>
                     @if (row.State is not TrackState.Done)
@@ -46,7 +57,15 @@
                 </li>
             }
 
-            @if (_hits.Count is 0 && _query.Trim().Length > 0)
+            @if (_extra is { } extra)
+            {
+                <li id="@($"{_listId}-{_hits.Count}")" role="option" aria-selected="@(_highlight == _hits.Count ? "true" : "false")"
+                    class="extra @(_highlight == _hits.Count ? "highlight" : null)"
+                    @onclick="e => Follow(extra.Href, e.CtrlKey)" @onauxclick="e => FollowAux(extra.Href, e)"
+                    @onmouseover="() => _highlight = _hits.Count">@extra.Text</li>
+            }
+
+            @if (_hits.Count is 0 && _extra is null && _query.Trim().Length > 0)
             {
                 <li class="heading" role="presentation">Nothing matches</li>
             }
@@ -62,6 +81,9 @@
     private int _highlight;
     private bool _open;
     private bool _focus;
+    private bool _focused;
+    private (string Text, string Href)? _extra;
+    private int RowCount => _hits.Count + (_extra is null ? 0 : 1);
     private ElementReference _box;
     private IJSObjectReference? _module;
 
@@ -86,6 +108,12 @@
     [Parameter]
     public bool AutoFocus { get; set; }
 
+    /// <summary>The header's search (#263): a pick opens the song's page, and the last row can lead elsewhere.</summary>
+    [Parameter]
+    public bool Header { get; set; }
+
+    private const string HeaderPlaceholder = "Song name, video ID or YouTube link";
+
     [Parameter]
     public EventCallback<TrackRow> OnPick { get; set; }
 
@@ -104,6 +132,9 @@
         await _box.FocusAsync();
     }
 
+    private async Task<IJSObjectReference> Module() =>
+        _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./Components/TrackSearchBox.razor.js");
+
     private bool IsPickable(TrackRow row) => CanPick?.Invoke(row) ?? true;
 
     private static string? CamelotOf(TrackRow row) =>
@@ -112,7 +143,22 @@
 
     private async Task OnFocus()
     {
+        _focused = true;
+
         await Show();
+    }
+
+    private async Task OnBlur()
+    {
+        _focused = false;
+
+        if (Header)
+        {
+            _query = string.Empty;
+            _extra = null;
+        }
+
+        await Close();
     }
 
     private async Task OnInput(ChangeEventArgs e)
@@ -126,6 +172,21 @@
     {
         _highlight = 0;
         _open = true;
+        _extra = null;
+
+        if (Header && _query.Trim().Length > 0)
+        {
+            var found = HeaderLookup.Find(Rows, _query);
+
+            _hits = found.Hits;
+            _heading = found.NearMatches && found.Hits.Count > 0 ? "No exact match · closest spellings" : null;
+            _extra =
+                found.NotInCrateside is { } link ? ("Not in crateside · Add it…", HeaderLookup.AddHref(link))
+                : found.HasMore ? ($"All {found.Total} matches on Tracks →", HeaderLookup.AllMatchesHref(_query))
+                : null;
+
+            return;
+        }
 
         if (_query.Trim().Length > 0)
         {
@@ -137,10 +198,10 @@
             return;
         }
 
-        _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./Components/TrackSearchBox.razor.js");
+        var module = await Module();
 
         var byKey = Rows.GroupBy(row => row.TrackKey, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First());
-        var recent = (await _module.InvokeAsync<string[]>("recent"))
+        var recent = (await module.InvokeAsync<string[]>("recent"))
             .Select(key => byKey.GetValueOrDefault(key))
             .OfType<TrackRow>()
             .Where(row => !RecentMustBePickable || IsPickable(row))
@@ -156,16 +217,27 @@
     {
         switch (e.Key)
         {
-            case "ArrowDown" when _hits.Count > 0:
+            case "ArrowDown" when RowCount > 0:
                 _open = true;
-                _highlight = (_highlight + 1) % _hits.Count;
+                _highlight = (_highlight + 1) % RowCount;
                 break;
-            case "ArrowUp" when _hits.Count > 0:
+            case "ArrowUp" when RowCount > 0:
                 _open = true;
-                _highlight = (_highlight - 1 + _hits.Count) % _hits.Count;
+                _highlight = (_highlight - 1 + RowCount) % RowCount;
                 break;
-            case "Enter" when _open && _hits.Count > 0:
-                await Choose(_hits[_highlight]);
+            case "Enter" when _open && RowCount > 0:
+                if (_highlight < _hits.Count)
+                    await Choose(_hits[_highlight], e.CtrlKey);
+                else if (_extra is { } extra)
+                    await Follow(extra.Href, e.CtrlKey);
+                break;
+            case "Escape" when Header && _query.Length > 0:
+                _query = string.Empty;
+                await Show();
+                break;
+            case "Escape" when Header:
+                await (await Module()).InvokeVoidAsync("blurElement", _box);
+                await Close();
                 break;
             case "Escape":
                 await Close();
@@ -173,10 +245,39 @@
         }
     }
 
-    private async Task Choose(TrackHit hit)
+    private Task ChooseAux(TrackHit hit, MouseEventArgs e) => e.Button is 1 ? Choose(hit, newTab: true) : Task.CompletedTask;
+
+    private Task FollowAux(string href, MouseEventArgs e) => e.Button is 1 ? Follow(href, newTab: true) : Task.CompletedTask;
+
+    private async Task Follow(string href, bool newTab)
+    {
+        _open = false;
+        _query = string.Empty;
+        _extra = null;
+
+        if (newTab)
+        {
+            await (await Module()).InvokeVoidAsync("openTab", new Uri(new Uri(Navigation.BaseUri), href).ToString());
+        }
+        else
+        {
+            Navigation.NavigateTo(href);
+        }
+
+        await Close();
+    }
+
+    private async Task Choose(TrackHit hit, bool newTab = false)
     {
         if (!hit.Pickable)
             return;
+
+        if (Header)
+        {
+            await Follow(HeaderLookup.SongHref(hit.Row), newTab);
+
+            return;
+        }
 
         _open = false;
         _query = string.Empty;

@@ -12,6 +12,14 @@ export function recent() {
     }
 }
 
+export function blurElement(element) {
+    element?.blur();
+}
+
+export function openTab(href) {
+    window.open(href, "_blank", "noopener");
+}
+
 export function remember(trackKey) {
     const kept = recent().filter(item => item !== trackKey);
 

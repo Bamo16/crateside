@@ -854,6 +854,34 @@ under it (`--pin-nav`), so its height is fixed.
 | Tools | Bar |
 | Settings | Flush |
 
+### The header search (handoff 33, #263)
+
+Every shape carries one search box, `HeaderSearch`, mounted by `BrandNav` after the tabs and placed
+by CSS in the brand cell, so it sits in the same place on every page and nothing in the header
+moves or grows.
+
+- **At rest** it is 107 x 28 (`TrackSearchBox` with `Header`): a dashed 18% border, the magnifier,
+  the placeholder `Search` and a `/` key hint. Bar, Flush and Shade put it at x 127, y 14, on the
+  brand's line; Pin puts it 26px after the tabs (x 379, y 5, in the 38px row).
+- **Focused** it opens to 420 over what lies beside it (Pin: `min(420, window - 379 - 22)`, its
+  list right-aligned to it), with a solid `--text-60` border and a 1px shadow ring. The key hint
+  hides and the placeholder reads `Song name, video ID or YouTube link`.
+- **The list** is `TrackSearchBox`'s, over every track (`HeaderLookup.Find`, the Tracks matcher),
+  at most 8 rows. A row opens `/song/{trackKey}`; Ctrl+Enter, Ctrl+click or a middle click opens a
+  new tab. Past 8 matches the last row is *All N matches on Tracks →* (`/tracks?q=`). A video ID,
+  YouTube link, playlist link or other web link crateside lacks gives *Not in crateside · Add it…*,
+  which opens `/tracks?add=<link>`: the Add track form, filled in, nothing added. Empty and
+  focused, the list is *Recent* (shared with Tools), and nothing the first time.
+- **Keys**: `/` focuses it from anywhere but a text field, `Ctrl+K` from everywhere. Esc clears the
+  text; a second Esc leaves the box.
+- **Below 700px**, in all four shapes, it is a 32 x 32 `⌕` button where the box was. It, `/` and
+  `Ctrl+K` open a bar over the header's whole box (95, 100 or 38px; `--bar-h`) with the box
+  across it and a close button; Esc, the close button, a click outside or a pick closes it.
+
+**Differs from the design:** the open bar is `position: fixed` to the top of the window, so on a
+scrolled Bar or Flush page it covers the top of the window, not the header scrolled out of view.
+Shade at 760 still scrolls sideways, as the handoff leaves it.
+
 ## Table caps
 
 One width cap per table shape: `--table-partners` 50rem, `--table-library` 56rem,
