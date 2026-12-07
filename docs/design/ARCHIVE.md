@@ -32,6 +32,7 @@ Open any `.dc.html` in a browser. They need `support.js` beside them. Each is a 
 | `Crateside Warp Editing.dc.html` | 1 · Track details with the edit bar open on an auto warp (1a), the head line offered and refused (1b) · 2 · the edit bar: each kind of edit, the maintainer's warp, Close's question, *Saves to* (2a), at 56rem (2b) · 3 · the ruler and lanes holding a draft, the clip-start notch dragged, `/2` (3a) · 4 · saving, saved with Undo, *Not saved*, a failed write, the lane detail (4a), the leave prompt (4b) | Handoff 24 (#105, #103). |
 | `Crateside Tempo At A Glance.dc.html` | 1 · the BPM figure and the tempo chip: the Tracks rows, with the column test, every case, two hovers and the worst cases (1a), Track details' BPM cell and tempo strip with sections (1b), the reference (1c) | Handoff 32 (#243, #244). Supersedes the figure's dropped `.00` and the drift-only strip of BPM Display. The Design artifact keeps one file per artboard; here they are stacked in one file. |
 | `Crateside Song Page Corrections.dc.html` | 1 · the side stack's Tags group: both widths (1a), genre's origin, fold and removal (1b), no genre and a genre of your own (1c), familiarity's two numbers (1d), Lead/Sparse per vocal stem (1e), every second line (1f) | Handoff 29 (#193). Supersedes the Tags of Actions Layout (1b, 1d, 1e). The Design artifact keeps one file per artboard; here they are stacked in one file. |
+| `Crateside Header Search.dc.html` | 1 · a search box in the header: Bar and Flush at rest, focused, typing (1a), Shade (1b), Pin with the box clamped (1c), below 700px the ⌕ button and the open bar (1d), the reference (1e) | Handoff 33 (#263). The Design artifact keeps one file per artboard; here they are stacked in one file. |
 | `Crateside Brand.dc.html` | 1 · five marks · 2 · fifteen more | **1a chosen** (interim). The rest are kept in case the brand is revisited. |
 
 ### `handoffs/`: what was sent to the implementing agent each time
@@ -67,6 +68,7 @@ The written spec for each canvas turn, in the order it was sent. The later ones 
 | `24-warp-editing.md` | Warp Editing | #105, #103 |
 | `29-song-page-corrections.md` | Song Page Corrections | #193 |
 | `32-tempo-at-a-glance.md` | Tempo At A Glance | #243, #244 |
+| `33-header-search.md` | Header Search | #263 |
 
 ### `brand/`: the 1a assets
 `mark.svg` (header), `favicon.svg` plus PNG fallbacks (browser tab), `lockup.svg` (README), `mark-tile.svg` (app icon). Usage rules are in `handoffs/04-brand.md`.
