@@ -1,0 +1,204 @@
+@using Crateside.Core.Pairing
+@using Crateside.Core.Tracks
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+<div class="search-box">
+    <input type="text" class="search" placeholder="@Placeholder" role="combobox" aria-autocomplete="list"
+           aria-expanded="@(_open ? "true" : "false")" aria-controls="@_listId"
+           aria-activedescendant="@(_open && _hits.Count > 0 ? $"{_listId}-{_highlight}" : null)"
+           autocomplete="off" @ref="_box" value="@_query"
+           @oninput="OnInput" @onkeydown="OnKey" @onfocus="OnFocus" @onblur="Close" />
+
+    @if (_open)
+    {
+        <ul class="results" id="@_listId" role="listbox" @onmousedown:preventDefault="true">
+            @if (_heading is { } heading)
+            {
+                <li class="heading" role="presentation">@heading</li>
+            }
+
+            @for (var i = 0; i < _hits.Count; i++)
+            {
+                var index = i;
+                var hit = _hits[i];
+                var row = hit.Row;
+
+                <li id="@($"{_listId}-{index}")" role="option" aria-selected="@(index == _highlight ? "true" : "false")"
+                    aria-disabled="@(hit.Pickable ? null : "true")"
+                    class="@(index == _highlight ? "highlight" : null) @(hit.Pickable ? null : "unpickable")"
+                    @onclick="() => Choose(hit)" @onmouseover="() => _highlight = index">
+                    <Cover TrackKey="@row.TrackKey" Side="28" />
+                    <span class="name" title="@row.Title">@row.Title</span>
+                    @if (row.State is not TrackState.Done)
+                    {
+                        <StateChip Row="row" />
+                    }
+                    @if (row.Bpm is { } tempo)
+                    {
+                        <span class="tempo"><TempoFigure Tempo="tempo" /></span>
+                    }
+                    <span class="mono camelot">@CamelotOf(row)</span>
+                    @if (!hit.Pickable)
+                    {
+                        <a class="details" href="@($"song/{Uri.EscapeDataString(row.TrackKey)}")">Track details</a>
+                    }
+                </li>
+            }
+
+            @if (_hits.Count is 0 && _query.Trim().Length > 0)
+            {
+                <li class="heading" role="presentation">Nothing matches</li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private readonly string _listId = $"results-{Guid.NewGuid():n}";
+    private string _query = string.Empty;
+    private IReadOnlyList<TrackHit> _hits = [];
+    private string? _heading;
+    private int _highlight;
+    private bool _open;
+    private bool _focus;
+    private ElementReference _box;
+    private IJSObjectReference? _module;
+
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<TrackRow> Rows { get; set; }
+
+    [Parameter]
+    public string Placeholder { get; set; } = "⌕ Search tracks";
+
+    /// <summary>Whether the page can use a row; a row it cannot is listed greyed. Null means all of them.</summary>
+    [Parameter]
+    public Func<TrackRow, bool>? CanPick { get; set; }
+
+    /// <summary>Whether the empty list is only the recent songs the page can pick.</summary>
+    [Parameter]
+    public bool RecentMustBePickable { get; set; }
+
+    /// <summary>Listed when the box is empty and no recent song qualifies.</summary>
+    [Parameter]
+    public IReadOnlyList<TrackRow> Otherwise { get; set; } = [];
+
+    [Parameter]
+    public bool AutoFocus { get; set; }
+
+    [Parameter]
+    public EventCallback<TrackRow> OnPick { get; set; }
+
+    /// <summary>Esc, or the box losing focus.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    protected override void OnInitialized() => _focus = AutoFocus;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focus)
+            return;
+
+        _focus = false;
+        await _box.FocusAsync();
+    }
+
+    private bool IsPickable(TrackRow row) => CanPick?.Invoke(row) ?? true;
+
+    private static string? CamelotOf(TrackRow row) =>
+        MusicKey.FromString(row.Key ?? row.Samples.Select(sample => sample.AbletonKey).OfType<string>().FirstOrDefault())
+            ?.CamelotCode;
+
+    private async Task OnFocus()
+    {
+        await Show();
+    }
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        _query = e.Value?.ToString() ?? string.Empty;
+
+        await Show();
+    }
+
+    private async Task Show()
+    {
+        _highlight = 0;
+        _open = true;
+
+        if (_query.Trim().Length > 0)
+        {
+            var found = TrackPicker.Find(Rows, _query, IsPickable);
+
+            _hits = found.Hits;
+            _heading = found.NearMatches && found.Hits.Count > 0 ? "No exact match · closest spellings" : null;
+
+            return;
+        }
+
+        _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./Components/TrackSearchBox.razor.js");
+
+        var byKey = Rows.GroupBy(row => row.TrackKey, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First());
+        var recent = (await _module.InvokeAsync<string[]>("recent"))
+            .Select(key => byKey.GetValueOrDefault(key))
+            .OfType<TrackRow>()
+            .Where(row => !RecentMustBePickable || IsPickable(row))
+            .ToArray();
+
+        var shown = recent.Length > 0 ? recent : [.. Otherwise];
+
+        _heading = recent.Length > 0 ? "Recent" : null;
+        _hits = [.. shown.Take(TrackPicker.Shown).Select(row => new TrackHit(row, IsPickable(row)))];
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "ArrowDown" when _hits.Count > 0:
+                _open = true;
+                _highlight = (_highlight + 1) % _hits.Count;
+                break;
+            case "ArrowUp" when _hits.Count > 0:
+                _open = true;
+                _highlight = (_highlight - 1 + _hits.Count) % _hits.Count;
+                break;
+            case "Enter" when _open && _hits.Count > 0:
+                await Choose(_hits[_highlight]);
+                break;
+            case "Escape":
+                await Close();
+                break;
+        }
+    }
+
+    private async Task Choose(TrackHit hit)
+    {
+        if (!hit.Pickable)
+            return;
+
+        _open = false;
+        _query = string.Empty;
+
+        await OnPick.InvokeAsync(hit.Row);
+    }
+
+    private async Task Close()
+    {
+        _open = false;
+
+        await OnClose.InvokeAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_module is not null)
+                await _module.DisposeAsync();
+        }
+        // The circuit is already gone when the tab is closed.
+        catch (JSDisconnectedException) { }
+    }
+}

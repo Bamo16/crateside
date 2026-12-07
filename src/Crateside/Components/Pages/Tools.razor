@@ -30,7 +30,7 @@
 
     <div class="columns">
         <div class="col working-col">
-            <WorkingOn Track="_track" Songs="Warped" Familiarity="@TrackFamiliarity" DetailsHref="@DetailsHref"
+            <WorkingOn Track="_track" Songs="Warped" Rows="Tracks.Current?.Rows ?? []" Familiarity="@TrackFamiliarity" DetailsHref="@DetailsHref"
                        Center="Picked" BpmText="@_bpmText"
                        OnPick="Pick" OnCenter="PickCenter" OnBpm="TypeBpm" />
         </div>

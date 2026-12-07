@@ -666,10 +666,12 @@ it. The two run types below are named after which of **evidence** and **verdict*
   (Settings, the Dashboard, a track's *Next*); *spend-down* is the code's and the docs' name for
   the weekly window it runs in.
 - **Sourceless song** — a library song StemForge cut before it recorded a source (about
-  June 2026), so no video ID names it. Its row is library-only and keyed `name:` plus the
+  June 2026), or a file carrying no StemForge tags at all, so no video ID names it. Its row is library-only and keyed `name:` plus the
   file name without the preset, the identity the library counts already use; renaming the
   files changes the key, and the song page follows. It has no upload, so nothing that needs
-  one is offered, and it is never queued for backfill (#94).
+  one is offered, and it is never queued for backfill (#94). It claims no source, upload or
+  verdict: its name is the file's, and its key, tempo, genres and meter are what Live's tags and
+  the saved warp say (#262).
 - **Spend-down** — the hours before the weekly Claude reset (three by default), in which the
   backlog is judged track after track until weekly use reaches its ceiling (100% by default, so every drop that would expire at the reset is spent),
   pausing while the five-hour window is near its limit. Re-judges go before the **library

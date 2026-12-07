@@ -18,6 +18,7 @@
 @inject PersonsKey Person
 @inject IOptions<JudgeOptions> Judge
 @inject VerdictControl Verdicts
+@inject IJSRuntime Js
 
 <PageTitle>@(Name ?? "Track details") · crateside</PageTitle>
 
@@ -212,6 +213,7 @@
     private RunEvidence? _pending;
     private StemEditor _stems = null!;
     private Timer? _clock;
+    private string? _remembered;
     private string? _selectedWarp;
     private int _openRequests;
     private RunWindow? _suggested;
@@ -400,6 +402,22 @@
     }
 
     protected override void OnParametersSet() => Read();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_row is null || _remembered == TrackKey)
+            return;
+
+        _remembered = TrackKey;
+
+        try
+        {
+            await using var module = await Js.InvokeAsync<IJSObjectReference>("import", "./Components/TrackSearchBox.razor.js");
+            await module.InvokeVoidAsync("remember", TrackKey);
+        }
+        // The circuit is already gone when the tab is closed.
+        catch (JSDisconnectedException) { }
+    }
 
     public void Dispose()
     {

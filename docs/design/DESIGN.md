@@ -538,6 +538,22 @@ refreshes. While its refresh runs it turns teal and spins (no spin under reduced
 **Times of day follow the machine's locale** (`"t"`, or its pattern beside an ISO date), so 12-hour
 with AM/PM here. Never a hard-coded `HH:mm`.
 
+**The track search box is `TrackSearchBox`** (#262), used by Tools' *Working on* and, later, the top
+bar. A dashed 14px input with a result list under it (`--raised`, radius 8, at least 420px wide, over
+the page). It searches with `TrackSearch.Search`, the Tracks page's matcher: words in any order,
+punctuation and accents ignored, a video ID or a pasted YouTube link, and near matches when nothing
+matches exactly. **At most 8 rows**, in the matcher's order. Each row: a 28px cover (`/art/{trackKey}`),
+the song's name (ellipsized), a `StateChip` only when the track is not simply in the library
+(staged, in the pipeline, parked, failed), the BPM through `TempoFigure`, and the key's Camelot code
+in mono at `--text-50`. A row the page cannot use is **greyed** (`--text-50`, cover at 50%), cannot be
+picked, and ends in a *Track details* link, so a hit never looks missing. No exact match puts a quiet
+line, *No exact match · closest spellings*, above the near matches; none at all says *Nothing
+matches*. **Keyboard:** ↑/↓ move the highlight (wrapping), which starts on the first row; Enter picks
+it; Esc closes. Empty and focused, the list is **Recent**: the last 8 song pages opened in this
+browser (local storage, key `crateside.recent`, written by Track details), limited by the page to
+what it can use. A page with none to show passes a fallback list instead (Tools: its warped and
+staged songs, in their order).
+
 The sample list and picker are `StemList` and `StemConfirm`, both driven by one `StemEditor`, and
 are mounted by the Tracks row and by Track details.
 
@@ -757,7 +773,10 @@ link restores it, and the tab reopens where it was left until a restart.
 - **The selected track** is a clickable card (song, the verdict's key with the arrow for a mode,
   `A Dorian → A min · 8A`, the formatted BPM with its weight and its short note, genre ·
   familiarity · Track details). Clicking it turns it into the search, open and focused; Esc or clicking
-  away puts it back. Under it, the key and BPM by hand; **editing any of them drops the track** and keeps
+  away puts it back. The search is the shared `TrackSearchBox` (see *Shared controls*): it finds any
+  library song, but **Tools can use only warped and staged ones**, so another hit is listed greyed with
+  its state chip and *Track details*. Its empty list is *Recent* limited to what Tools can pick, else
+  the warped and staged songs. Under it, the key and BPM by hand; **editing any of them drops the track** and keeps
   what was picked. The key is **two selects**: *Tonic* (72px, mono, sharps as the rest of the app
   spells them) and *Mode* (`major`, `minor`, then an optgroup *Modes*: Dorian, Phrygian, Lydian,
   Mixolydian, Locrian). The mode starts at the track's center, or `major`.
@@ -1103,7 +1122,8 @@ Where the build departs from a canvas, by page. Clear an entry once a later desi
 
 - **No redirects from `/tools/partners`, `/tools/repitch` or `/partners`.** No aliases that
   nothing uses (2026-09-28), and nothing links to them.
-- **The track is picked from warped library songs**, as the Re-Pitch search already did.
+- **The track is picked from warped library songs and staged ones**; the search itself is the
+  Tracks matcher (#262).
 - **Re-Pitch sits above Partners, in one column**, not in a column of its own between *Working on*
   and Partners: folding it shifted Partners and the wheel sideways (user, 2026-09-29). It keeps
   its 540px width.

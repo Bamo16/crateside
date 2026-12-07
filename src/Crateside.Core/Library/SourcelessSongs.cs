@@ -4,8 +4,8 @@ using Crateside.Core.WorkLists;
 namespace Crateside.Core.Library;
 
 /// <summary>
-/// Songs StemForge cut without recording a source (before about June 2026), keyed by their
-/// file name since no video ID names them (#94).
+/// Songs StemForge cut without recording a source (before about June 2026), and files with no
+/// StemForge tags at all, keyed by their file name since no video ID names them (#94, #262).
 /// </summary>
 public static class SourcelessSongs
 {
@@ -34,7 +34,9 @@ public static class SourcelessSongs
                 .Where(file => SampleFiles.IsAudio(file.Name))
                 .Select(file => (Path: file.FullName, StemTagReader.Read(file)?.Provenance))
                 .Where(file =>
-                    file.Provenance is { SourceTrackKey: null, IsAdopted: false, Label: null }
+                    file.Provenance
+                        is null
+                            or { SourceTrackKey: null, IsAdopted: false, Label: null }
                 )
                 .GroupBy(file => KeyOf(file.Path), StringComparer.Ordinal)
                 .ToDictionary(
@@ -46,8 +48,8 @@ public static class SourcelessSongs
                                 {
                                     Path = file.Path,
                                     Root = libraryFolder,
-                                    Preset = file.Provenance!.Preset,
-                                    IsPremium = file.Provenance.IsPremium,
+                                    Preset = file.Provenance?.Preset,
+                                    IsPremium = file.Provenance?.IsPremium ?? false,
                                 }),
                             ],
                     StringComparer.Ordinal

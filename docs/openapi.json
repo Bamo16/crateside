@@ -5921,7 +5921,7 @@
             "items": {
               "$ref": "#/components/schemas/TempoWindow"
             },
-            "description": "The source's windows in the octave of double TrackTempo.Value: a warp's four bars, a reading's 30 s, less its off-tempo ones."
+            "description": "The source's windows in the octave of double TrackTempo.Value: a warp's four bars, a reading's 30 s, less its off-tempo ones;\r\n            none from a reading whose windows, so folded, do not span its figure."
           },
           "range": {
             "oneOf": [
