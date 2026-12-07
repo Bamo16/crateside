@@ -842,12 +842,14 @@ into two columns (a section never splits); below that it is one column.
 
 ## Page headers
 
-`PageHeader` has three shapes, a closed set: **Bar**, **Flush**, **Shade**. A new page picks one.
+`PageHeader` has four shapes, a closed set: **Bar**, **Flush**, **Shade**, **Pin**. A new page
+picks one. **Pin** is one slim sticky row of brand and tabs; the song page's player pins directly
+under it (`--pin-nav`), so its height is fixed.
 
 | page | shape |
 |---|---|
 | Tracks | Shade |
-| Track details | Bar, Tracks tab active |
+| Track details | Pin, Tracks tab active |
 | Dashboard | Bar |
 | Tools | Bar |
 | Settings | Flush |
