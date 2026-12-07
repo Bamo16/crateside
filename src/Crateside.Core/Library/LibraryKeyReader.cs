@@ -37,10 +37,7 @@ public sealed class LibraryKeyReader(
         var tags = AbletonReads.TagsOrEmpty(index.Read, root);
         var backed = AbletonReads.TagsOrEmpty(folderInfo.Read, root);
         var ledger = store.Read();
-        var names = instructions
-            .Read()
-            .Where(instruction => instruction.Name is { Length: > 0 })
-            .ToDictionary(instruction => instruction.TrackKey, instruction => instruction.Name!);
+        var names = NamesByUpload(instructions.Read());
         var tracks = new Dictionary<string, List<(string File, FileTags? Tags)>>(
             StringComparer.OrdinalIgnoreCase
         );
@@ -159,6 +156,30 @@ public sealed class LibraryKeyReader(
             AutoWarp = AutoWarpFates.Of(reading, tempo),
             Run = run,
         };
+    }
+
+    /// <summary>
+    /// What the user calls each upload, by the key a file's provenance names. A source added to
+    /// a renamed track carries its own upload in its tags, so it takes the track's name too
+    /// (#258); an upload the user renamed itself keeps its own.
+    /// </summary>
+    private static Dictionary<string, string> NamesByUpload(
+        IReadOnlyList<TrackInstruction> instructions
+    )
+    {
+        var renamed = instructions
+            .Where(instruction => instruction.Name is { Length: > 0 })
+            .ToList();
+        var names = renamed.ToDictionary(
+            instruction => instruction.TrackKey,
+            instruction => instruction.Name!
+        );
+
+        foreach (var track in renamed)
+        foreach (var source in track.Plan?.AddedSources ?? [])
+            names.TryAdd(source.TrackKey, track.Name!);
+
+        return names;
     }
 
     /// <summary>

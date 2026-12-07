@@ -4,6 +4,7 @@ using Crateside.Core;
 using Crateside.Core.Ableton;
 using Crateside.Core.Ledger;
 using Crateside.Core.Library;
+using Crateside.Core.Plans;
 using Crateside.Core.WorkLists;
 using Crateside.Tests.Ledger;
 using Microsoft.Extensions.Options;
@@ -64,6 +65,33 @@ public sealed class LibrarySongNameTests : IDisposable
         Assert.Equal(Judged, Assert.Single(Read(ledger).Songs).Name);
     }
 
+    [Fact]
+    public void A_source_added_to_a_renamed_track_is_named_by_the_rename_though_its_tags_name_its_own_upload()
+    {
+        const string attached = "zyxwvutsrqp";
+        Stem(
+            $"{Judged} (Official Acappella).flac",
+            $"https://www.youtube.com/watch?v={attached}",
+            title: "GYARI - Seyana (Acappella) [Official Upload]"
+        );
+        var ledger = Ledger();
+        var instructions = new TrackInstructionStore(ledger);
+        instructions.SetPlan(
+            TrackKey,
+            new StemPlan
+            {
+                Presets = [],
+                AddedSources =
+                [
+                    new AddedSource { TrackKey = attached, Label = "Official Acappella" },
+                ],
+            }
+        );
+        instructions.SetName(TrackKey, "GYARI - Seyana");
+
+        Assert.Equal("GYARI - Seyana", Assert.Single(Read(ledger).Songs).Name);
+    }
+
     private KeyDistribution Read(LedgerStore ledger)
     {
         var paths = Options.Create(new CratesidePaths { LibraryFolder = _root });
@@ -78,13 +106,14 @@ public sealed class LibrarySongNameTests : IDisposable
         ).Read();
     }
 
-    private void Stem(string name)
+    private void Stem(string name, string upload = Upload, string? title = null)
     {
         var path = Path.Combine(_root, name);
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "silence.flac"), path);
 
         using var file = TagLib.File.Create(path);
-        file.Tag.Comment = $"stemforge/0.4.0.0 | preset: Vocal - Full | source: {Upload}";
+        file.Tag.Comment = $"stemforge/0.4.0.0 | preset: Vocal - Full | source: {upload}";
+        file.Tag.Title = title;
         file.Save();
     }
 
