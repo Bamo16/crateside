@@ -8,7 +8,8 @@
     var picker = Editor.PickerFor(Row);
     var picking = Editor.IsPicking(Row);
     var ticking = Row.CanChangePlan || picking;
-    var hasFiles = Row.Samples.Count > 0 || Row.HasWarpGuide;
+    // A cut that has made nothing yet has no files, and its stems are still unticked from here (#237).
+    var hasFiles = Row.Samples.Count > 0 || Row.HasWarpGuide || Row.IsCutInFlight;
     var takesSources = ticking || Row.CanAddSource;
 }
 
