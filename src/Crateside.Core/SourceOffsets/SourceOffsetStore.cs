@@ -77,8 +77,7 @@ public sealed record FileStamp(string Path, long Length, DateTime Written)
     /// same size and modified time. The record is kept per added source, so a move or a track rename
     /// (which renames the file and keeps both) is not a change (ADR 0111, rules 2 and 29; #219).
     /// </summary>
-    public bool IsSameFileAs(FileStamp other) =>
-        Length == other.Length && Written == other.Written;
+    public bool IsSameFileAs(FileStamp other) => Length == other.Length && Written == other.Written;
 }
 
 /// <param name="Mix">The track's full mix, the reference.</param>
