@@ -32,9 +32,12 @@ public sealed class ReleaseFillTests : IDisposable
     private sealed class Sources(
         string label,
         HttpStatusCode cover = HttpStatusCode.OK,
-        bool reachable = true
+        bool reachable = true,
+        int busy = 0
     ) : HttpMessageHandler
     {
+        private int _busy = busy;
+
         public List<string> Asked { get; } = [];
 
         protected override Task<HttpResponseMessage> SendAsync(
@@ -48,6 +51,9 @@ public sealed class ReleaseFillTests : IDisposable
 
             if (!reachable)
                 throw new HttpRequestException("offline");
+
+            if (url.Contains("musicbrainz.org") && _busy-- > 0)
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
 
             return Task.FromResult(
                 url switch
@@ -84,7 +90,7 @@ public sealed class ReleaseFillTests : IDisposable
     private ReleaseLookup Lookup(Sources sources) =>
         new(
             new FixedHttpClientFactory(new HttpClient(sources)),
-            new MusicBrainzGate(TimeProvider.System, TimeSpan.Zero),
+            new MusicBrainzGate(TimeProvider.System, TimeSpan.Zero, TimeSpan.Zero),
             new CratesidePaths { CoversFolder = Path.Combine(_root, "covers") }
         );
 
@@ -197,6 +203,31 @@ public sealed class ReleaseFillTests : IDisposable
 
         Assert.Equal(ReleaseFillOutcome.NoMatch, fill.Outcome);
         Assert.Single(sources.Asked);
+    }
+
+    [Fact]
+    public async Task A_busy_musicbrainz_is_asked_again_and_the_track_is_filled()
+    {
+        var sources = new Sources("Virgin", busy: 3);
+
+        var fill = await Lookup(sources)
+            .AskAsync("abc123", "Daft Punk", "Around the World", TimeSpan.FromSeconds(240), At, Ct);
+
+        Assert.Equal(ReleaseFillOutcome.Filled, fill.Outcome);
+        Assert.Equal("Virgin", fill.Label);
+        Assert.Equal(4, sources.Asked.TakeWhile(url => url == sources.Asked[0]).Count());
+    }
+
+    [Fact]
+    public async Task Musicbrainz_busy_through_every_retry_is_no_answer()
+    {
+        var sources = new Sources("Virgin", busy: int.MaxValue);
+
+        var fill = await Lookup(sources)
+            .AskAsync("abc123", "Daft Punk", "Around the World", TimeSpan.FromSeconds(240), At, Ct);
+
+        Assert.Equal(ReleaseFillOutcome.NoAnswer, fill.Outcome);
+        Assert.Equal(MusicBrainzGate.Attempts, sources.Asked.Count);
     }
 
     [Fact]

@@ -143,9 +143,7 @@ public sealed class ReleaseLookup(
 
     private async Task<JsonDocument> GetJsonAsync(string url, CancellationToken ct)
     {
-        await gate.WaitAsync(ct);
-
-        using var response = await clients.CreateClient(ClientName).GetAsync(url, ct);
+        using var response = await gate.GetAsync(clients.CreateClient(ClientName), url, ct);
 
         response.EnsureSuccessStatusCode();
 

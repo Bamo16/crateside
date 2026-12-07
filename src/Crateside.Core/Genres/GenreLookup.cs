@@ -145,15 +145,23 @@ public sealed class GenreLookup(IHttpClientFactory clients, MusicBrainzGate gate
 
     private async Task<JsonDocument> GetMusicBrainzAsync(string url, CancellationToken ct)
     {
-        await gate.WaitAsync(ct);
+        using var response = await gate.GetAsync(clients.CreateClient(ClientName), url, ct);
 
-        return await GetAsync(url, ct);
+        return await ReadJsonAsync(response, ct);
     }
 
     private async Task<JsonDocument> GetAsync(string url, CancellationToken ct)
     {
         using var response = await clients.CreateClient(ClientName).GetAsync(url, ct);
 
+        return await ReadJsonAsync(response, ct);
+    }
+
+    private static async Task<JsonDocument> ReadJsonAsync(
+        HttpResponseMessage response,
+        CancellationToken ct
+    )
+    {
         response.EnsureSuccessStatusCode();
 
         return await JsonDocument.ParseAsync(

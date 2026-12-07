@@ -124,14 +124,11 @@ public sealed class FamiliarityLookup
 
         var primary = ArtistCredit.Primary(artist).Replace("\"", string.Empty);
 
-        await _gate.WaitAsync(ct);
-
-        using var response = await _clients
-            .CreateClient(ClientName)
-            .GetAsync(
-                $"https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query={Uri.EscapeDataString($"recording:\"{wanted}\" AND artist:\"{primary}\"")}",
-                ct
-            );
+        using var response = await _gate.GetAsync(
+            _clients.CreateClient(ClientName),
+            $"https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query={Uri.EscapeDataString($"recording:\"{wanted}\" AND artist:\"{primary}\"")}",
+            ct
+        );
 
         response.EnsureSuccessStatusCode();
 
