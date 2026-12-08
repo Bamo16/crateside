@@ -2,17 +2,17 @@
 
 What crateside does today to give a staged stem a warp of its own making, and when it does not.
 The aim: a track with one steady tempo arrives in Sample Staging already on Live's grid, its bars
-on the track's downbeats. The maintainer then drags the stems in, moves the clip start to the bar
+on the track's downbeats. The user then drags the stems in, moves the clip start to the bar
 where the first verse begins, and saves the default clip.
 
 The clip start crateside writes is only a bar line near the start of the file. The default clip
-saved for the library carries the maintainer's clip start, which only they can choose; the
+saved for the library carries the user's clip start, which only they can choose; the
 auto warp's job is to make that a matter of picking the right bar.
 
 This page describes the current behavior and is edited in place whenever that changes. Why it
 works this way is in the ADRs listed at the end.
 
-## What the maintainer is left with
+## What the user is left with
 
 The Collections below are written only for a meaning mapped to a number in Settings.
 
@@ -57,10 +57,10 @@ The Collections below are written only for a meaning mapped to a number in Setti
 - **Never while Live is analyzing a stem** whose sidecar was recycled from the warp view
   (#97, showing each stem's warp in Track details).
 
-**Order of precedence:** the maintainer's own warp, which is never touched; then a lent warp; then a
-auto warp; then a clip with Warp off. An auto warp and a Warp-off clip replace each other as the tempo
+**Order of precedence:** the user's own warp, which is never touched; then a lent warp; then
+an auto warp; then a clip with Warp off. An auto warp and a Warp-off clip replace each other as the tempo
 allows, and an auto warp replaces an older auto warp whose marker is numbered differently. Neither
-replaces a lent warp or the maintainer's own.
+replaces a lent warp or the user's own.
 
 ## The steps
 
@@ -71,7 +71,7 @@ replaces a lent warp or the maintainer's own.
    sample, from `source-index.json`) when there is one, else on that stem
    (`BeatReader.ReferenceFor`, [ADR 0065](adr/0065-the-starter-warps-beats-are-read-on-the-source.md)).
 2. **Read the reference's tempo with beatdetect.** The pinned build (`builds.json`, which holds the
-   built-in v1.7.0 release unless the maintainer pinned another, [ADR 0093](adr/0093-the-filter-builds-are-fetched-by-pin-on-first-run.md)) runs `beatdetect=hpss=1` over the whole file, then over each full 30 s of it
+   built-in v1.7.0 release unless the user pinned another, [ADR 0093](adr/0093-the-filter-builds-are-fetched-by-pin-on-first-run.md)) runs `beatdetect=hpss=1` over the whole file, then over each full 30 s of it
    (`BeatReader`). Each file's reading is kept until that file changes, so a new reference (a source
    where the instrumental was) is read once, and one that falls back is read by its own. A reading from an older build than
    the pin is used until the beat worker reads the file again, which it does once every file with
@@ -150,7 +150,7 @@ replaces a lent warp or the maintainer's own.
 | the windows drift | Warp off |
 | one tempo does not hold within 10 ms, or has a step | Warp off |
 | too few transients to place a beat (under 32) | Warp off |
-| the maintainer already saved a warp | untouched |
+| the user already saved a warp | untouched |
 
 Every Warp-off clip records which row of this table sent it there (`warpOffBecause` in
 `written-warps.json`, shown on the stem's warp card and under `warp.written` in the API), so a
