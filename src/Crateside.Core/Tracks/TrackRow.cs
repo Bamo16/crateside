@@ -226,13 +226,13 @@ public sealed record TrackRow
 
     /// <summary>The headline tempo: the finished warp's, else crateside's reading, else the ledger's estimate (ADR 0049).</summary>
     public TrackTempo? Bpm =>
-        (Tempo, Beats, FullMixBeats) switch
-        {
-            (null, null, { Bpm: > 0 } mix) => TrackTempo
-                .Of(null, mix, Verdict?.Bpm)
-                ?.AsFromFullMix(),
-            _ => TrackTempo.Of(Tempo, Beats, Verdict?.Bpm),
-        };
+        TrackTempo
+            .Of(
+                Tempo,
+                Beats ?? (Tempo is null && FullMixBeats is { Bpm: > 0 } mix ? mix : null),
+                Verdict?.Bpm
+            )
+            ?.AsAutoWarped(AutoWarp);
 
     /// <summary>beatdetect's reading of the upload's source, read before any stem exists; it feeds the tempo shown and nothing else (ADR 0080).</summary>
     public BeatReading? FullMixBeats { get; init; }

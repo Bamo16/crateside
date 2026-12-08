@@ -113,3 +113,19 @@ the Whistle* is 99.98, not 100, and White Shadow – *If You Like It* 127.98, no
 special standing. It is held to the same snap as any other warp, which leaves every figure shown
 unchanged: a warp that typed 128 still shows `128`, through the snap when the reading agrees and as
 its own figure when it does not. The snap itself gave the settled figure on all six.
+
+## Amended 2026-12-07: an auto warp vouches, and the tilde means drifting
+
+Pitbull – *Give Me Everything* (`E2lX1ZovtcA`) read 129.0014 with windows 128.97 to 129.03, a spread
+of 0.031%, just over the 0.02% line, so its page said "~129 · steady, but not to the hundredth"
+beside an auto warp at 129.00 that sounds right. Three rules amend the table above:
+
+- **A reading an auto warp was made from is vouched.** The warp passed the gate in
+  [docs/auto-warps.md](../auto-warps.md), which asks more than the 0.02% spread does, so the figure
+  shows its hundredths whatever the windows spread: `129.00 · crateside's reading`. A reading whose
+  windows agree within 0.02% stays vouched without one.
+- **The tilde means drifting only.** A steady figure that is not vouched (a reading no auto warp was
+  made from, a warp whose grid does not hold, the ledger's estimate) shows a whole number with no
+  tilde: `129`. A drifting one keeps `~129`.
+- **The note names the reason** instead of "steady, but not to the hundredth": for a reading,
+  "windows disagree by ±0.03", half the spread of its windows in BPM.

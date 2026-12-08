@@ -21,11 +21,11 @@ Shape and source are said **in words**, never with a third mark.
 | Vouched, whole (warp) | `128` | 600 | — | `from your warp` |
 | Vouched, whole (reading) | `174` | 600 | — | `crateside's reading · steady to the hundredth` |
 | Vouched, hundredths | `128.02` `119.50` | 600 | — | `from your warp` (or the reading's line above) |
-| Approximate | `~123` | 400 | — | `crateside's reading · steady, but not to the hundredth` |
+| Steady, not vouched (2026-12-07: no tilde) | `123` | 400 | — | `crateside's reading · windows disagree by ±0.04` |
 | Drifting | `~111` (median) | 400 | `drifts 2%` (turn 2) | `drifts 110–112 · 2% · from your warp` / `· crateside's reading` (turn 2) |
 | Mostly steady | `124` (main tempo, vouched) | 600 | `part changes tempo` | `steady for 91% · one part changes tempo · from your warp` |
 | Changes tempo | `180` (main tempo, vouched) | 600 | `changes tempo` | `changes tempo · 24 bars at 132 · from your warp` |
-| keytag's estimate | `~128` | 400, `--text-50` | — | `keytag's estimate · not read yet` |
+| keytag's estimate | `128` | 400, `--text-50` | — | `keytag's estimate · not read yet` |
 
 Note grammar: **shape first, then source**, joined with ` · `. The same string is the song page note **and** the tooltip anywhere a figure appears without a note (Tracks cell, Dashboard rows).
 - `steady for N%`: the main tempo's share of the track's length. Leave it out when the warp doesn't give it.

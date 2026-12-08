@@ -256,12 +256,13 @@ by hand; everything below describes candidates against it.
   one, else crateside's reading, else the **ledger's estimate** (the BPM of imported history, a warp
   starting point that no new run writes)
   ([ADR 0049](docs/adr/0049-a-bpm-shows-only-the-precision-crateside-can-vouch-for.md)). A track
-  with no stems yet shows the reading of its source marked **from the full mix**, approximate
-  and for display only ([ADR 0080](docs/adr/0080-a-track-shows-a-tempo-from-its-source-before-it-has-stems.md)).
+  with no stems yet shows the reading of its source, labelled as it would be with stems and for
+  display only ([ADR 0080](docs/adr/0080-a-track-shows-a-tempo-from-its-source-before-it-has-stems.md)).
 - **Vouched** — a BPM known to the hundredth: a steady warp whose grid holds against the track's
   transients (`GridCheck`: no step, no drift beyond the noise), any other warp that holds and does
-  not **drift**, or a reading whose 30 s windows agree within 0.02%. Always written with two
-  decimals (`128.00`, `119.50`); anything else is **approximate** and written `~128`. Nothing is
+  not **drift**, or a reading whose 30 s windows agree within 0.02% or that an auto warp was made
+  from. Always written with two decimals (`128.00`, `119.50`); a steady figure not vouched is a
+  whole number (`128`), and only a **drifting** one is **approximate** and written `~128`. Nothing is
   snapped to a round number
   ([ADR 0050](docs/adr/0050-a-warp-shows-as-itself-and-is-vouched-for-by-its-grid.md),
   [ADR 0116](docs/adr/0116-tempo-labels-count-sections-and-say-whether-the-track-drifts.md)).

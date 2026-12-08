@@ -63,18 +63,7 @@ public sealed class TrackBpmTests
     };
 
     [Fact]
-    public void A_track_with_no_stems_shows_the_full_mix_reading_marked_as_such()
-    {
-        var row = Row() with { FullMixBeats = FullMix };
-        var shown = TempoFormat.Format(row.Bpm!);
-
-        Assert.Equal((TempoSource.Reading, 139.3), (row.Bpm?.Source, row.Bpm?.Value));
-        Assert.Equal("~139", shown.Text);
-        Assert.Contains("from the full mix", shown.Note);
-    }
-
-    [Fact]
-    public void The_full_mix_reading_outranks_the_ledgers_estimate_only_until_a_stem_is_read()
+    public void A_track_with_no_stems_is_labelled_as_it_would_be_with_stems()
     {
         var provisional = Row() with { FullMixBeats = FullMix };
         var stems = Row(new TrackSample { Label = "Instrumental - Full", Beats = FullMix }) with
@@ -82,9 +71,47 @@ public sealed class TrackBpmTests
             FullMixBeats = FullMix,
         };
 
-        Assert.True(provisional.Bpm?.IsFromFullMix);
-        Assert.False(stems.Bpm?.IsFromFullMix);
-        Assert.DoesNotContain("full mix", TempoFormat.Format(stems.Bpm!).Note);
+        Assert.Equal(
+            (TempoSource.Reading, 139.3),
+            (provisional.Bpm?.Source, provisional.Bpm?.Value)
+        );
+        Assert.Equal(TempoFormat.Format(stems.Bpm!), TempoFormat.Format(provisional.Bpm!));
+        Assert.DoesNotContain("full mix", TempoFormat.Format(provisional.Bpm!).Note);
+    }
+
+    [Fact]
+    public void A_reading_an_auto_warp_was_made_from_is_vouched_whatever_its_windows_spread()
+    {
+        var reading = new BeatReading
+        {
+            Bpm = 129.00138,
+            Windows =
+            [
+                128.9916,
+                128.9689,
+                129.0127,
+                129.0183,
+                128.9735,
+                129.0163,
+                128.993,
+                129.0277,
+            ],
+        };
+        var plain = Row(new TrackSample { Label = "Instrumental - Full", Beats = reading });
+        var warped = Row(
+            new TrackSample
+            {
+                Label = "Instrumental - Full",
+                Beats = reading,
+                AutoWarp = true,
+            }
+        );
+
+        Assert.False(plain.Bpm!.IsVouched);
+        Assert.True(warped.Bpm!.IsVouched);
+        Assert.Equal("129.00", TempoFormat.Format(warped.Bpm).Text);
+        Assert.Equal("129", TempoFormat.Format(plain.Bpm).Text);
+        Assert.DoesNotContain("not to the hundredth", TempoFormat.Format(warped.Bpm).Note);
     }
 
     [Fact]

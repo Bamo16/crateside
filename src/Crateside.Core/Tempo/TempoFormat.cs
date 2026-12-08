@@ -10,7 +10,6 @@ public static class TempoFormat
 {
     private const string FromWarp = "from your warp";
     private const string FromReading = "crateside's reading";
-    private const string FromFullMix = "from the full mix";
     private const string FromEstimate = "ledger's estimate";
     private const double RelatedWithin = 2;
 
@@ -37,7 +36,7 @@ public static class TempoFormat
     public static FormattedTempo Format(TrackTempo tempo) =>
         new(
             Text(tempo),
-            !tempo.IsVouched,
+            tempo.Drifts,
             tempo.Source is TempoSource.Estimate,
             Note(tempo),
             Flag(tempo),
@@ -172,7 +171,12 @@ public static class TempoFormat
         };
 
     private static string Text(TrackTempo tempo) =>
-        tempo.IsVouched ? Hundredths(tempo.Value) : $"~{Whole(tempo.Value)}";
+        tempo switch
+        {
+            { IsVouched: true } => Hundredths(tempo.Value),
+            { Drifts: true } => $"~{Whole(tempo.Value)}",
+            _ => Whole(tempo.Value).ToString(CultureInfo.InvariantCulture),
+        };
 
     /// <summary>Always two decimals, as Live's tempo field: <c>128.00</c>, <c>128.02</c> (ADR 0116).</summary>
     private static string Hundredths(double bpm) =>
@@ -313,18 +317,11 @@ public static class TempoFormat
             { Unconfirmed.Reason: TrueUpReason.Steps } => Join("steps in its grid", Source(tempo)),
             { Unconfirmed: not null } => Join("grid not confirmed", Source(tempo)),
             _ when SteadyShape(tempo) is { } shape => Join(shape, Source(tempo)),
-            { Source: TempoSource.Reading, IsFromFullMix: true } => Join(
-                FromFullMix,
-                "until the stems are cut"
-            ),
             { Source: TempoSource.Reading, IsVouched: true } => Join(
                 Source(tempo),
                 "steady to the hundredth"
             ),
-            { Source: TempoSource.Reading } => Join(
-                Source(tempo),
-                "steady, but not to the hundredth"
-            ),
+            { Source: TempoSource.Reading } => Join(Source(tempo), WindowsDisagree(tempo)),
             { Source: TempoSource.Estimate } => Join(FromEstimate, "not read yet"),
             _ => Source(tempo),
         };
@@ -431,7 +428,6 @@ public static class TempoFormat
     private static string Source(TrackTempo tempo) =>
         tempo switch
         {
-            { IsFromFullMix: true } => FromFullMix,
             { Source: TempoSource.Warp } => FromWarp,
             { Source: TempoSource.Reading, FoldedFrom: { } read } => Join(
                 FromReading,
@@ -441,6 +437,12 @@ public static class TempoFormat
             { Source: TempoSource.Estimate } => FromEstimate,
             _ => string.Empty,
         };
+
+    /// <summary>Why a steady reading is not vouched: <c>windows disagree by ±0.03</c>.</summary>
+    private static string WindowsDisagree(TrackTempo tempo) =>
+        tempo.Windows is { Count: > 0 } windows
+            ? $"windows disagree by ±{((windows.Max(window => window.Bpm) - windows.Min(window => window.Bpm)) / 2).ToString("0.00", CultureInfo.InvariantCulture)}"
+            : "too few windows to vouch for the hundredth";
 
     private static string Join(params ReadOnlySpan<string> parts) => string.Join(" · ", parts);
 }

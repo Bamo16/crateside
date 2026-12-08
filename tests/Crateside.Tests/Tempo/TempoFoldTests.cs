@@ -139,7 +139,7 @@ public sealed class TempoFoldTests : IDisposable
             other => other.Label == "crateside's reading"
         );
 
-        Assert.Equal("~53", line.Figure?.Text);
+        Assert.Equal("53", line.Figure?.Text);
         Assert.Equal("half of it", line.Comment);
     }
 

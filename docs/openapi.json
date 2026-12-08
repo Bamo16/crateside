@@ -5852,9 +5852,9 @@
               }
             ]
           },
-          "isFromFullMix": {
+          "isAutoWarped": {
             "type": "boolean",
-            "description": "Read from the source before any stem exists, so shown as approximate and never acted on (ADR 0080)."
+            "description": "An auto warp was written from this reading, so it passed the gate the auto warp uses (ADR 0049)."
           },
           "estimate": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
@@ -5892,7 +5892,7 @@
           },
           "isVouched": {
             "type": "boolean",
-            "description": "Known to the hundredth: a steady warp whose grid holds against the audio, any other warp that holds, a typed figure, or a reading whose windows agree tightly."
+            "description": "Known to the hundredth: a steady warp whose grid holds against the audio, any other warp that holds, a typed figure, or a reading whose windows agree tightly or that an auto warp was made from."
           },
           "off": {
             "oneOf": [

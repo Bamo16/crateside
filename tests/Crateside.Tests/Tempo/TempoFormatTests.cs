@@ -23,11 +23,11 @@ public sealed class TempoFormatTests
     }
 
     [Fact]
-    public void A_steady_warp_off_its_tempo_is_approximate_and_says_how_far_and_which_way()
+    public void A_steady_warp_off_its_tempo_is_a_whole_number_and_says_how_far_and_which_way()
     {
         var shown = TempoFormat.Format(Warped(180, grid: new(null, 179.983, 23)));
 
-        Assert.Equal(("~180", true), (shown.Text, shown.IsApproximate));
+        Assert.Equal(("180", false), (shown.Text, shown.IsApproximate));
         Assert.Equal("off its tempo · runs 0.017 fast · drifts 23 ms · from your warp", shown.Note);
         Assert.Null(shown.Flag);
         Assert.Equal("off its tempo", shown.Brief);
@@ -73,14 +73,14 @@ public sealed class TempoFormatTests
     [InlineData(TrueUpReason.Steps, "steps in its grid · from your warp")]
     [InlineData(TrueUpReason.TooFewTransients, "grid not confirmed · from your warp")]
     [InlineData(TrueUpReason.DoesNotHold, "grid not confirmed · from your warp")]
-    public void A_steady_warp_the_audio_gives_no_verdict_on_is_approximate(
+    public void A_steady_warp_the_audio_gives_no_verdict_on_is_a_whole_number(
         TrueUpReason reason,
         string note
     )
     {
         var shown = TempoFormat.Format(Warped(100, grid: new(reason, null, 0)));
 
-        Assert.Equal(("~100", note), (shown.Text, shown.Note));
+        Assert.Equal(("100", note), (shown.Text, shown.Note));
         Assert.Null(shown.Flag);
     }
 
@@ -107,21 +107,33 @@ public sealed class TempoFormatTests
     }
 
     [Fact]
-    public void A_loose_reading_is_a_whole_number_with_a_tilde()
+    public void A_steady_reading_that_is_not_vouched_is_a_whole_number_without_a_tilde_and_says_why()
     {
-        var reading = new BeatReading { Bpm = 123.03, Windows = [123.0, 123.03, 123.06, 123.09] };
+        var reading = new BeatReading { Bpm = 123.03, Windows = [123.0, 123.03, 123.06, 123.08] };
         var shown = TempoFormat.Format(TrackTempo.Of(null, reading, null)!);
 
-        Assert.Equal(("~123", true), (shown.Text, shown.IsApproximate));
-        Assert.Equal("crateside's reading · steady, but not to the hundredth", shown.Note);
+        Assert.Equal(("123", false), (shown.Text, shown.IsApproximate));
+        Assert.Equal("crateside's reading · windows disagree by ±0.04", shown.Note);
     }
 
     [Fact]
-    public void The_ledgers_estimate_is_approximate_and_drawn_as_an_estimate()
+    public void A_drifting_reading_keeps_the_tilde_and_a_vouched_one_the_hundredths()
+    {
+        var drifting = new BeatReading { Bpm = 123, Windows = [120.0, 123, 126, 129] };
+
+        Assert.Equal(("~123", true), Pair(TrackTempo.Of(null, drifting, null)!));
+        Assert.Equal(("128.00", false), Pair(TrackTempo.Of(null, Tight(128), null)!));
+
+        static (string, bool) Pair(TrackTempo tempo) =>
+            (TempoFormat.Format(tempo).Text, TempoFormat.Format(tempo).IsApproximate);
+    }
+
+    [Fact]
+    public void The_ledgers_estimate_is_a_whole_number_drawn_as_an_estimate()
     {
         var shown = TempoFormat.Format(TrackTempo.Of(null, null, 127.8)!);
 
-        Assert.Equal(("~128", true, true), (shown.Text, shown.IsApproximate, shown.IsEstimate));
+        Assert.Equal(("128", false, true), (shown.Text, shown.IsApproximate, shown.IsEstimate));
         Assert.Equal("ledger's estimate · not read yet", shown.Note);
     }
 
@@ -365,7 +377,7 @@ public sealed class TempoFormatTests
         Assert.Equal(
             [
                 ("crateside's reading", "128.00", "agrees", false),
-                ("ledger's estimate", "~128", "agrees", false),
+                ("ledger's estimate", "128", "agrees", false),
             ],
             Lines(agreeing)
         );
@@ -375,7 +387,7 @@ public sealed class TempoFormatTests
         Assert.Equal(
             [
                 ("Your warp", "—", "not warped yet", false),
-                ("ledger's estimate", "~104", "conflict", true),
+                ("ledger's estimate", "104", "conflict", true),
             ],
             Lines(TrackTempo.Of(null, reading, 104)!)
         );

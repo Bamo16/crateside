@@ -34,3 +34,12 @@ Once stems exist the source reading is what ADR 0065 already has the auto warp u
 
 - A track waiting for its key shows a tempo; the waiting tracks' sources are read once.
 - The API's tempo gains `isFromFullMix`, and a track row `fullMixBeats`.
+
+## Amended 2026-12-07: the full-mix marking is dropped
+
+The reading is the same call on the same file before and after stems, and the full mix is the
+preferred source of record, so marking it gained nothing. `TrackTempo.IsFromFullMix`, the
+`isFromFullMix` field and the note "from the full mix · until the stems are cut" are gone. A track
+without stems is labelled exactly as it would be with them, vouched or not by the same rules
+([ADR 0049](0049-a-bpm-shows-only-the-precision-crateside-can-vouch-for.md)). The source reading
+still feeds display only.
