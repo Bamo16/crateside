@@ -161,4 +161,5 @@ public enum UserActionKind
     VocalSettled,
     VocalCleared,
     FamiliarityCleared,
+    InstrumentalMerged,
 }

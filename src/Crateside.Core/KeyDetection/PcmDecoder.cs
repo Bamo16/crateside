@@ -6,7 +6,7 @@ using Crateside.Core.Orchestration.Loop;
 
 namespace Crateside.Core.KeyDetection;
 
-/// <summary>Decodes audio, or one stretch of it, to 44.1 kHz mono float samples through ffmpeg.</summary>
+/// <summary>Decodes audio, or one stretch of it, to 44.1 kHz float samples through ffmpeg, mono unless asked for more (channels interleaved).</summary>
 public sealed class PcmDecoder(IProcessRunner runner, string ffmpeg)
 {
     public const int SampleRate = 44100;
@@ -14,7 +14,8 @@ public sealed class PcmDecoder(IProcessRunner runner, string ffmpeg)
     public async Task<DecodeOutcome> DecodeAsync(
         string audioPath,
         RunWindow? window,
-        CancellationToken ct = default
+        CancellationToken ct = default,
+        int channels = 1
     )
     {
         var output = Path.Combine(Path.GetTempPath(), $"crateside-pcm-{Guid.NewGuid():N}.f32");
@@ -34,7 +35,7 @@ public sealed class PcmDecoder(IProcessRunner runner, string ffmpeg)
                         audioPath,
                         "-vn",
                         "-ac",
-                        "1",
+                        channels.ToString(CultureInfo.InvariantCulture),
                         "-ar",
                         SampleRate.ToString(CultureInfo.InvariantCulture),
                         "-f",

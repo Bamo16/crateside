@@ -168,6 +168,13 @@ public sealed class CratesidePaths
         set;
     }
 
+    /// <summary>The previews of the merge under review, one track's at a time (ADR 0125).</summary>
+    public string MergePreviewsFolder
+    {
+        get => field ?? Local("merge-previews");
+        set;
+    }
+
     /// <summary>The loudness ffmpeg has read, kept across restarts.</summary>
     public string LoudnessCache
     {
