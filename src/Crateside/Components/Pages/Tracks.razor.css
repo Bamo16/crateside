@@ -37,6 +37,21 @@
     color: var(--text-50);
 }
 
+/* Narrow header (grid columns in PageHeader.razor.css): the label rows wrap under the label
+   instead of overprinting the next cell, and the side padding gives room (760px was 102px a cell). */
+@media (max-width: 899.98px) {
+    .activity,
+    .quota {
+        padding-right: 12px;
+        padding-left: 12px;
+    }
+
+    .label-row {
+        flex-wrap: wrap;
+        gap: 2px 12px;
+    }
+}
+
 .activity-line {
     display: flex;
     align-items: center;
@@ -301,6 +316,16 @@
     align-items: center;
     max-width: var(--table-tracks-rows);
     padding: 0 22px;
+}
+
+/* The fixed columns and six gaps are 788px wide with the padding, so at 760px the last column
+   (State) pushed the page 6px sideways. Narrower gaps below 800px give the song column its
+   share back. */
+@media (max-width: 799.98px) {
+    .heads,
+    .row {
+        gap: 8px;
+    }
 }
 
 .heads.notes,

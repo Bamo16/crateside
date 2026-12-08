@@ -118,3 +118,12 @@
        to ellipsize; it was never given the chance. */
     grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr) 300px;
 }
+
+/* Below 900px the two running cells would shrink to ~100px (760px: 102) and their label rows
+   overprint, with the page scrolling sideways. The quota gives up 60px, and the cells' side
+   padding and label rows adjust (Tracks.razor.css). 1000px and wider are untouched. */
+@media (max-width: 899.98px) {
+    .top.shade {
+        grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr) 240px;
+    }
+}

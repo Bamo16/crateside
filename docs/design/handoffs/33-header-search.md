@@ -142,6 +142,11 @@ the page scrolls sideways, exactly as today; 1b draws it unchanged. The box make
 because it lives in the brand cell and takes nothing from the cells. The fix is the running cells'
 own (a narrower quota, the counts under the labels, an icon Pause) and wants its own brief.
 
+*Since then (2026-12-08):* below 900px the quota is 240 wide, the cells' side padding is 12 and
+their label rows wrap (the counts sit under the labels); below 800px the table's gaps are 8. At 760
+the cells are 132 wide, nothing overprints and the page no longer scrolls sideways. 1000 and 1300
+are unchanged.
+
 ## 8. What the box does not change
 
 - `TrackSearchBox`'s list, rows, wording and keyboard (↑/↓, Enter, Ctrl+Enter or a middle click
