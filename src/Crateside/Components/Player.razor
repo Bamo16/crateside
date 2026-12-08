@@ -11,6 +11,7 @@
     var files = Playable.Of(Row);
     var mix = Mixes.Of(Row);
     var rows = Rows(files, mix);
+    var firstLoose = rows.FirstOrDefault(row => row.Loose);
     var nothing = files.Count is 0;
     var current = files.FirstOrDefault(file => file.Id == _fileId);
     var failedName = _failure is { } failure ? NameOf(files, failure.Id) : null;
@@ -27,7 +28,7 @@
 
             <button class="play @(_loading ? "loading" : null)" data-play disabled="@nothing"
                     aria-label="@(_playing ? "Pause" : "Play")" title="@(_playing ? "Pause (Space)" : "Play (Space)")">
-                @if (_loading)
+                @if (_loading && !_playing)
                 {
                     <span class="ring" aria-hidden="true"></span>
                 }
@@ -54,6 +55,10 @@
                 <button class="outline pick" disabled="@nothing" aria-haspopup="listbox" aria-expanded="@_open"
                         @onclick="() => _open = !_open">
                     <span class="pick-name">@(nothing ? "Nothing to play" : current?.Name ?? "Choose a file")</span>
+                    @if (_loading && _playing)
+                    {
+                        <span class="pick-loading">loading…</span>
+                    }
                     <span aria-hidden="true">▾</span>
                 </button>
                 @if (_open)
@@ -62,7 +67,11 @@
                     <div class="menu list" role="listbox" aria-label="File to play" @onkeydown="OnListKey">
                         @foreach (var row in rows)
                         {
-                            <div class="item @(row.Id == _fileId ? "chosen" : null) @(row.Disabled ? "off" : null)" role="option"
+                            @if (row == firstLoose)
+                            {
+                                <div class="section-head" role="presentation">not lined up</div>
+                            }
+                            <div class="item @(row.Loose ? "loose" : null) @(row.Id == _fileId ? "chosen" : null) @(row.Disabled ? "off" : null)" role="option"
                                  aria-selected="@(row.Id == _fileId)" aria-disabled="@row.Disabled"
                                  tabindex="@(row.Disabled ? -1 : 0)"
                                  @onclick="() => Pick(row)" @onkeydown="key => OnRowKey(key, row)">
@@ -127,7 +136,7 @@
                 <button class="outline small" data-retry>Try again</button>
             </div>
         }
-        else if (_loading)
+        else if (_loading && !_playing)
         {
             <div class="wave loading">Loading @(current?.Name ?? "the file")…</div>
         }
@@ -164,7 +173,7 @@
 
     public sealed record PlaybackFailure(string Id, string Reason);
 
-    private sealed record ListRow(string Id, string Name, string? Status, bool Disabled, bool Busy, RowAction? Action, string? Note);
+    private sealed record ListRow(string Id, string Name, string? Status, bool Disabled, bool Busy, RowAction? Action, string? Note, bool Loose = false);
 
     private sealed record RowAction(string Label, Func<Task> Run);
 
@@ -216,8 +225,15 @@
             await engine.InvokeVoidAsync(
                 "setTrack",
                 Row.TrackKey,
-                files.Select(file => new { file.Id, file.Name }),
-                DefaultOf(files)
+                files.Select(file => new
+                {
+                    file.Id,
+                    file.Name,
+                    Lined = file.IsLinedUp,
+                    Added = file.Kind is PlayableKind.AddedSource,
+                    Offset = file.OffsetSeconds,
+                }),
+                PlayableFiles.DefaultOf(files)?.Id
             );
         }
         catch (JSDisconnectedException) { }
@@ -234,11 +250,6 @@
     }
 
     private void OnFetches() => _ = InvokeAsync(StateHasChanged);
-
-    private static string? DefaultOf(IReadOnlyList<PlayableFile> files) =>
-        files.FirstOrDefault(file => file.Id == PlayableFiles.MixId)?.Id
-        ?? files.FirstOrDefault(file => file.Name.Contains("Instrumental", StringComparison.OrdinalIgnoreCase))?.Id
-        ?? files.FirstOrDefault()?.Id;
 
     private static string NameOf(IReadOnlyList<PlayableFile> files, string id) =>
         files.FirstOrDefault(file => file.Id == id)?.Name ?? "the file";
@@ -280,8 +291,8 @@
 
         rows.AddRange(
             files
-                .Where(file => file.Id != PlayableFiles.MixId)
-                .Select(file => new ListRow(file.Id, file.Name, null, false, false, null, null))
+                .Where(file => file.Kind is not PlayableKind.Mix)
+                .Select(file => new ListRow(file.Id, file.Name, file.Status ?? file.NotLinedUp, false, false, null, null, !file.IsLinedUp))
         );
 
         return rows;

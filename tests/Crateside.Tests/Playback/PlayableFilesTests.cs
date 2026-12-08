@@ -2,6 +2,7 @@ using Crateside.Core;
 using Crateside.Core.Orchestration;
 using Crateside.Core.Plans;
 using Crateside.Core.Playback;
+using Crateside.Core.SourceOffsets;
 using Crateside.Core.Tracks;
 
 namespace Crateside.Tests.Playback;
@@ -38,8 +39,11 @@ public sealed class PlayableFilesTests : IDisposable
                 new WorkingSet(new CratesidePaths { WorkingFolder = Working }),
                 Path.Combine(_root, "source-index.json")
             ),
-            new CratesidePaths { StagingFolder = Staging, LibraryFolder = Library }
+            new CratesidePaths { StagingFolder = Staging, LibraryFolder = Library },
+            _offsets
         );
+
+    private readonly SourceOffsetStore _offsets = new();
 
     private static string Touch(string folder, string name)
     {
@@ -119,5 +123,247 @@ public sealed class PlayableFilesTests : IDisposable
         Touch(Staging, "Other.flac");
 
         Assert.Null(Files.Find(Row(Stem(vocal, "Vocal - Full")), "Other.flac"));
+    }
+
+    private const string Acapella = "acapellaAAA";
+    private const string Instrumental = "instrumenBB";
+
+    private static TrackRow RowWithAdded(
+        IReadOnlyList<(string Key, string Label)> added,
+        params TrackSample[] samples
+    ) =>
+        new()
+        {
+            TrackKey = TrackKey,
+            Title = "Artist - Song",
+            Samples = samples,
+            Plan = StemPlan.Default with
+            {
+                AddedSources =
+                [
+                    .. added.Select(source => new AddedSource
+                    {
+                        TrackKey = source.Key,
+                        Label = source.Label,
+                    }),
+                ],
+            },
+        };
+
+    private static TrackSample Added(string path, string label, string key) =>
+        new()
+        {
+            Path = path,
+            Label = label,
+            Kind = StemKind.Source,
+            SourceTrackKey = key,
+        };
+
+    private string Measured(string key, string path, OffsetVerdict verdict, int? offset)
+    {
+        _offsets.Save(
+            key,
+            new SourceOffsetRecord(
+                TrackKey,
+                new FileStamp(Path.Combine(Working, "gone.flac"), 1, DateTime.UnixEpoch),
+                FileStamp.Of(path)!,
+                new OffsetReading
+                {
+                    Verdict = verdict,
+                    SampleRate = 44_100,
+                    WindowSeconds = 5,
+                    Offset = offset,
+                },
+                DateTimeOffset.UnixEpoch
+            )
+        );
+
+        return path;
+    }
+
+    private void MixOnDisk() => Touch(Path.Combine(Working, TrackKey), "source.flac");
+
+    [Fact]
+    public void The_list_runs_mix_then_added_sources_in_plan_order_then_stems_then_those_not_lined_up()
+    {
+        MixOnDisk();
+        var vocal = Touch(Staging, "Song (Vocal - Full).flac");
+        var acapella = Measured(
+            Acapella,
+            Touch(Library, "Song (Acapella).flac"),
+            OffsetVerdict.Aligned,
+            359_546
+        );
+        var instrumental = Measured(
+            Instrumental,
+            Touch(Library, "Song (Official Instrumental).flac"),
+            OffsetVerdict.Aligned,
+            19_470
+        );
+        var loose = Touch(Staging, "Song (Karaoke).flac");
+        var row = RowWithAdded(
+            [
+                (Instrumental, "Official Instrumental"),
+                (Acapella, "Official Acapella"),
+                ("karaokeCCCC", "Karaoke"),
+            ],
+            Added(acapella, "Official Acapella", Acapella),
+            Stem(vocal, "Vocal - Full"),
+            Added(loose, "Karaoke", "karaokeCCCC"),
+            Added(instrumental, "Official Instrumental", Instrumental)
+        );
+
+        var files = Files.Of(row);
+
+        Assert.Equal(
+            ["Mix", "Official Instrumental", "Official Acapella", "Vocal - Full", "Karaoke"],
+            files.Select(file => file.Name)
+        );
+        Assert.Equal(
+            [0.0, 19_470 / 44_100.0, 359_546 / 44_100.0, 0.0, 0.0],
+            files.Select(file => file.OffsetSeconds)
+        );
+        Assert.StartsWith("shifted +", files[1].Status);
+        Assert.All(files.Take(4), file => Assert.True(file.IsLinedUp));
+        Assert.Equal("measuring…", files[4].NotLinedUp);
+    }
+
+    [Theory]
+    [InlineData(OffsetVerdict.Edit, "cut differently from the mix")]
+    [InlineData(OffsetVerdict.Drift, "runs at another speed")]
+    [InlineData(OffsetVerdict.NotTheSameRecording, "doesn't line up with the mix")]
+    public void A_refused_added_source_is_not_lined_up_and_says_why(
+        OffsetVerdict verdict,
+        string reason
+    )
+    {
+        MixOnDisk();
+        var path = Measured(Acapella, Touch(Library, "Song (Acapella).flac"), verdict, null);
+        var row = RowWithAdded([(Acapella, "Acapella")], Added(path, "Acapella", Acapella));
+
+        var file = Assert.Single(Files.Of(row), file => file.Kind is PlayableKind.AddedSource);
+
+        Assert.Equal(reason, file.NotLinedUp);
+    }
+
+    [Fact]
+    public void An_added_source_with_no_standing_measurement_is_measuring_while_the_mix_is_on_disk_and_not_measured_after()
+    {
+        var path = Touch(Library, "Song (Acapella).flac");
+        var row = RowWithAdded([(Acapella, "Acapella")], Added(path, "Acapella", Acapella));
+
+        Assert.Equal(
+            "not measured: the mix is not on disk",
+            Assert.Single(Files.Of(row)).NotLinedUp
+        );
+
+        MixOnDisk();
+
+        Assert.Equal("measuring…", Files.Of(row).Single(file => !file.IsLinedUp).NotLinedUp);
+    }
+
+    [Fact]
+    public void An_added_source_that_lined_up_stays_lined_up_after_the_mix_has_left_the_disk()
+    {
+        var path = Measured(
+            Acapella,
+            Touch(Library, "Song (Acapella).flac"),
+            OffsetVerdict.Aligned,
+            359_546
+        );
+        var row = RowWithAdded([(Acapella, "Acapella")], Added(path, "Acapella", Acapella));
+
+        var file = Assert.Single(Files.Of(row));
+
+        Assert.True(file.IsLinedUp);
+        Assert.Equal(359_546 / 44_100.0, file.OffsetSeconds, 6);
+    }
+
+    [Fact]
+    public void An_added_source_with_no_file_yet_is_not_listed()
+    {
+        MixOnDisk();
+        var row = RowWithAdded(
+            [(Acapella, "Acapella")],
+            Added(Path.Combine(Staging, "Song (Acapella).flac"), "Acapella", Acapella)
+        );
+
+        Assert.Equal(["mix"], Files.Of(row).Select(file => file.Id));
+    }
+
+    [Fact]
+    public void The_default_is_the_mix_else_the_first_lined_up_instrumental_and_never_a_file_that_is_not_lined_up()
+    {
+        var vocal = Stem(Touch(Staging, "Song (Vocal - Full).flac"), "Vocal - Full");
+        var instrumental = Measured(
+            Instrumental,
+            Touch(Library, "Song (Official Instrumental).flac"),
+            OffsetVerdict.Aligned,
+            19_470
+        );
+        var separated = Stem(
+            Touch(Staging, "Song (Instrumental - Full).flac"),
+            "Instrumental - Full"
+        );
+        var loose = Touch(Staging, "Song (Karaoke Instrumental).flac");
+        var row = RowWithAdded(
+            [(Instrumental, "Official Instrumental"), ("karaokeCCCC", "Karaoke Instrumental")],
+            vocal,
+            separated,
+            Added(loose, "Karaoke Instrumental", "karaokeCCCC"),
+            Added(instrumental, "Official Instrumental", Instrumental)
+        );
+
+        Assert.Equal("Official Instrumental", PlayableFiles.DefaultOf(Files.Of(row))?.Name);
+        Assert.Null(
+            PlayableFiles.DefaultOf(
+                Files.Of(
+                    RowWithAdded(
+                        [("karaokeCCCC", "Karaoke")],
+                        Added(loose, "Karaoke", "karaokeCCCC")
+                    )
+                )
+            )
+        );
+
+        MixOnDisk();
+
+        Assert.Equal("mix", PlayableFiles.DefaultOf(Files.Of(row))?.Id);
+    }
+
+    [Fact]
+    public void With_the_mix_gone_an_added_sources_kept_file_is_not_offered_or_served_as_the_mix()
+    {
+        var kept = Measured(
+            Acapella,
+            Touch(Library, "Song (Acapella).flac"),
+            OffsetVerdict.Aligned,
+            359_546
+        );
+        var row = RowWithAdded([(Acapella, "Acapella")], Added(kept, "Acapella", Acapella));
+
+        Assert.Null(Files.MixPathOf(row));
+        Assert.DoesNotContain(Files.Of(row), file => file.Id is PlayableFiles.MixId);
+        Assert.Null(Files.Find(row, PlayableFiles.MixId));
+        Assert.Equal(kept, Files.Find(row, "Song (Acapella).flac")?.Path);
+    }
+
+    [Fact]
+    public void An_added_sources_download_in_the_working_set_is_not_the_mix()
+    {
+        Touch(Path.Combine(Working, Acapella), "source.flac");
+        var row = RowWithAdded([(Acapella, "Acapella")]);
+
+        Assert.Null(Files.MixPathOf(row));
+    }
+
+    [Fact]
+    public void The_audio_endpoint_knows_an_added_source_by_its_file_name()
+    {
+        var path = Touch(Library, "Song (Acapella).flac");
+        var row = RowWithAdded([(Acapella, "Acapella")], Added(path, "Acapella", Acapella));
+
+        Assert.True(PlayableFiles.Knows(row, "Song (Acapella).flac"));
+        Assert.False(PlayableFiles.Knows(RowWithAdded([]), "Song (Acapella).flac"));
     }
 }

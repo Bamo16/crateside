@@ -375,7 +375,8 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
                 {
                     StagingFolder = Path.Combine(_root, "Staging"),
                     LibraryFolder = Path.Combine(_root, "Library"),
-                }
+                },
+                new Crateside.Core.SourceOffsets.SourceOffsetStore()
             )
         );
 

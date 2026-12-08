@@ -39,7 +39,8 @@ public sealed class MixStatusTests : IDisposable
         new(
             new PlayableFiles(
                 new SourceIndex(Set, Path.Combine(_root, "source-index.json")),
-                Paths
+                Paths,
+                new Crateside.Core.SourceOffsets.SourceOffsetStore()
             ),
             Set,
             Retention,
