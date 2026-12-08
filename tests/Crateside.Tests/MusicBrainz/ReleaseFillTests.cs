@@ -143,6 +143,19 @@ public sealed class ReleaseFillTests : IDisposable
     }
 
     [Fact]
+    public void An_empty_label_and_no_year_in_the_file_are_filled_while_its_album_stays()
+    {
+        var tagged = new Release { Album = "Homework", Organization = "" };
+
+        var line = ReleaseLine.Describe(tagged, Fill(1999, "Virgin"));
+
+        Assert.Equal(
+            ["Homework", "1999 (from MusicBrainz)", "label Virgin (from MusicBrainz)"],
+            line
+        );
+    }
+
+    [Fact]
     public void A_file_with_a_year_but_no_label_takes_only_the_label_from_the_fill()
     {
         var tagged = new Release { Year = 1997, YearKind = YearKind.Release };

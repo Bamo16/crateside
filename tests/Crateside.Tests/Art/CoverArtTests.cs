@@ -159,15 +159,29 @@ public sealed class CoverArtTests : IDisposable
     }
 
     [Fact]
-    public async Task A_youtube_track_with_a_fill_serves_the_fill_over_its_embedded_thumbnail()
+    public async Task A_youtube_track_with_an_embedded_cover_keeps_it_over_the_fill()
     {
         var (art, fills, covers) = WithFills();
-        var thumbnail = Audio("thumbnail.flac");
-        await FfmpegAudio.MakeAsync(thumbnail, 320, 180);
+        var embedded = Audio("embedded.flac");
+        await FfmpegAudio.MakeAsync(embedded, 544, 544);
         await FfmpegAudio.MakePictureAsync(Path.Combine(covers, "abc123.mb.jpg"), 500, 500, "blue");
         fills.Record(Filled("abc123", "abc123.mb.jpg"));
 
-        var cover = await art.FindAsync("abc123", [thumbnail], CoverSize.Full, Ct);
+        var cover = await art.FindAsync("abc123", [embedded], CoverSize.Full, Ct);
+
+        Assert.Equal((544, 544), await FfmpegAudio.SizeOfAsync(cover!.Path));
+    }
+
+    [Fact]
+    public async Task A_youtube_track_with_no_embedded_cover_gets_the_fill()
+    {
+        var (art, fills, covers) = WithFills();
+        var plain = Audio("plain-yt.flac");
+        await FfmpegAudio.MakeAsync(plain);
+        await FfmpegAudio.MakePictureAsync(Path.Combine(covers, "abc123.mb.jpg"), 500, 500, "blue");
+        fills.Record(Filled("abc123", "abc123.mb.jpg"));
+
+        var cover = await art.FindAsync("abc123", [plain], CoverSize.Full, Ct);
 
         Assert.Equal((500, 500), await FfmpegAudio.SizeOfAsync(cover!.Path));
     }

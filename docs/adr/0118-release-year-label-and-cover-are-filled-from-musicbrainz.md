@@ -33,9 +33,8 @@ several recordings that all score 100 at different lengths, and a hit's `length`
 - **The cover** is fetched from the Cover Art Archive (`front-500`) by crateside's own HTTP into the
   covers folder as `{key}.mb.jpg`, a name of its own so an import's own cover file is never
   overwritten. The house rule that downloads go through `stemforge-cli` is read as audio and video;
-  the metadata lookups already use crateside's HTTP. A MusicBrainz cover **replaces a YouTube track's
-  embedded thumbnail on screen** and is never shown before a picture in an import's own tags.
-  Nothing is written into the audio files.
+  the metadata lookups already use crateside's HTTP. A MusicBrainz cover is shown only where no
+  file carries a picture (amended 2026-12-07, below). Nothing is written into the audio files.
 - **When it runs.** `ReleaseFillWorker` takes every track with a judged artist and title and a
   duration and no settled answer, one at a time, never paused, so the existing library fills once in
   the background. `NoAnswer` is tried up to three times; `NoMatch` is final until the track's source
@@ -43,8 +42,8 @@ several recordings that all score 100 at different lengths, and a hit's `length`
 
 ## Consequences
 
-- A matched YouTube track shows a year, a label and a real cover on its song page; a track whose tags
-  already say these keeps them.
+- A matched YouTube track shows a year and a label on its song page, and a real cover when its files
+  carry none; a track whose tags already say these keeps them.
 - A track whose recording MusicBrainz lacks, or only has at another length, shows what it showed.
 - MusicBrainz sees one request a second from crateside, whichever lookup asks.
 
@@ -73,3 +72,13 @@ the data.
   Only MusicBrainz's side is dropped: a source's own year or label still wins on the page.
 - The tracks whose year or label change are listed in
   [the 2026-12-07 note](../notes/2026-12-07-release-year-reissues.md).
+
+## Amended, 2026-12-07: the source's own facts win, the cover included
+
+MusicBrainz only fills what the source lacks, field by field. The cover was the exception: it
+replaced a YouTube track's embedded picture on screen. A file's own embedded cover now always wins
+(Boys Noize – *Sireneh*, `I-S_KVXMyjg`, carries a 544 by 544 picture and shows it), and the
+MusicBrainz cover is shown only where none of the track's files carries a picture. The album, year
+and label in a file's tags win when present, as before; MusicBrainz fills only the empty ones, and
+a blank label tag counts as empty. StemForge writes yt-dlp's album and year into new downloads, so
+those tags are expected on them and the fill narrows to what a download lacks.

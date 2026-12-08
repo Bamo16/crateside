@@ -43,8 +43,7 @@ public sealed class CoverArt(
     /// <summary>
     /// The cover of <paramref name="trackKey"/> from the first of <paramref name="audioPaths"/> that
     /// carries one, extracted on the first call; null when none does or ffmpeg cannot be run. A
-    /// MusicBrainz cover replaces a YouTube track's embedded thumbnail, and only fills in for any
-    /// other track (ADR 0118).
+    /// MusicBrainz cover only fills in where no file carries a picture (ADR 0118).
     /// </summary>
     public async Task<CoverImage?> FindAsync(
         string trackKey,
@@ -60,7 +59,7 @@ public sealed class CoverArt(
             .ToList();
 
         if (FilledCover(trackKey) is { } filled)
-            files = TrackKeys.IsVideoId(trackKey) ? [filled] : [.. files, filled];
+            files = [.. files, filled];
 
         var name = FileNameOf(trackKey);
         var turn = _tracks.GetOrAdd(name, _ => new SemaphoreSlim(1, 1));
