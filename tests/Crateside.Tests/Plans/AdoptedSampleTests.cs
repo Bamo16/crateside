@@ -78,6 +78,22 @@ public sealed class AdoptedSampleTests
     }
 
     [Fact]
+    public void A_staged_adopted_file_stays_adopted_on_the_row()
+    {
+        var staged = new Crateside.Core.Staging.StagedFile
+        {
+            Path = $@"P:\Staging\Song ({Label}).flac",
+            FileName = $"Song ({Label}).flac",
+            AdoptedAs = Label,
+        };
+
+        var classified = ClassifiedStem.Of(StemOnDisk.Of(staged), PresetCatalog.Empty);
+
+        Assert.Equal(StemKind.Adopted, classified.Kind);
+        Assert.Equal(Label, classified.DisplayName);
+    }
+
+    [Fact]
     public void A_recut_leaves_an_adopted_sample_the_plan_still_names()
     {
         var inventory = StemInventory.Of([Adopted()], PresetCatalog.Empty);

@@ -174,6 +174,8 @@ public sealed record StemOnDisk
             Path = stem.Path,
             Root = System.IO.Path.GetDirectoryName(stem.Path) ?? string.Empty,
             Preset = stem.Preset,
+            Label = stem.AdoptedAs,
+            IsAdopted = stem.IsAdopted,
             IsPremium = stem.IsPremium,
             SourceTrackKey = sourceTrackKey,
         };
