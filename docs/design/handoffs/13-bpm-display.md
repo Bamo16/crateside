@@ -19,7 +19,7 @@ Shape and source are said **in words**, never with a third mark.
 | state | figure | weight | Tracks flag | note / tooltip |
 |---|---|---|---|---|
 | Vouched, whole (warp) | `128` | 600 | — | `from your warp` |
-| Vouched, whole (reading) | `174` | 600 | — | `crateside's reading · steady to the hundredth` |
+| Vouched, whole (reading) | `174` | 600 | — | `crateside's reading` |
 | Vouched, hundredths | `128.02` `119.50` | 600 | — | `from your warp` (or the reading's line above) |
 | Steady, not vouched (2026-12-07: no tilde) | `123` | 400 | — | `crateside's reading · windows disagree by ±0.04` |
 | Drifting | `~111` (median) | 400 | `drifts 2%` (turn 2) | `drifts 110–112 · 2% · from your warp` / `· crateside's reading` (turn 2) |

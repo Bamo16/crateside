@@ -317,10 +317,7 @@ public static class TempoFormat
             { Unconfirmed.Reason: TrueUpReason.Steps } => Join("steps in its grid", Source(tempo)),
             { Unconfirmed: not null } => Join("grid not confirmed", Source(tempo)),
             _ when SteadyShape(tempo) is { } shape => Join(shape, Source(tempo)),
-            { Source: TempoSource.Reading, IsVouched: true } => Join(
-                Source(tempo),
-                "steady to the hundredth"
-            ),
+            { Source: TempoSource.Reading, IsVouched: true } => Source(tempo),
             { Source: TempoSource.Reading } => Join(Source(tempo), WindowsDisagree(tempo)),
             { Source: TempoSource.Estimate } => Join(FromEstimate, "not read yet"),
             _ => Source(tempo),

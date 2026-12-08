@@ -81,7 +81,7 @@ mono, ` · ` between parts:
 - `part drifts · the first 40 bars drift · from your warp`, or `24 bars drift from 1:38`;
 - `drifts 79–84 · 5% · from your warp`; `<1%` adds `the hits sit off a straight grid`;
 - `steady · a 14-bar intro ramps up from ~151 · from your warp`;
-- otherwise `TempoFormat`'s note as today (`steady to the hundredth`, `steps in its grid`, `off its
+- otherwise `TempoFormat`'s note as today (`steps in its grid`, `off its
   tempo · …`, `crateside's reading · …`, `ledger's estimate · not read yet`).
 
 **The tempo strip** shows for every track with a tempo chip or a short part, not only a drifting one.

@@ -88,7 +88,7 @@ and carry no marks.
   from your warp` (or `24 bars drift from 1:38`), `drifts 79–84 · 5% · from your warp` (`<1%` adds
   `the hits sit off a straight grid`), `steady · a 14-bar intro ramps up from ~151 · from your warp`,
   `steady · splices at 130.41 and 130.83 · from your warp`, then as before: `off its tempo · …`,
-  `steps in its grid`, `crateside's reading · steady to the hundredth`, `ledger's estimate · not
+  `steps in its grid`, `crateside's reading`, `ledger's estimate · not
   read yet`.
 - **Three source phrases only**: `from your warp`, `crateside's reading`, `ledger's estimate`; as a
   label, `Your warp`, `crateside's reading`, `ledger's estimate`.

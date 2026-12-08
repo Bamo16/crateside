@@ -96,14 +96,11 @@ public sealed class TempoFormatTests
     }
 
     [Fact]
-    public void A_tight_reading_is_vouched_and_says_so()
+    public void A_tight_reading_is_vouched_and_names_only_its_source()
     {
         var shown = TempoFormat.Format(TrackTempo.Of(null, Tight(174.0004), null)!);
 
-        Assert.Equal(
-            ("174.00", "crateside's reading · steady to the hundredth"),
-            (shown.Text, shown.Note)
-        );
+        Assert.Equal(("174.00", "crateside's reading"), (shown.Text, shown.Note));
     }
 
     [Fact]

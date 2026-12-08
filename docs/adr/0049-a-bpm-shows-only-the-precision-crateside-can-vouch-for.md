@@ -129,3 +129,7 @@ beside an auto warp at 129.00 that sounds right. Three rules amend the table abo
   tilde: `129`. A drifting one keeps `~129`.
 - **The note names the reason** instead of "steady, but not to the hundredth": for a reading,
   "windows disagree by ±0.03", half the spread of its windows in BPM.
+- **A vouched steady reading says only its source** (`129.00 · crateside's reading`), as a warp
+  says only `from your warp`. "Steady to the hundredth" is gone: on a steady track it told the user
+  nothing, and the note speaks only when something is going on (drift, several tempos, a grid that
+  doesn't hold, windows that disagree).
