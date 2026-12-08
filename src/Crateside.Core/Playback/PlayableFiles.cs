@@ -1,3 +1,4 @@
+using Crateside.Core.Merging;
 using Crateside.Core.Orchestration;
 using Crateside.Core.Plans;
 using Crateside.Core.SourceOffsets;
@@ -9,7 +10,8 @@ namespace Crateside.Core.Playback;
 public sealed class PlayableFiles(
     SourceIndex sources,
     CratesidePaths paths,
-    SourceOffsetStore offsets
+    SourceOffsetStore offsets,
+    MergePreviews? previews = null
 )
 {
     public const string MixId = "mix";
@@ -42,9 +44,14 @@ public sealed class PlayableFiles(
                 : [new PlayableFile(MixId, "Mix", mix, PlayableKind.Mix)],
             .. added.Where(file => file.IsLinedUp),
             .. stems,
+            .. previews?.Of(row.TrackKey) ?? [],
             .. added.Where(file => !file.IsLinedUp),
         ];
     }
+
+    /// <summary>Whether the audio endpoint may serve this id for the track: <see cref="Knows"/>, or a merge preview under review.</summary>
+    public bool Serves(TrackRow row, string id) =>
+        Knows(row, id) || (previews?.Of(row.TrackKey).Any(file => file.Id == id) ?? false);
 
     /// <summary>The file the player starts on: the mix, else the first lined-up one named Instrumental, else the first lined-up one; never one that is not lined up.</summary>
     public static PlayableFile? DefaultOf(IReadOnlyList<PlayableFile> files) =>

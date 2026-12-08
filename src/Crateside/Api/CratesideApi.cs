@@ -75,6 +75,8 @@ public static class CratesideApi
                 "Rename a song as the song page's rename button does, recorded under who asked; dryRun=true returns the plan and changes nothing."
             );
 
+        tracks.MapMerge();
+
         tracks
             .MapPut("/{trackKey}/marks/{mark}", SetMarkAsync)
             .WithName("SetTrackMark")
@@ -426,4 +428,7 @@ public static class CratesideApi
 [JsonSerializable(typeof(RejudgeAccepted))]
 [JsonSerializable(typeof(RenameRequest))]
 [JsonSerializable(typeof(RenameResult))]
+[JsonSerializable(typeof(Crateside.Core.Orchestration.Edits.MergeReview))]
+[JsonSerializable(typeof(MergeRequest))]
+[JsonSerializable(typeof(MergeResult))]
 internal sealed partial class ApiJsonContext : JsonSerializerContext { }

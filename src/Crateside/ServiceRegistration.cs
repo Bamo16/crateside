@@ -13,6 +13,7 @@ using Crateside.Core.Library;
 using Crateside.Core.Loudness;
 using Crateside.Core.Lrclib;
 using Crateside.Core.Marks;
+using Crateside.Core.Merging;
 using Crateside.Core.MusicBrainz;
 using Crateside.Core.Naming;
 using Crateside.Core.Orchestration;
@@ -466,6 +467,8 @@ public static class ServiceRegistration
         services.AddSingleton<TrackRemoval>();
         services.AddSingleton<LibraryMove>();
         services.AddSingleton<SampleAdoption>();
+        services.AddSingleton<MergePreviews>();
+        services.AddSingleton<InstrumentalMerging>();
         services.AddSingleton<SourceAdd>();
         services.AddSingleton<StemRecut>();
         services.AddSingleton<TrackRename>();

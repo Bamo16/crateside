@@ -691,6 +691,36 @@ asked; it is recorded in the song's activity and `actions.jsonl` (`by`) as `Rena
 - What the page refuses is a 409 and nothing changes: a file already holding the new name, an open
   Ableton set that uses the files, a file Live has open. An unknown track is a 404.
 
+## `GET` and `POST /api/tracks/{trackKey}/merge`
+
+The merged instrumental (ADR 0125, #39), as the song page's *Merge instrumental* panel does it. It needs
+the track's source on disk (the source index) and a `Vocal - Full` and `Instrumental - Full` cut from
+it; it runs on the CPU for a few seconds and spends no GPU or quota.
+
+**`GET`** plans: it decodes the three files and answers with `outcome` (`Ready`, `NothingToMerge`,
+`NothingToRestore` or `DoesNotLineUp`), `gainDb` (how far the source is lowered to meet the
+instrumental), every vocal-silent stretch with `start` and `end` in seconds, `bars` on the
+instrumental's warp (`6–8`, null when it is not warped), `nullDb`, `worstDb` (the residual in the
+vocal band at its worst second) and `flagged`, then `flagged` again as its own list, `replaces` (a
+merged file is there already), `target` (its path) and `problem` (a missing file or failed decode).
+For a `Ready` plan it also writes the player's two previews, *Merge (preview)* and *What the source
+adds*, under crateside's local data; nothing in Staging or the library changes.
+
+**`POST`** writes `<artist> - <title> (Instrumental - Merged).flac` beside `Instrumental - Full`,
+adopts it (ADR 0022) into the stem plan, and gives it that stem's warp where one is saved. The body
+answers every flagged stretch by its `start`:
+
+```json
+{ "choices": [{ "start": 0.1, "source": false }], "replace": false, "requestedBy": "agent: coordination" }
+```
+
+- **`requestedBy`** is required free text; blank is a 400. It is recorded as `InstrumentalMerged`.
+- A flagged stretch with no choice, or a plan that is not `Ready`, is a 400 and nothing is written.
+- A merged file already there is a 409 unless `replace` is true; the old file and its `.asd` go to the
+  recycle bin.
+- The answer (200) gives `file` (its name) and `warp` (`warp copied from Instrumental - Full`, or why
+  not). An unknown track is a 404.
+
 ## `PUT` and `DELETE /api/tracks/{trackKey}/marks/{mark}`
 
 Sets or clears one of the song page's marks, `ChangesKey` or `OddBars` (any casing), through the store

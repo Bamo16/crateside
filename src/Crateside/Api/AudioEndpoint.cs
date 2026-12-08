@@ -37,7 +37,7 @@ public static class AudioEndpoint
                 statusCode: StatusCodes.Status404NotFound
             );
 
-        if (!PlayableFiles.Knows(row, file))
+        if (!playable.Serves(row, file))
             return Results.Problem(
                 title: "That file is not part of the track",
                 detail: "The track has no such file to play.",

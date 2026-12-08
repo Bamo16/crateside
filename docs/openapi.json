@@ -251,6 +251,98 @@
         }
       }
     },
+    "/api/tracks/{trackKey}/merge": {
+      "get": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Plan the merged instrumental: the vocal-silent stretches, the gain, and the flagged stretches that need a choice. Writes the player's previews, nothing in the library.",
+        "operationId": "PlanInstrumentalMerge",
+        "parameters": [
+          {
+            "name": "trackKey",
+            "in": "path",
+            "description": "The track key, as in /song/{trackKey}.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeReview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Write the merged instrumental beside Instrumental - Full with a choice for every flagged stretch, recorded under who asked; replace=true replaces one already there.",
+        "operationId": "WriteInstrumentalMerge",
+        "parameters": [
+          {
+            "name": "trackKey",
+            "in": "path",
+            "description": "The track key, as in /song/{trackKey}.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tracks/{trackKey}/marks/{mark}": {
       "put": {
         "tags": [
@@ -2560,6 +2652,189 @@
           }
         },
         "description": "One stretch of a track that detectors are not judged on, in seconds of the source file."
+      },
+      "MergeChoiceRequest": {
+        "required": [
+          "start",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "source": {
+            "type": "boolean",
+            "description": "True to take the source in the stretch, false to keep the instrumental."
+          }
+        }
+      },
+      "MergeOutcome": {
+        "enum": [
+          "Ready",
+          "NothingToMerge",
+          "NothingToRestore",
+          "DoesNotLineUp",
+          null
+        ]
+      },
+      "MergeRequest": {
+        "type": "object",
+        "properties": {
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeChoiceRequest"
+            },
+            "description": "One answer per flagged stretch, named by its `start` in seconds as the plan gives it."
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "Replace a merged file that is there already, which goes to the recycle bin."
+          },
+          "requestedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who is asking, as free text: `agent: coordination`, `maintainer`."
+          }
+        }
+      },
+      "MergeResult": {
+        "required": [
+          "file",
+          "warp"
+        ],
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "The merged file's name, beside Instrumental - Full."
+          },
+          "warp": {
+            "type": "string",
+            "description": "What became of its warp."
+          }
+        }
+      },
+      "MergeReview": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MergeOutcome"
+              }
+            ]
+          },
+          "problem": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why nothing could be planned: a missing file, a failed decode."
+          },
+          "gainDb": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "How far the source is lowered to meet the instrumental.",
+            "format": "double"
+          },
+          "stretches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeStretchView"
+            }
+          },
+          "replaces": {
+            "type": "boolean",
+            "description": "A merged file is there already, so writing replaces it."
+          },
+          "target": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "flagged": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeStretchView"
+            }
+          }
+        },
+        "description": "What a merge would do, read before it is written (ADR 0125)."
+      },
+      "MergeStretchView": {
+        "required": [
+          "start",
+          "end",
+          "bars",
+          "nullDb",
+          "worstDb",
+          "flagged"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "end": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "bars": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The bars it spans on the instrumental's warp, `6–8`; null when the instrumental is not warped."
+          },
+          "nullDb": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "worstDb": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "flagged": {
+            "type": "boolean"
+          }
+        },
+        "description": "One stretch as the review shows it."
       },
       "PageChoiceKind": {
         "enum": [

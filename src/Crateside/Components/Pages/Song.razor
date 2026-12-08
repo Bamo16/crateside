@@ -134,6 +134,10 @@
                 {
                     <section class="samples">
                         <StemList Editor="_stems" Row="_row" OnSelect="path => _selectedWarp = path" />
+                        @if (!_stems.IsPicking(_row))
+                        {
+                            <MergePanel Row="_row" />
+                        }
                     </section>
 
                     <WarpView Row="_row" @bind-SelectedPath="_selectedWarp" Run="_run" OpenRequests="_openRequests" Suggested="_suggested" @bind-SelectedSection="_section" />

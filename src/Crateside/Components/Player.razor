@@ -5,6 +5,7 @@
 @inject PlayableFiles Playable
 @inject MixStatus Mixes
 @inject MixFetches Fetches
+@inject Crateside.Core.Merging.MergePreviews Previews
 @inject IJSRuntime Js
 
 @{
@@ -177,12 +178,14 @@
     {
         Fetches.Changed += OnFetches;
         Editor.Changed += OnFetches;
+        Previews.Changed += OnFetches;
     }
 
     public async ValueTask DisposeAsync()
     {
         Fetches.Changed -= OnFetches;
         Editor.Changed -= OnFetches;
+        Previews.Changed -= OnFetches;
 
         try
         {
