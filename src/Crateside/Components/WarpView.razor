@@ -576,7 +576,7 @@
                     }
                 }
 
-                @if (Playable.MixPathOf(Row) is not null)
+                @if (Playable.MixPathOf(Row) is not null && !group.Stems.Any(stem => PlayableFiles.IsMixCopy(Row, stem.Path)))
                 {
                     <div class="lane mix-entry" data-mix-entry>
                         <span class="gutter lane-gutter">
@@ -599,7 +599,7 @@
 
                     <div class="lane @(isSelected ? "selected" : null) @(_editing && IsSaving(stem) ? "saving" : null)" data-file="@Path.GetFileName(stem.Path)" @onclick="() => Select(stem)">
                         <span class="gutter lane-gutter">
-                            @Speaker(Path.GetFileName(stem.Path), NameOf(stem.Path))
+                            @Speaker(PlayableFiles.IsMixCopy(Row, stem.Path) ? PlayableFiles.MixId : Path.GetFileName(stem.Path), NameOf(stem.Path))
                             <span class="name">@NameOf(stem.Path)@if (IsGuide(stem.Path)) {<span class="role">warp guide</span>}</span>
                             <span class="wchip @Style(chip.Style) @(writing ? "writing" : null)">@chip.Label</span>
                             <span class="sub @(onDraft && !Working(stem) ? "draft-sub" : null)">@(Working(stem) ? $"writing {wording.Name(group.Lender!.Path)}'s warp" : onDraft ? "draft · not saved" : wording.Sub(stem))</span>

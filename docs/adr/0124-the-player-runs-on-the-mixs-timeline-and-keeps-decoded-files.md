@@ -61,6 +61,10 @@
   it does what picking the file in the list does. Clicking elsewhere on a lane does not change the audio.
 - While the mix is on disk a slim *Mix* entry (name and speaker, no waveform, not selectable) sits above
   the first lane, whatever *Source* is.
+- Amended 2026-12-08: when the track's own Source sample is kept (the mix copied, not separated, #232), that
+  lane *is* the mix, so the slim *Mix* entry is not drawn and the Source lane's speaker plays the mix
+  (it lights when *Mix* sounds). The player's list already holds one entry for that file. A track with no
+  kept Source sample keeps the slim *Mix* entry above its stems, as before (`PlayableFiles.IsMixCopy`).
 - A read-only added-source lane can be selected; its card shows the file's facts (clip times placed on
   the timeline for the bar reading) and *Shifted from the mix's warp by…*, without *Re-apply* or
   *Let Live analyze*. What the card is for is #266.

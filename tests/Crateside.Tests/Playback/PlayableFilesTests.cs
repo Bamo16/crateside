@@ -147,6 +147,25 @@ public sealed class PlayableFilesTests : IDisposable
     }
 
     [Fact]
+    public void The_kept_source_file_is_the_mix_but_a_stem_or_an_added_sources_file_is_not()
+    {
+        var kept = Touch(Library, "Song (Source).flac");
+        var vocal = Touch(Staging, "Song (Vocal - Full).flac");
+        var acapella = Touch(Library, "Song (Acapella).flac");
+        var row = RowWithAdded(
+            [(Acapella, "Acapella")],
+            Stem(kept, "Source", StemKind.Source),
+            Stem(vocal, "Vocal - Full"),
+            Added(acapella, "Acapella", Acapella)
+        );
+
+        Assert.True(PlayableFiles.IsMixCopy(row, kept));
+        Assert.False(PlayableFiles.IsMixCopy(row, vocal));
+        Assert.False(PlayableFiles.IsMixCopy(row, acapella));
+        Assert.False(PlayableFiles.IsMixCopy(Row(Stem(vocal, "Vocal - Full")), vocal));
+    }
+
+    [Fact]
     public void An_id_that_is_not_a_file_of_the_track_finds_nothing()
     {
         var vocal = Touch(Staging, "Song (Vocal - Full).flac");

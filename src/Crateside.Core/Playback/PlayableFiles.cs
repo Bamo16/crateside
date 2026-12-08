@@ -96,6 +96,14 @@ public sealed class PlayableFiles(
             .Select(sample => Resolve(sample.Path))
             .FirstOrDefault(path => path is not null);
 
+    /// <summary>Whether this file is the Source sample kept from the mix, which the player plays as <see cref="MixId"/> (ADR 0124).</summary>
+    public static bool IsMixCopy(TrackRow row, string path) =>
+        row.Samples.Any(sample =>
+            sample is { Kind: StemKind.Source }
+            && !row.IsAddedSource(sample.SourceTrackKey)
+            && string.Equals(sample.Path, path, StringComparison.OrdinalIgnoreCase)
+        );
+
     private static IEnumerable<TrackSample> AddedSourcesOf(TrackRow row) =>
         row
             .Samples.Where(sample =>
