@@ -28,11 +28,7 @@
 
             <button class="play @(_loading ? "loading" : null)" data-play disabled="@nothing"
                     aria-label="@(_playing ? "Pause" : "Play")" title="@(_playing ? "Pause (Space)" : "Play (Space)")">
-                @if (_loading && !_playing)
-                {
-                    <span class="ring" aria-hidden="true"></span>
-                }
-                else if (_playing)
+                @if (_playing)
                 {
                     <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><rect x="1" y="1" width="4" height="14" rx="1" fill="currentColor"/><rect x="9" y="1" width="4" height="14" rx="1" fill="currentColor"/></svg>
                 }

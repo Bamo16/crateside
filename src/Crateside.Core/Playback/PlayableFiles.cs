@@ -32,7 +32,8 @@ public sealed class PlayableFiles(
                     ? new PlayableFile(Path.GetFileName(sample.Path), sample.Label, path)
                     : null
             )
-            .OfType<PlayableFile>();
+            .OfType<PlayableFile>()
+            .Concat(GuideOf(row));
 
         return
         [
@@ -55,7 +56,8 @@ public sealed class PlayableFiles(
 
     public static bool Knows(TrackRow row, string id) =>
         string.Equals(id, MixId, StringComparison.Ordinal)
-        || PlayedByName(row).Any(sample => IsNamed(sample, id));
+        || PlayedByName(row).Any(sample => IsNamed(sample, id))
+        || IsGuideNamed(row, id);
 
     public PlayableFile? Find(TrackRow row, string id) =>
         string.Equals(id, MixId, StringComparison.Ordinal)
@@ -103,6 +105,17 @@ public sealed class PlayableFiles(
         row.Samples.Where(sample =>
             sample.Kind is not StemKind.Source || row.IsAddedSource(sample.SourceTrackKey)
         );
+
+    private static bool IsGuideNamed(TrackRow row, string id) =>
+        row.WarpGuidePath is { Length: > 0 } guide
+        && string.Equals(Path.GetFileName(guide), id, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The drums warp guide where it is now: in Staging, or kept outside the library once the track is filed (ADR 0046).</summary>
+    private IEnumerable<PlayableFile> GuideOf(TrackRow row) =>
+        row.WarpGuidePath is { Length: > 0 } guide
+        && Resolve(guide, paths.KeptWarpGuides) is { } path
+            ? [new PlayableFile(Path.GetFileName(guide), "Drums", path, Status: "warp guide")]
+            : [];
 
     private static bool IsNamed(TrackSample sample, string id) =>
         string.Equals(Path.GetFileName(sample.Path), id, StringComparison.OrdinalIgnoreCase);
@@ -158,10 +171,11 @@ public sealed class PlayableFiles(
     ) => new(id, sample.Label, path, PlayableKind.AddedSource, NotLinedUp: reason);
 
     /// <summary>The file where it is now: Live moves a stem from Staging to the library, and the row may not have heard yet.</summary>
-    private string? Resolve(string path) =>
+    private string? Resolve(string path, params string[] more) =>
         File.Exists(path)
             ? path
             : new[] { paths.StagingFolder, paths.LibraryFolder }
+                .Concat(more)
                 .Select(folder => Path.Combine(folder, Path.GetFileName(path)))
                 .FirstOrDefault(File.Exists);
 }

@@ -143,8 +143,12 @@ export const View = (Base) =>
             for (const speaker of this.view?.root.querySelectorAll("[data-speak]") ?? []) {
                 const on = speaker.dataset.speak === lit;
 
+                const busy = Boolean(this.loading) && speaker.dataset.speak === this.fileId;
+
                 speaker.classList.toggle("on", on);
+                speaker.classList.toggle("busy", busy);
                 speaker.setAttribute("aria-pressed", String(on));
+                speaker.setAttribute("aria-busy", String(busy));
             }
         }
 

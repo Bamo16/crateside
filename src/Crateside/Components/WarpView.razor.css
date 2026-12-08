@@ -289,6 +289,26 @@
     color: var(--teal);
 }
 
+.speak.busy {
+    color: var(--text-40);
+}
+
+.speak.busy::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    border: 2px solid rgba(111, 199, 214, 0.3);
+    border-top-color: var(--teal);
+    border-radius: 50%;
+    animation: speak-spin 0.9s linear infinite;
+}
+
+@keyframes speak-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 /* The mix has no lane of its own here, only its name and a speaker, so it can be compared against the lanes below it. */
 .lane.mix-entry > .lane-gutter {
     flex-direction: row;

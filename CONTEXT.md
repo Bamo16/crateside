@@ -342,8 +342,8 @@ by hand; everything below describes candidates against it.
   Formerly **starter warp**: ADRs 0047 to 0113, issues and commits before 2026-11-27 say "starter warp"
   or "starter" for the same thing ([ADR 0114](docs/adr/0114-the-starter-warp-is-renamed-the-auto-warp.md)).
 - **Warp guide** — a **role** a sample plays, not a kind of file: a track's drums stem, cut to be
-  looked at while warping rather than heard. It is never tagged and never mixed, and deleting it
-  is a step in the workflow, so its presence says "warping outstanding". A drums stem could be
+  looked at while warping. It is never tagged and never mixed, and while it sits in Staging its
+  presence says "warping outstanding". The player offers it as `Drums`, like any stem. A drums stem could be
   kept; every one is treated as a guide, and keeping one is done by hand.
   Once the rest of the track is in **the library**, crateside keeps it, with its analysis file,
   in `Music\Stems\Drums`, outside every folder Ableton browses

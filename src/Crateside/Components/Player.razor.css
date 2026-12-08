@@ -100,11 +100,22 @@
     cursor: default;
 }
 
+.play {
+    position: relative;
+}
+
 .play.loading {
     color: var(--text-40);
     background: transparent;
+}
+
+.play.loading::after {
+    position: absolute;
+    inset: 0;
+    content: "";
     border: 2px solid rgba(111, 199, 214, 0.3);
     border-top-color: var(--teal);
+    border-radius: 50%;
     animation: spin 0.9s linear infinite;
 }
 

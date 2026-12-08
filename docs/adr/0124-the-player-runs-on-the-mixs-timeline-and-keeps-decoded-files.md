@@ -30,6 +30,10 @@
   which in this order is an aligned official instrumental before a separated one; else the first
   lined-up file. A file that is not lined up is never the default. An added source with no file yet is
   not listed.
+- Amended 2026-12-08: the drums warp guide is a stem like the others, listed last among them as
+  *Drums* with `warp guide` as its status, wherever it is on disk (Staging, or `KeptWarpGuides` once
+  the track is filed, ADR 0046). Its lane's speaker picks it. A speaker whose file is still loading
+  shows the player's ring until the switch happens.
 - A downloaded added source that cannot be placed is listed apart under *not lined up* with its
   reason: *measuring…* (no standing record, mix on disk), *not measured: the mix is not on disk*,
   *cut differently from the mix*, *runs at another speed*, *doesn't line up with the mix*. It plays as

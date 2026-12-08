@@ -95,6 +95,36 @@ public sealed class PlayableFilesTests : IDisposable
     }
 
     [Fact]
+    public void The_warp_guide_is_offered_as_drums_and_served_where_it_is_kept()
+    {
+        var vocal = Touch(Staging, "Song (Vocal - Full).flac");
+        var kept = Touch(Path.Combine(_root, "Drums"), "Song (Drums).flac");
+        var row = Row(Stem(vocal, "Vocal - Full")) with
+        {
+            WarpGuidePath = Path.Combine(Staging, "Song (Drums).flac"),
+        };
+        var files = new PlayableFiles(
+            new SourceIndex(
+                new WorkingSet(new CratesidePaths { WorkingFolder = Working }),
+                Path.Combine(_root, "source-index.json")
+            ),
+            new CratesidePaths
+            {
+                StagingFolder = Staging,
+                LibraryFolder = Library,
+                KeptWarpGuides = Path.GetDirectoryName(kept)!,
+            },
+            _offsets
+        );
+
+        var drums = files.Of(row).Last();
+
+        Assert.Equal(("Song (Drums).flac", "Drums", kept), (drums.Id, drums.Name, drums.Path));
+        Assert.True(PlayableFiles.Knows(row, "Song (Drums).flac"));
+        Assert.Equal(kept, files.Find(row, "Song (Drums).flac")?.Path);
+    }
+
+    [Fact]
     public void A_stem_the_library_now_holds_is_found_by_its_name_whatever_folder_the_row_says()
     {
         var stale = Path.Combine(Staging, "Song (Vocal - Full).flac");

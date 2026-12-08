@@ -244,7 +244,7 @@ public enum StemKind
     /// <summary>The download itself, kept whole — a sample and no kind of stem (ADR 0004).</summary>
     Source,
 
-    /// <summary>The drums, made to be looked at and deleted after warping.</summary>
+    /// <summary>The drums, made to place markers on and kept outside Ableton once the track is filed (ADR 0046).</summary>
     WarpGuide,
 
     /// <summary>A stem carrying a preset the separator no longer offers.</summary>
