@@ -59,7 +59,7 @@ else
             [
                 window.State is WindowState.Silent
                     ? $"{Seconds(window.Start)} · silent"
-                    : $"{Seconds(window.Start)} · offset {window.Offset.ToString(CultureInfo.InvariantCulture)} samples · PSR {window.Psr.ToString("0.0", CultureInfo.InvariantCulture)} · {Say(window.State)}",
+                    : $"{Seconds(window.Start)} · offset {OffsetWording.Offset(window.Offset, reading.SampleRate)} · PSR {window.Psr.ToString("0.0", CultureInfo.InvariantCulture)} · {Say(window.State)}",
                 .. OffsetWording.WindowNotes(reading, window),
             ]
         );

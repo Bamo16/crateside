@@ -90,6 +90,10 @@ public static class OffsetWording
     private static string Windows(OffsetReading reading) =>
         $"{reading.ConfidentWindows} of {reading.AwakeWindows} windows";
 
+    /// <summary>An offset in samples as the card says it: the Ableton-style time, then the exact samples.</summary>
+    public static string Offset(int samples, int rate) =>
+        $"{WarpWording.Offset(samples * 1000.0 / rate)} ({Grouped(samples)} samples)";
+
     private static string Grouped(int samples) =>
         samples.ToString("N0", CultureInfo.InvariantCulture).Replace(',', ' ');
 }

@@ -54,11 +54,11 @@ public sealed class SourceOffsetLineTests : IDisposable
         Assert.DoesNotContain("<p class=\"spans\"", html);
         Assert.DoesNotContain("<table", html);
         Assert.Matches(
-            "class=\"cell voting\"[^>]*title=\"0 s [^\"]*offset 19470 samples[^\"]*PSR 21.5",
+            "class=\"cell voting\"[^>]*title=\"0 s [^\"]*offset [^\"]*0:00:441[^\"]*19[^\"]*470 samples[^\"]*PSR 21.5",
             html
         );
         Assert.Matches(
-            "class=\"cell unmatched\"[^>]*title=\"5 s [^\"]*offset 0 samples[^\"]*PSR 3.2",
+            "class=\"cell unmatched\"[^>]*title=\"5 s [^\"]*offset [^\"]*0:00:000[^\"]*0 samples[^\"]*PSR 3.2",
             html
         );
         Assert.Contains("matches elsewhere in the mix", html);
