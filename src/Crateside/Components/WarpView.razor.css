@@ -235,8 +235,7 @@
 }
 
 .ov-loop[hidden],
-.tip[hidden],
-.speaker[hidden] {
+.tip[hidden] {
     display: none;
 }
 
@@ -264,11 +263,44 @@
     pointer-events: none;
 }
 
-.speaker {
+/* A lane's speaker: lit on the file playing, a button that picks it in the player (#267). */
+.speak {
     position: absolute;
-    top: 6px;
-    right: 6px;
-    color: var(--text-75);
+    top: 4px;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    color: var(--text-40);
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.speak:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.speak.on {
+    color: var(--teal);
+}
+
+/* The mix has no lane of its own here, only its name and a speaker, so it can be compared against the lanes below it. */
+.lane.mix-entry > .lane-gutter {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 30px;
+    padding-block: 3px;
+    cursor: default;
+}
+
+.lane.mix-entry > .mix-entry-rest {
+    margin-bottom: 4px;
 }
 
 /* Ruler. */
@@ -290,12 +322,6 @@
 
 .lane .plot {
     cursor: url("/cursors/speaker.svg") 4 12, default;
-}
-
-/* An added source's lane is read-only (ADR 0111): nothing to select; its caption says what it is. */
-.lane.added .plot,
-.lane.added > .lane-gutter {
-    cursor: default;
 }
 
 .ruler .tick,

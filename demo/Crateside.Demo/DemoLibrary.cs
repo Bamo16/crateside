@@ -8,8 +8,10 @@ using Crateside.Core.Loudness;
 using Crateside.Core.Marks;
 using Crateside.Core.Naming;
 using Crateside.Core.Orchestration.Jobs;
+using Crateside.Core.Plans;
 using Crateside.Core.Playlist;
 using Crateside.Core.Samples;
+using Crateside.Core.SourceOffsets;
 using Crateside.Core.WorkLists;
 
 namespace Crateside.Demo;
@@ -52,6 +54,7 @@ internal sealed class DemoLibrary
             WriteLedger(ledger);
             WriteSongRecords(ledger);
             WriteIntake(ledger);
+            WriteAddedSources(ledger);
         }
 
         WriteJobs();
@@ -119,6 +122,122 @@ internal sealed class DemoLibrary
 
         if (tags.Count > 0)
             new FolderInfoWriter().Apply(folder, tags);
+    }
+
+    /// <summary>
+    /// The showcase song's mix in its working set and four added sources: two that line up with it (an
+    /// official instrumental and acapella, as the real offsets were measured), one cut differently, and
+    /// one not measured yet, so the player's list and the warp view's lanes have both sections to draw.
+    /// </summary>
+    private void WriteAddedSources(LedgerStore ledger)
+    {
+        var track = DemoCast.All.First(track => track.IsShowcase);
+        var landed = StartOf(track) + TimeSpan.FromMinutes(14);
+        var mixFolder = Path.Combine(_paths.WorkingFolder, track.VideoId);
+
+        Directory.CreateDirectory(mixFolder);
+        Directory.CreateDirectory(_paths.LibraryFolder);
+
+        var mix = Path.Combine(mixFolder, $"{track.Name}.flac");
+
+        DemoAudio.WriteSilence(mix, track, Provenance(track, DemoStem.Instrumental, landed));
+
+        AddedSource[] added =
+        [
+            new()
+            {
+                TrackKey = "DemoInstr01",
+                Label = "Official Instrumental",
+                Type = SampleType.Instrumental,
+            },
+            new()
+            {
+                TrackKey = "DemoAcap001",
+                Label = "Official Acapella",
+                Type = SampleType.Vocal,
+            },
+            new()
+            {
+                TrackKey = "DemoKara001",
+                Label = "Live Version",
+                Type = SampleType.Instrumental,
+            },
+            new()
+            {
+                TrackKey = "DemoStag001",
+                Label = "Radio Edit",
+                Type = SampleType.Instrumental,
+            },
+        ];
+        var files = added.ToDictionary(
+            source => source.TrackKey,
+            source =>
+            {
+                var path = Path.Combine(
+                    _paths.LibraryFolder,
+                    $"{track.Name} ({source.Label}).flac"
+                );
+                var comment = string.Join(
+                    " | ",
+                    "stemforge/0.9.0",
+                    $"date: {landed:yyyy-MM-dd}",
+                    $"source: https://music.youtube.com/watch?v={source.TrackKey}",
+                    "format-id: 141"
+                );
+
+                DemoAudio.WriteSilence(path, track, comment);
+                File.SetLastWriteTimeUtc(path, landed.UtcDateTime);
+
+                return path;
+            }
+        );
+        var offsets = new SourceOffsetStore(_paths);
+
+        foreach (var (key, verdict, offset) in new (string, OffsetVerdict, int?)[]
+        {
+            ("DemoInstr01", OffsetVerdict.Aligned, 19_470),
+            ("DemoAcap001", OffsetVerdict.Aligned, 359_546),
+            ("DemoKara001", OffsetVerdict.Edit, null),
+        })
+        {
+            if (verdict is OffsetVerdict.Aligned)
+            {
+                var sidecar = $"{files[key]}.asd";
+
+                DemoAudio
+                    .Sidecar(track, DemoStem.Instrumental, 1, new FileInfo(files[key]).Length)
+                    .Write(sidecar);
+                File.SetLastWriteTimeUtc(sidecar, (landed + TimeSpan.FromHours(1)).UtcDateTime);
+            }
+
+            offsets.Save(
+                key,
+                new SourceOffsetRecord(
+                    track.VideoId,
+                    FileStamp.Of(mix)!,
+                    FileStamp.Of(files[key])!,
+                    new OffsetReading
+                    {
+                        Verdict = verdict,
+                        SampleRate = 44_100,
+                        WindowSeconds = 5,
+                        Offset = offset,
+                    },
+                    _now
+                )
+            );
+        }
+
+        foreach (var source in added)
+            ledger.Restate(track.VideoId, $"https://music.youtube.com/watch?v={source.TrackKey}");
+
+        new TrackInstructionStore(ledger).SetPlan(
+            track.VideoId,
+            StemPlan.Default with
+            {
+                AddedSources = [.. added],
+            }
+        );
     }
 
     private static string Provenance(DemoTrack track, DemoStem stem, DateTimeOffset at) =>
