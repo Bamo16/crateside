@@ -1,6 +1,8 @@
-// Loading, playing and the click: one decoded file through Web Audio, the click scheduled on the same clock (ADR 0094).
+// Loading, playing and the click: decoded files through Web Audio, the click scheduled on the same clock (ADR 0094).
+// A file is kept once decoded and played from memory; an added source is laid out on the mix's timeline (ADR 0124).
 
-import { LOOKAHEAD, START_DELAY, MUSIC_TARGET_LUFS, MUSIC_FALLBACK_DB, clamp } from "./shared.js";
+import { LOOKAHEAD, START_DELAY, SWITCH_DELAY, MUSIC_TARGET_LUFS, MUSIC_FALLBACK_DB, clamp } from "./shared.js";
+import { DecodedCache } from "./cache.js";
 import { SOUNDS } from "./sounds.js";
 
 export const AudioEngine = (Base) =>
@@ -9,9 +11,12 @@ export const AudioEngine = (Base) =>
         master = null;
         music = null;
         musicDb = MUSIC_FALLBACK_DB;
+        // What sounds: the decoded file of `bufferId`, laid out on the timeline when it is an added source.
         buffer = null;
         bufferId = null;
+        // The pick being loaded, if any; `fileId` is what the picker shows, `bufferId` what is heard.
         loading = null;
+        pick = null;
         failure = null;
         wantPlay = false;
         playing = false;
@@ -21,6 +26,14 @@ export const AudioEngine = (Base) =>
         clickOn = false;
         // What every queued click plays into: its gain is the metronome's level, and cutting it loose silences the queue.
         clickBus = null;
+        cache = new DecodedCache();
+        jobs = new Map();
+        generation = 0;
+        // A file that is not lined up plays from its own 0:00 with no grid; the mix's place is kept for the way back.
+        loose = false;
+        timelinePos = 0;
+        lastLined = null;
+        defaultId = null;
 
         ensureContext() {
             if (this.ctx && this.ctx.state !== "closed")
@@ -34,95 +47,97 @@ export const AudioEngine = (Base) =>
             this.music.connect(this.master);
         }
 
-        async load(id) {
-            this.ensureContext();
-
-            if (this.bufferId === id && this.buffer)
-                return true;
-
-            this.failure = null;
-
-            const token = {};
-            this.loading = token;
-            this.emit();
-
-            try {
-                const job = this.jobFor(id);
-
-                this.job = null;
-
-                const { decoded, measured } = await job;
-
-                if (this.loading !== token)
-                    return false;
-
-                const musicDb = await Promise.race([measured, new Promise((resolve) => setTimeout(resolve, 20000, MUSIC_FALLBACK_DB))]);
-
-                if (this.loading !== token)
-                    return false;
-
-                this.buffer = decoded;
-                this.bufferId = id;
-                this.musicDb = musicDb;
-                this.duration = this.duration || decoded.duration;
-
-                if (this.window.end <= 0)
-                    this.window = { start: 0, end: this.duration };
-
-                this.drawWave();
-            } catch (error) {
-                if (this.loading !== token)
-                    return false;
-
-                this.failure = { id, reason: error.message ?? "the file could not be read." };
-                this.wantPlay = false;
-                this.loading = null;
-                this.emit();
-
-                return false;
-            }
-
-            this.loading = null;
-            this.emit();
-
-            return true;
+        fileOf(id) {
+            return this.files.find((file) => file.id === id);
         }
 
-        // The fetch and decode of a file, started once: the page starts the first file's as it opens, so a play
-        // that follows finds it done or under way.
-        jobFor(id) {
-            const key = `${this.trackKey}/${id}`;
+        // How long what plays is: the timeline, or a loose file's own length.
+        span() {
+            return this.loose ? (this.buffer?.duration ?? 0) : this.duration;
+        }
 
-            if (this.job?.key === key)
-                return this.job.promise;
+        // Forgets every decoded file, and any still being decoded.
+        forgetFiles() {
+            this.generation++;
+            this.cache.clear();
+            this.jobs.clear();
+            this.pick = null;
+            this.loose = false;
+            this.timelinePos = 0;
+            this.lastLined = null;
+        }
 
-            const url = `audio/${encodeURIComponent(this.trackKey)}/${encodeURIComponent(id)}`;
+        urlOf(id) {
+            return `audio/${encodeURIComponent(this.trackKey)}/${encodeURIComponent(id)}`;
+        }
+
+        // The fetch and decode of a file, started once.
+        fetchEntry(file) {
+            if (this.jobs.has(file.id))
+                return this.jobs.get(file.id);
+
+            this.ensureContext();
+
+            const { generation } = this;
+            const url = this.urlOf(file.id);
             const measured = fetch(`${url}/loudness`)
                 .then((reply) => (reply.ok ? reply.json() : null))
                 .then((reading) => (typeof reading?.lufs === "number" ? Math.min(0, MUSIC_TARGET_LUFS - reading.lufs) : MUSIC_FALLBACK_DB))
                 .catch(() => MUSIC_FALLBACK_DB);
-            const promise = this.fetchAudio(url).then(async (response) => ({
-                decoded: await this.ctx
+            const promise = (async () => {
+                const response = await this.fetchAudio(url);
+                const stamp = `${response.headers.get("last-modified")}|${response.headers.get("content-length")}`;
+                const buffer = await this.ctx
                     .decodeAudioData(await response.arrayBuffer())
-                    .catch(() => Promise.reject(new Error("the file could not be read as audio."))),
-                measured,
-            }));
+                    .catch(() => Promise.reject(new Error("the file could not be read as audio.")));
+                const musicDb = await Promise.race([measured, new Promise((resolve) => setTimeout(resolve, 20000, MUSIC_FALLBACK_DB))]);
 
-            this.job = { key, promise };
-            promise.catch(() => {
-                if (this.job?.promise === promise)
-                    this.job = null;
-            });
+                if (generation !== this.generation)
+                    return { buffer, stamp, musicDb, aligned: null };
+
+                const entry = this.cache.put(file.id, { buffer, stamp, musicDb });
+
+                this.cache.evict([file.id, this.bufferId, this.fileId]);
+
+                return entry;
+            })();
+
+            this.jobs.set(file.id, promise);
+            promise
+                .catch(() => {})
+                .finally(() => {
+                    if (this.jobs.get(file.id) === promise)
+                        this.jobs.delete(file.id);
+                });
 
             return promise;
         }
 
+        // Whether the file on disk is still the one that was decoded: a one-byte range answers with its modified time and size.
+        async isCurrent(id, entry) {
+            try {
+                const reply = await fetch(this.urlOf(id), { headers: { Range: "bytes=0-0" } });
+
+                if (!reply.ok)
+                    return false;
+
+                const total = reply.headers.get("content-range")?.split("/")[1] ?? reply.headers.get("content-length");
+
+                return `${reply.headers.get("last-modified")}|${total}` === entry.stamp;
+            } catch {
+                // Crateside did not answer; the copy held is the best there is.
+                return true;
+            }
+        }
+
+        // Decodes the files a first look would want: the default, as the page opens.
         prefetch() {
-            if (!this.fileId || this.buffer || this.job || this.loading || this.failure || !this.files.length)
+            const file = this.fileOf(this.fileId);
+
+            if (!file || this.cache.get(file.id) || this.jobs.has(file.id) || this.loading || this.failure)
                 return;
 
-            this.ensureContext();
-            this.jobFor(this.fileId);
+            this.fetchEntry(file).catch(() => {});
         }
 
         // Asked up to three times: a server that has just come back, or is reading its rows again, answers
@@ -158,14 +173,48 @@ export const AudioEngine = (Base) =>
             throw new Error(last ? `crateside answered ${last.status}; try again in a moment.` : "crateside did not answer; try again in a moment.");
         }
 
+        // The decoded file as it sounds: an added source laid on the mix's timeline, silent where it does not cover it and
+        // cut where the mix is not (a copy in memory; the file is never touched).
+        playable(file, entry) {
+            if (!file.lined || !file.added)
+                return entry.buffer;
+
+            const { buffer } = entry;
+            const timeline = this.duration > 0 ? this.duration : Math.max(0, file.offset) + buffer.duration;
+
+            if (entry.aligned && entry.aligned.offset === file.offset && Math.abs(entry.aligned.buffer.duration - timeline) < 1e-3)
+                return entry.aligned.buffer;
+
+            const rate = buffer.sampleRate;
+            const length = Math.max(1, Math.round(timeline * rate));
+            const shift = Math.round(file.offset * rate);
+            const laid = this.ctx.createBuffer(buffer.numberOfChannels, length, rate);
+
+            for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+                const from = Math.max(0, -shift);
+                const to = Math.max(0, shift);
+                const count = Math.min(buffer.length - from, length - to);
+
+                if (count > 0)
+                    laid.copyToChannel(buffer.getChannelData(channel).subarray(from, from + count), channel, to);
+            }
+
+            entry.aligned = { buffer: laid, offset: file.offset };
+
+            return laid;
+        }
+
         async play() {
             if (!this.fileId || this.playing)
                 return;
 
             this.wantPlay = true;
 
-            if (!(await this.load(this.fileId)) || !this.wantPlay)
+            if (this.loading)
                 return;
+
+            if (this.bufferId !== this.fileId || !this.buffer)
+                return this.selectFile(this.fileId, { force: true });
 
             await this.ctx.resume();
             this.begin(this.parked);
@@ -180,18 +229,13 @@ export const AudioEngine = (Base) =>
                 this.playing = false;
                 this.emit();
             }
-
-            if (this.loading) {
-                this.loading = null;
-                this.emit();
-            }
         }
 
         toggle() {
             if (!this.files.length)
                 return;
 
-            if (this.playing || this.loading || this.wantPlay)
+            if (this.playing || this.wantPlay)
                 this.pause();
             else
                 this.play();
@@ -199,22 +243,26 @@ export const AudioEngine = (Base) =>
 
         begin(at) {
             this.stopAudio();
+            this.startSession(at, this.ctx.currentTime + START_DELAY, null);
+        }
 
+        // Starts the sounding file at `at` when the audio clock reaches `when`; `carry` is a session whose clicks go on.
+        startSession(at, when, carry) {
             const start = clamp(at, 0, this.buffer.duration - 0.001);
             const source = this.ctx.createBufferSource();
+            const level = this.ctx.createGain();
 
             source.buffer = this.buffer;
-            this.music.gain.value = 10 ** (this.musicDb / 20);
-            source.connect(this.music);
+            level.gain.value = 10 ** (this.musicDb / 20);
+            source.connect(level);
+            level.connect(this.music);
 
             // Started past the loop's end, it plays on to the end of the file.
-            if (this.loopOn && this.loop && start < this.loop.end - 0.001) {
+            if (this.loopOn && this.loop && !this.loose && start < this.loop.end - 0.001) {
                 source.loop = true;
                 source.loopStart = this.loop.start;
                 source.loopEnd = Math.min(this.loop.end, this.buffer.duration);
             }
-
-            const when = this.ctx.currentTime + START_DELAY;
 
             source.onended = () => {
                 if (this.session?.source === source && !source.loop) {
@@ -231,10 +279,10 @@ export const AudioEngine = (Base) =>
                 ctxStart: when,
                 mediaStart: start,
                 loop: source.loop ? { start: source.loopStart, end: source.loopEnd } : null,
-                scheduledTo: when,
-                clicks: new Set(),
+                scheduledTo: carry?.scheduledTo ?? when,
+                clicks: carry?.clicks ?? new Set(),
                 // The clicks scheduled and not yet heard, for the beat light.
-                beats: [],
+                beats: carry?.beats ?? [],
             };
             this.playing = true;
             this.wantPlay = false;
@@ -301,7 +349,7 @@ export const AudioEngine = (Base) =>
 
         // A change to the loop while the music plays: the source keeps playing and takes the new ends, so nothing is heard of it.
         retuneLoop() {
-            if (!this.playing || !this.session)
+            if (!this.playing || !this.session || this.loose)
                 return;
 
             const { session } = this;
@@ -323,8 +371,12 @@ export const AudioEngine = (Base) =>
             this.requeueClicks();
         }
 
-        seek(at, { play = false } = {}) {
-            const target = clamp(at, 0, this.duration || Infinity);
+        // `own` is a place in the file that sounds; without it a place on the mix's timeline, which a file that is not lined up has none of.
+        seek(at, { play = false, own = false } = {}) {
+            if (this.loose && !own)
+                return this.returnToLined(at, { play });
+
+            const target = clamp(at, 0, this.span() || Infinity);
 
             this.parked = target;
 
@@ -333,38 +385,146 @@ export const AudioEngine = (Base) =>
             else if (play)
                 this.play();
 
-            this.followIntoView(target);
+            if (!this.loose)
+                this.followIntoView(target);
+
             this.paintPlayhead();
         }
 
-        async selectFile(id, { at = null, play = false } = {}) {
-            if (id === this.fileId && !this.failure && at === null)
+        // A click on the warp view's ruler or a lane while a file that is not lined up sounds: back to the last file that is, at that place.
+        returnToLined(at, { play = false } = {}) {
+            const id = this.lastLined ?? this.defaultId;
+
+            if (id)
+                return this.selectFile(id, { at, play });
+        }
+
+        // The picker's choice: the file sounding goes on until the new one is decoded, then playback crosses over; the latest pick wins.
+        async selectFile(id, { at = null, play = false, force = false } = {}) {
+            const file = this.fileOf(id);
+
+            if (!file)
                 return;
 
-            const wasPlaying = this.playing || this.wantPlay || play;
+            if (id === this.fileId && !this.failure && at === null && !force && !play)
+                return;
 
             this.failure = null;
 
-            if (at !== null)
-                this.parked = at;
-            else if (this.playing)
-                this.parked = this.position();
+            if (play)
+                this.wantPlay = true;
 
-            this.stopAudio();
-            this.playing = false;
             this.fileId = id;
-            this.buffer = this.bufferId = null;
-            this.loading = null;
-            this.emit();
 
-            if (wasPlaying)
-                await this.play();
+            const token = (this.pick = {});
+
+            this.loading = null;
+
+            const held = this.cache.get(id);
+            let entry = held && (await this.isCurrent(id, held)) ? held : null;
+
+            if (this.pick !== token)
+                return;
+
+            if (!entry) {
+                this.cache.drop(id);
+                this.loading = token;
+                this.emit();
+
+                try {
+                    entry = await this.fetchEntry(file);
+                } catch (error) {
+                    if (this.pick !== token)
+                        return;
+
+                    this.failure = { id, reason: error.message ?? "the file could not be read." };
+                    this.wantPlay = false;
+                    this.loading = null;
+                    this.fileId = this.bufferId ?? id;
+                    this.emit();
+
+                    return;
+                }
+
+                if (this.pick !== token)
+                    return;
+
+                this.loading = null;
+            }
+
+            await this.crossOver(file, entry, at);
+            this.emit();
+        }
+
+        async crossOver(file, entry, at) {
+            const wasLoose = this.loose;
+            const loose = !file.lined;
+            const playing = this.playing;
+
+            if (loose && !wasLoose)
+                this.timelinePos = playing ? this.position() : this.parked;
+
+            const continuing = playing && !loose && !wasLoose && at === null;
+            const target = at ?? (loose ? 0 : wasLoose ? this.timelinePos : this.parked);
+
+            this.cache.touch(file.id);
+
+            const previous = this.cache.get(this.bufferId);
+
+            if (!loose && !this.duration)
+                this.duration = entry.buffer.duration + Math.max(0, file.offset);
+
+            const buffer = loose ? entry.buffer : this.playable(file, entry);
+            const old = this.session;
+            const when = this.ctx.currentTime + SWITCH_DELAY;
+            const media = continuing ? this.mediaAfter(when - old.ctxStart) : target;
+
+            this.buffer = buffer;
+            this.bufferId = file.id;
+            this.musicDb = entry.musicDb;
+            this.loose = loose;
+
+            if (!loose)
+                this.lastLined = file.id;
+
+            if (previous && previous !== entry)
+                previous.aligned = null;
+
+            if (!loose && this.window.end <= 0)
+                this.window = { start: 0, end: this.duration };
+
+            if (continuing) {
+                const carry = { clicks: old.clicks, beats: old.beats, scheduledTo: old.scheduledTo };
+
+                old.source.onended = null;
+
+                try {
+                    old.source.stop(when);
+                } catch {
+                    // Already over.
+                }
+
+                this.startSession(media, when, carry);
+            } else if (playing || this.wantPlay) {
+                if (!playing)
+                    await this.ctx.resume();
+
+                this.begin(media);
+            } else {
+                this.parked = media;
+            }
+
+            this.cache.evict([file.id, this.fileId]);
+            this.syncPlayer();
+            this.drawWave();
         }
 
         retry() {
+            const id = this.failure?.id ?? this.fileId;
+
             this.failure = null;
             this.emit();
-            this.play();
+            this.selectFile(id, { force: true, play: true });
         }
 
         ensureScheduler() {
@@ -390,7 +550,7 @@ export const AudioEngine = (Base) =>
         }
 
         scheduleClicks() {
-            if (!this.playing || !this.session || !this.clickOn || !this.grid) {
+            if (!this.playing || !this.session || !this.clickOn || !this.grid || this.loose) {
                 if (this.session)
                     this.session.scheduledTo = Math.max(this.session.scheduledTo, this.ctx.currentTime);
 

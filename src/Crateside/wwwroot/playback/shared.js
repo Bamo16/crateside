@@ -6,6 +6,8 @@ export const SNAP = 1e-6;
 // outlast the longest stall a redraw or a throttled tab can cause.
 export const LOOKAHEAD = 1.2;
 export const START_DELAY = 0.06;
+// How far ahead of the audio clock a switch between files is scheduled: the new file starts exactly where the old one is stopped.
+export const SWITCH_DELAY = 0.03;
 export const MIN_WINDOW_SECONDS = 4;
 // One zoom step, and how far the wheel must turn (in pixels of deltaY) for one.
 export const ZOOM_STEP = 1.5;

@@ -92,6 +92,7 @@ class Playback extends View(Rows(Overview(Follow(Loop(Window(PlayerStrip(AudioEn
         this.playing = false;
         this.wantPlay = false;
         this.buffer = this.bufferId = this.loading = null;
+        this.forgetFiles();
         this.ctx?.close().catch(() => {});
         this.ctx = this.master = this.music = null;
         this.trackKey = null;
@@ -169,6 +170,7 @@ class Playback extends View(Rows(Overview(Follow(Loop(Window(PlayerStrip(AudioEn
             this.stopAudio();
             this.playing = this.wantPlay = false;
             this.buffer = this.bufferId = this.loading = null;
+            this.forgetFiles();
             this.parked = 0;
             this.failure = null;
             this.loopOn = false;
@@ -188,9 +190,14 @@ class Playback extends View(Rows(Overview(Follow(Loop(Window(PlayerStrip(AudioEn
         }
 
         this.files = files;
+        this.defaultId = defaultId;
+
+        for (const id of this.cache.ids)
+            if (!files.some((file) => file.id === id))
+                this.cache.drop(id);
 
         if (!files.some((file) => file.id === this.fileId))
-            this.fileId = defaultId ?? files[0]?.id ?? null;
+            this.fileId = defaultId ?? null;
 
         this.syncPlayer();
         this.prefetch();
@@ -213,7 +220,7 @@ class Playback extends View(Rows(Overview(Follow(Loop(Window(PlayerStrip(AudioEn
 
         this.gridTold = told;
         this.grid = makeGrid(source);
-        this.duration = duration || this.buffer?.duration || 0;
+        this.duration = duration || (this.loose ? 0 : this.buffer?.duration) || 0;
         this.snapCache = null;
 
         if (first || this.window.end <= 0 || this.window.end > this.duration + SNAP)
@@ -235,6 +242,7 @@ class Playback extends View(Rows(Overview(Follow(Loop(Window(PlayerStrip(AudioEn
     }
 
     emit() {
+        this.paintLanes();
         this.player?.dotnet
             .invokeMethodAsync(
                 "OnState",
@@ -270,7 +278,10 @@ class Playback extends View(Rows(Overview(Follow(Loop(Window(PlayerStrip(AudioEn
         const at = this.scrubbing ? this.scrubbing.at : this.playing ? this.position() : this.parked;
 
         this.paintPosition(at);
-        this.follow(at);
+
+        if (!this.loose)
+            this.follow(at);
+
         this.paintOverviewWindow();
         this.paintPlayhead(at);
         this.paintBeat();

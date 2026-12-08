@@ -29,8 +29,26 @@ export const View = (Base) =>
             const { head, overviewHead, goto } = this.els;
             const { start, end } = this.window;
 
-            if (overviewHead && this.duration > 0)
-                overviewHead.style.left = `${clamp(at / this.duration, 0, 1) * 100}%`;
+            // A file that is not lined up has no place on the mix's timeline.
+            if (this.loose) {
+                if (head)
+                    head.hidden = true;
+
+                if (overviewHead)
+                    overviewHead.style.display = "none";
+
+                if (goto)
+                    goto.hidden = true;
+
+                return;
+            }
+
+            if (overviewHead) {
+                overviewHead.style.display = "";
+
+                if (this.duration > 0)
+                    overviewHead.style.left = `${clamp(at / this.duration, 0, 1) * 100}%`;
+            }
 
             const inside = at >= start - 1e-3 && at <= end + 1e-3;
 
@@ -119,8 +137,15 @@ export const View = (Base) =>
         }
 
         paintLanes() {
-            for (const speaker of this.view?.root.querySelectorAll("[data-speaker]") ?? [])
-                speaker.toggleAttribute("hidden", speaker.dataset.speaker !== this.fileId);
+            // Lit on the file that sounds; while stopped, on the one picked.
+            const lit = this.playing ? this.bufferId : this.fileId;
+
+            for (const speaker of this.view?.root.querySelectorAll("[data-speak]") ?? []) {
+                const on = speaker.dataset.speak === lit;
+
+                speaker.classList.toggle("on", on);
+                speaker.setAttribute("aria-pressed", String(on));
+            }
         }
 
         plotTime(event, element) {
@@ -267,6 +292,9 @@ export const View = (Base) =>
                 this.paintLoop();
             }
 
+            if (this.loose)
+                return this.returnToLined(start, { play: true });
+
             this.followIntoView(start);
             this.parked = start;
 
@@ -290,7 +318,7 @@ export const View = (Base) =>
                 snap.value = this.settings.quantize in QUANTIZE ? this.settings.quantize : "bar";
 
             if (loop) {
-                loop.disabled = this.files.length === 0;
+                loop.disabled = this.files.length === 0 || this.loose;
                 loop.setAttribute("aria-pressed", String(this.loopOn));
                 loop.classList.toggle("on", this.loopOn);
             }

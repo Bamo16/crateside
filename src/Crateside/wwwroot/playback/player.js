@@ -19,8 +19,9 @@ export const PlayerStrip = (Base) =>
             if (!pos)
                 return;
 
-            const total = clock(this.duration);
-            const text = this.grid ? `bar ${this.grid.position(at)}` : null;
+            const length = this.span();
+            const total = clock(length);
+            const text = this.grid && !this.loose ? `bar ${this.grid.position(at)}` : null;
             const html = `${text ? `<b>${text}</b><span class="t75"> · ` : "<b>"}${clock(at, true)}${text ? "</span>" : "</b>"}<span class="t40"> / ${total}</span>`;
 
             if (html !== this.lastPosition) {
@@ -30,8 +31,8 @@ export const PlayerStrip = (Base) =>
 
             const { wave, rest, mark } = this.els;
 
-            if (wave && this.duration > 0) {
-                const fraction = clamp(at / this.duration, 0, 1);
+            if (wave && length > 0) {
+                const fraction = clamp(at / length, 0, 1);
 
                 mark.style.left = `${fraction * 100}%`;
                 rest.style.left = `${fraction * 100}%`;
@@ -67,11 +68,12 @@ export const PlayerStrip = (Base) =>
             };
             const hasFiles = this.files.length > 0;
             const click = Boolean(this.grid);
+            const usable = click && !this.loose;
 
             set("[data-click]", (button) => {
-                button.disabled = !hasFiles || !click;
-                button.setAttribute("aria-pressed", String(this.clickOn && click));
-                button.classList.toggle("on", this.clickOn && click);
+                button.disabled = !hasFiles || !usable;
+                button.setAttribute("aria-pressed", String(this.clickOn && usable));
+                button.classList.toggle("on", this.clickOn && usable);
             });
             set("[data-click-extras]", (element) => (element.hidden = !click || !hasFiles));
             set("[data-no-click]", (element) => (element.hidden = click || !hasFiles));
@@ -235,13 +237,13 @@ export const PlayerStrip = (Base) =>
         onWaveDown(event) {
             const wave = event.target.closest("[data-wave]");
 
-            if (!wave || event.button !== 0 || this.duration <= 0)
+            if (!wave || event.button !== 0 || this.span() <= 0)
                 return;
 
             event.preventDefault();
             wave.setPointerCapture(event.pointerId);
 
-            const at = (e) => clamp((e.clientX - wave.getBoundingClientRect().left) / wave.clientWidth, 0, 1) * this.duration;
+            const at = (e) => clamp((e.clientX - wave.getBoundingClientRect().left) / wave.clientWidth, 0, 1) * this.span();
             const move = (e) => (this.scrubbing = { at: at(e) });
             const up = (e) => {
                 wave.removeEventListener("pointermove", move);
@@ -250,7 +252,7 @@ export const PlayerStrip = (Base) =>
                 this.scrubbing = null;
 
                 if (e.type === "pointerup")
-                    this.seek(at(e), { play: true });
+                    this.seek(at(e), { play: true, own: true });
             };
 
             this.scrubbing = { at: at(event) };
