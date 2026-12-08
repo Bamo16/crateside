@@ -82,3 +82,16 @@ MusicBrainz cover is shown only where none of the track's files carries a pictur
 and label in a file's tags win when present, as before; MusicBrainz fills only the empty ones, and
 a blank label tag counts as empty. StemForge writes yt-dlp's album and year into new downloads, so
 those tags are expected on them and the fill narrows to what a download lacks.
+
+## Amended, 2026-12-07: only a roughly square picture counts as a cover, and a kept fill is re-checked
+
+- **A cover is roughly square.** A file's embedded picture wins over the MusicBrainz cover only when
+  its width over height is within **0.9 to 1.1** (measured from the extracted picture's header). A
+  plain YouTube download's only picture can be the 16:9 video thumbnail; that is not a cover, so the
+  MusicBrainz cover wins over it. With no MusicBrainz cover, the thumbnail still shows. A picture
+  whose size cannot be read counts as square. The tolerance is a guess, not a measurement.
+- **A kept cover remembers what it was chosen from.** Next to the kept picture the cache stores the
+  stamps of every file (the audio files and the filled cover) that were looked at. A different list,
+  or none recorded (every cover kept before this change), looks again, once. So a MusicBrainz cover
+  kept before the embedded cover won (Sireneh, `I-S_KVXMyjg`) gives way, while a track whose audio
+  has no usable picture is not probed on each request.

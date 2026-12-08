@@ -214,6 +214,110 @@ public sealed class CoverArtTests : IDisposable
         Assert.Equal((500, 500), await FfmpegAudio.SizeOfAsync(cover!.Path));
     }
 
+    [Fact]
+    public async Task A_kept_fill_gives_way_when_the_audio_gains_a_square_picture()
+    {
+        var (art, fills, covers) = WithFills();
+        var file = Audio("later.flac");
+        await FfmpegAudio.MakeAsync(file);
+        await FfmpegAudio.MakePictureAsync(Path.Combine(covers, "abc123.mb.jpg"), 500, 500, "blue");
+        fills.Record(Filled("abc123", "abc123.mb.jpg"));
+
+        var first = await art.FindAsync("abc123", [file], CoverSize.Full, Ct);
+        Assert.Equal((500, 500), await FfmpegAudio.SizeOfAsync(first!.Path));
+
+        await FfmpegAudio.MakeAsync(file, 544, 544);
+
+        var second = await art.FindAsync("abc123", [file], CoverSize.Full, Ct);
+        Assert.Equal((544, 544), await FfmpegAudio.SizeOfAsync(second!.Path));
+    }
+
+    [Fact]
+    public async Task A_kept_fill_from_before_the_audio_was_checked_is_checked_once_and_then_kept()
+    {
+        var (art, fills, covers) = WithFills();
+        var embedded = Audio("old.flac");
+        await FfmpegAudio.MakeAsync(embedded, 544, 544);
+        await FfmpegAudio.MakePictureAsync(Path.Combine(covers, "abc123.mb.jpg"), 500, 500, "blue");
+        fills.Record(Filled("abc123", "abc123.mb.jpg"));
+
+        // The state before the embedded cover won: the fill's stamp, and no record of the audio.
+        var fill = new FileInfo(Path.Combine(covers, "abc123.mb.jpg"));
+        var kept = Path.Combine(_root, "art2");
+        Directory.CreateDirectory(kept);
+        File.Copy(fill.FullName, Path.Combine(kept, "abc123.full"));
+        File.Copy(fill.FullName, Path.Combine(kept, "abc123.small.jpg"));
+        File.WriteAllText(
+            Path.Combine(kept, "abc123.stamp"),
+            $"art:{fill.Length}:{fill.LastWriteTimeUtc.Ticks}"
+        );
+
+        var cover = await art.FindAsync("abc123", [embedded], CoverSize.Full, Ct);
+        Assert.Equal((544, 544), await FfmpegAudio.SizeOfAsync(cover!.Path));
+
+        var runs = _runner.Runs;
+        await art.FindAsync("abc123", [embedded], CoverSize.Full, Ct);
+        Assert.Equal(runs, _runner.Runs);
+    }
+
+    [Fact]
+    public async Task A_kept_fill_over_audio_with_no_picture_is_not_probed_on_each_request()
+    {
+        var (art, fills, covers) = WithFills();
+        var plain = Audio("bare.flac");
+        await FfmpegAudio.MakeAsync(plain);
+        await FfmpegAudio.MakePictureAsync(Path.Combine(covers, "abc123.mb.jpg"), 500, 500, "blue");
+        fills.Record(Filled("abc123", "abc123.mb.jpg"));
+
+        await art.FindAsync("abc123", [plain], CoverSize.Full, Ct);
+        var runs = _runner.Runs;
+        await art.FindAsync("abc123", [plain], CoverSize.Small, Ct);
+
+        Assert.Equal(runs, _runner.Runs);
+    }
+
+    [Fact]
+    public async Task A_square_embedded_picture_is_kept_over_the_fill_within_the_tolerance()
+    {
+        var (art, fills, covers) = WithFills();
+        var file = Audio("almost.flac");
+        await FfmpegAudio.MakeAsync(file, 520, 480);
+        await FfmpegAudio.MakePictureAsync(Path.Combine(covers, "abc123.mb.jpg"), 500, 500, "blue");
+        fills.Record(Filled("abc123", "abc123.mb.jpg"));
+
+        var cover = await art.FindAsync("abc123", [file], CoverSize.Full, Ct);
+
+        Assert.Equal((520, 480), await FfmpegAudio.SizeOfAsync(cover!.Path));
+    }
+
+    [Fact]
+    public async Task A_widescreen_thumbnail_gives_way_to_the_fill()
+    {
+        var (art, fills, covers) = WithFills();
+        var thumbnail = Audio("thumb.flac");
+        await FfmpegAudio.MakeAsync(thumbnail, 320, 180);
+        await FfmpegAudio.MakePictureAsync(Path.Combine(covers, "abc123.mb.jpg"), 500, 500, "blue");
+        fills.Record(Filled("abc123", "abc123.mb.jpg"));
+
+        var cover = await art.FindAsync("abc123", [thumbnail], CoverSize.Full, Ct);
+
+        Assert.Equal((500, 500), await FfmpegAudio.SizeOfAsync(cover!.Path));
+    }
+
+    [Fact]
+    public async Task A_widescreen_thumbnail_still_shows_when_there_is_no_fill()
+    {
+        var thumbnail = Audio("thumb-only.flac");
+        await FfmpegAudio.MakeAsync(thumbnail, 320, 180);
+
+        var cover = await _art.FindAsync("abc123", [thumbnail], CoverSize.Full, Ct);
+        Assert.Equal((320, 180), await FfmpegAudio.SizeOfAsync(cover!.Path));
+
+        var runs = _runner.Runs;
+        await _art.FindAsync("abc123", [thumbnail], CoverSize.Small, Ct);
+        Assert.Equal(runs, _runner.Runs);
+    }
+
     private (CoverArt Art, ReleaseFillStore Fills, string Covers) WithFills()
     {
         var covers = Path.Combine(_root, "covers");

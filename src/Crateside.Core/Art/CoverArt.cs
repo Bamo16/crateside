@@ -42,8 +42,9 @@ public sealed class CoverArt(
 
     /// <summary>
     /// The cover of <paramref name="trackKey"/> from the first of <paramref name="audioPaths"/> that
-    /// carries one, extracted on the first call; null when none does or ffmpeg cannot be run. A
-    /// MusicBrainz cover only fills in where no file carries a picture (ADR 0118).
+    /// carries a roughly square one, extracted on the first call; null when none does or ffmpeg cannot
+    /// be run. A MusicBrainz cover fills in where no file carries a square picture, and a file's
+    /// non-square picture (a video thumbnail) only shows where there is no MusicBrainz cover (ADR 0118).
     /// </summary>
     public async Task<CoverImage?> FindAsync(
         string trackKey,
@@ -84,7 +85,7 @@ public sealed class CoverArt(
     {
         var name = FileNameOf(trackKey);
 
-        foreach (var kind in new[] { "small.jpg", "full", "stamp" })
+        foreach (var kind in new[] { "small.jpg", "full", "stamp", "checked" })
             try
             {
                 File.Delete(Kept(name, kind));
@@ -106,7 +107,10 @@ public sealed class CoverArt(
         {
             null => false,
             var stamp when stamp.StartsWith(HasArt, StringComparison.Ordinal) => files.Count is 0
-                || files.Any(file => HasArt + StampOf(file) == stamp),
+                || (
+                    files.Any(file => HasArt + StampOf(file) == stamp)
+                    && ReadChecked(name) == NoneStamp(files)
+                ),
             var stamp => stamp == NoneStamp(files),
         };
 
@@ -119,24 +123,36 @@ public sealed class CoverArt(
 
         try
         {
+            FileInfo? thumbnail = null;
+
             foreach (var file in files)
             {
-                var small = await RunAsync(SmallArguments(file, Temp(name, "small.jpg")), ct);
+                var taken = await TakeAsync(file, name, ct);
 
-                if (small is null)
+                if (taken is null)
                     return false;
 
-                if (
-                    small is true
-                    && await RunAsync(FullArguments(file, Temp(name, "full")), ct) is true
-                )
+                if (taken is not true)
+                    continue;
+
+                if (ImageSize.IsRoughlySquare(Temp(name, "full")))
                 {
-                    File.Move(Temp(name, "small.jpg"), Kept(name, "small.jpg"), overwrite: true);
-                    File.Move(Temp(name, "full"), Kept(name, "full"), overwrite: true);
-                    File.WriteAllText(Kept(name, "stamp"), HasArt + StampOf(file));
+                    Keep(name, file, files);
 
                     return true;
                 }
+
+                thumbnail ??= file;
+            }
+
+            if (thumbnail is not null)
+            {
+                if (await TakeAsync(thumbnail, name, ct) is not true)
+                    return false;
+
+                Keep(name, thumbnail, files);
+
+                return true;
             }
 
             File.Delete(Kept(name, "small.jpg"));
@@ -151,6 +167,22 @@ public sealed class CoverArt(
             File.Delete(Temp(name, "full"));
             _running.Release();
         }
+    }
+
+    /// <summary>Extracts the file's picture to the temporary files; null when ffmpeg cannot be run.</summary>
+    private async Task<bool?> TakeAsync(FileInfo file, string name, CancellationToken ct)
+    {
+        var small = await RunAsync(SmallArguments(file, Temp(name, "small.jpg")), ct);
+
+        return small is true ? await RunAsync(FullArguments(file, Temp(name, "full")), ct) : small;
+    }
+
+    private void Keep(string name, FileInfo file, List<FileInfo> files)
+    {
+        File.Move(Temp(name, "small.jpg"), Kept(name, "small.jpg"), overwrite: true);
+        File.Move(Temp(name, "full"), Kept(name, "full"), overwrite: true);
+        File.WriteAllText(Kept(name, "checked"), NoneStamp(files));
+        File.WriteAllText(Kept(name, "stamp"), HasArt + StampOf(file));
     }
 
     /// <summary>Whether ffmpeg wrote a picture; null when ffmpeg cannot be run.</summary>
@@ -245,6 +277,10 @@ public sealed class CoverArt(
 
     private string? ReadStamp(string name) =>
         File.Exists(Kept(name, "stamp")) ? File.ReadAllText(Kept(name, "stamp")) : null;
+
+    /// <summary>The files looked at when the kept cover was chosen; a different list looks again.</summary>
+    private string? ReadChecked(string name) =>
+        File.Exists(Kept(name, "checked")) ? File.ReadAllText(Kept(name, "checked")) : null;
 
     private static string StampOf(FileInfo file) => $"{file.Length}:{file.LastWriteTimeUtc.Ticks}";
 
