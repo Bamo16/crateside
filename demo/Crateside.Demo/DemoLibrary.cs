@@ -193,12 +193,14 @@ internal sealed class DemoLibrary
         );
         var offsets = new SourceOffsetStore(_paths);
 
-        foreach (var (key, verdict, offset) in new (string, OffsetVerdict, int?)[]
-        {
-            ("DemoInstr01", OffsetVerdict.Aligned, 19_470),
-            ("DemoAcap001", OffsetVerdict.Aligned, 359_546),
-            ("DemoKara001", OffsetVerdict.Edit, null),
-        })
+        foreach (
+            var (key, verdict, offset) in new (string, OffsetVerdict, int?)[]
+            {
+                ("DemoInstr01", OffsetVerdict.Aligned, 19_470),
+                ("DemoAcap001", OffsetVerdict.Aligned, 359_546),
+                ("DemoKara001", OffsetVerdict.Edit, null),
+            }
+        )
         {
             if (verdict is OffsetVerdict.Aligned)
             {
