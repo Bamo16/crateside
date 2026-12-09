@@ -202,16 +202,25 @@ The maintainer intends to publish it ([#107](https://github.com/Bamo16/crateside
 Until then, new work must not add to what has to be undone: no new machine-specific paths, no new
 dependency on a sibling checkout, no surname or personal circumstances anywhere (handle `Bamo16`
 only), paid services behind a switchable interface, nothing listening beyond localhost without
-authentication. Write issues and docs in the public voice ("the maintainer"). The full list and
-the pre-publication checklist are in #107.
+authentication. Write issues and docs in the public voice (below). The full list and the
+pre-publication checklist are in #107.
+
+**Maintainer, user, Bamo.** Three words for one person in three roles; ask whether the sentence
+would still be true if a stranger ran crateside.
+
+- **the user**: whoever runs crateside on their library, the one who saves a warp, places a clip
+  start, presses a button. Specs, CONTEXT.md, the README, anything describing what the app does.
+- **the maintainer**: whoever decides what crateside is: approves ADRs, triages, OKs a re-judge.
+  Process rules, ADR headers, who asked for an issue.
+- **Bamo**: whose library a track, file or measurement is in. "Bamo's warp on this track", "Bamo
+  lined them up by hand". A song from the library in an issue or ADR is Bamo's, not the user's.
 
 **People.** The detection filters are NoMercy's in description: "NoMercy's `beatdetect`
 filter", linking [nomercy-ffmpeg](https://github.com/NoMercy-Entertainment/nomercy-ffmpeg) the
 first time. Name a person where the authorship is the point (the README's Credits, a note measuring
 a build of his source), linked the first time, then plain "FiLL" (always that spelling, whatever
-his handle on a given site). The maintainer is "the
-maintainer" in process rules and "Bamo" in prose; `Bamo16` only where it is the account (a GitHub
-link, the licence). Never narrate a conversation ("FiLL said on Discord", "Bamo asked for"), and
+his handle on a given site). `Bamo16` only where it is the account (a GitHub link, the
+licence). Never narrate a conversation ("FiLL said on Discord", "Bamo asked for"), and
 never quote a private message: write the decision or the measured fact and link its public source
 (a release, an issue).
 

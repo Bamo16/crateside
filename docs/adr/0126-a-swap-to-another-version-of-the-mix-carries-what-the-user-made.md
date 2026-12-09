@@ -1,4 +1,4 @@
-# 0126 - A swap to another version of the mix carries what the maintainer made
+# 0126 - A swap to another version of the mix carries what the user made
 
 - Status: Accepted
 - Date: 2026-12-08
@@ -12,14 +12,14 @@
 
 *Swap source* was built for one mistake: a clean edit downloaded where the explicit release was
 wanted. At the time it saved the detection and the verdict. There was no auto warp and no
-alignment between sources, so a swap started the track over (ADR 0098), and whatever the maintainer
+alignment between sources, so a swap started the track over (ADR 0098), and whatever the user
 had placed on the stems was lost with them.
 
 ADR 0111 now measures how one file lines up with the mix. A clean edit and its explicit release
-are the same recording, so the measurement can carry the maintainer's work across.
+are the same recording, so the measurement can carry the user's work across.
 
 Dem Franchize Boyz – *I Think They Like Me (Remix)*: the clean edit `zZvHa6-d8mw` was in Staging
-with an auto warp and the maintainer's clip start on the first verse's bar. The explicit
+with an auto warp and Bamo's clip start on the first verse's bar. The explicit
 `kvxwWnyc8R0`, added as a source to be measured, read:
 
 | span of the explicit file | offset to the mix | windows |
@@ -29,12 +29,12 @@ with an auto warp and the maintainer's clip start on the first verse's bar. The 
 | 280–285.1 s | −10 871 432 samples | 2 |
 
 That is three runs, so the verdict was *Edit* (rule 11), reached after 16.5 minutes, most of it
-the four speed retries of rule 12. The maintainer's lining-up by hand agrees: +8.6 ms to 3:34,
+the four speed retries of rule 12. Bamo's lining-up by hand agrees: +8.6 ms to 3:34,
 +11 ms from about 3:38, and a tail 3 s longer. The third run is that tail matching a hook 246 s
 earlier in the mix. Rule 8 discounts a run away from the main offset only when the main offset
 resumes after it, and at the end of a file nothing can resume.
 
-The maintainer's saved warp on this track is the auto warp with the clip start moved: the stems'
+Bamo's saved warp on this track is the auto warp with the clip start moved: the stems'
 `savedOver.autoWarp` holds the auto warp it was saved over, and the markers are those.
 
 ## Decision
@@ -54,7 +54,7 @@ The maintainer's saved warp on this track is the auto warp with the clip start m
 
 ### What is carried
 
-5. **Only what the maintainer made is carried**: a saved warp, the clip start, hand markers,
+5. **Only what the user made is carried**: a saved warp, the clip start, hand markers,
    Lead / Sparse, familiarity. crateside's own outputs are made again from the new file: the auto
    warp, the beat readings, the name, cover and metadata lookups. The verdict stays, marked
    `judgedOnVideoId` (ADR 0098).
@@ -64,7 +64,7 @@ The maintainer's saved warp on this track is the auto warp with the clip start m
    page, when no bar line lies within a quarter beat.
 7. **A saved warp whose markers match the auto warp it was saved over, to within one sample, is an
    auto warp plus a clip start**: the auto warp is made again and only the clip start is carried.
-8. **A saved warp with markers the maintainer moved carries only when the whole song is on one
+8. **A saved warp with markers the user moved carries only when the whole song is on one
    offset** (rule 9 of ADR 0111, with rule 10 below), shifted by ADR 0111 rules 15–18. Otherwise
    it is not carried, and the page says why.
 9. **Stems cut after a carry go to Staging**, as ADR 0103 rule 5 has a swap's do, wherever the old
@@ -80,7 +80,7 @@ The maintainer's saved warp on this track is the auto warp with the clip start m
     The 5 ms is the maintainer's choice, not a measured bound.
 12. **Rule 8: a run at the head or tail of the added file that lands outside the mix at the main
     offset is repeated material**, listed as only in this file, and does not vote.
-13. **Rule 12: the speed retry runs only when the maintainer asks for it**, after a reading of
+13. **Rule 12: the speed retry runs only when the user asks for it**, after a reading of
     *Edit* or *Not the same recording*, from the source's line or the swap.
 
 ### Not decided here
@@ -96,6 +96,6 @@ The maintainer's saved warp on this track is the auto warp with the clip start m
   −439.5 samples (−9.97 ms).
 - Rule 11 can merge a real edit of under 5 ms, and a saved warp is then written up to 2.5 ms off
   on one side of it. That is accepted.
-- Rules 11 and 12 rest on one track. The other clean and explicit pairs in the library are the next
+- Rules 11 and 12 rest on one track. The other clean and explicit pairs in Bamo's library are the next
   evidence for it.
 - A refusal now reads in one measurement, not five.
