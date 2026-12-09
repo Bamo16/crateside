@@ -95,6 +95,20 @@ public sealed class KeptWarps(CratesidePaths paths, WrittenWarps written)
         );
     }
 
+    /// <summary>When the warps kept for a track were last written; null when none are kept.</summary>
+    public DateTimeOffset? KeptAt(string trackKey)
+    {
+        var folder = Path.Combine(paths.KeptWarpsFolder, trackKey);
+
+        return Directory.Exists(folder)
+            ? Directory
+                .EnumerateFiles(folder)
+                .Select(file => File.GetLastWriteTimeUtc(file))
+                .Append(Directory.GetLastWriteTimeUtc(folder))
+                .Max()
+            : null;
+    }
+
     /// <summary>Drops what was kept for a track, once its new stems have been handed off.</summary>
     public void Clear(string trackKey)
     {

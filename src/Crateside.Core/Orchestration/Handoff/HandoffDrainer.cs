@@ -73,8 +73,16 @@ public sealed class HandoffDrainer(
 
         if (result.IsSuccess)
         {
-            keptWarps?.Clear(trackKey);
-            swapCarries?.Settled(trackKey);
+            // A swap's first handoff can be a stem that needed no separation; the kept warp and the
+            // carried clip start are still owed to the stems the new separation makes (#268).
+            if (keptWarps?.KeptAt(trackKey) is { } kept && SeparationSettledSince(trackKey, kept))
+                keptWarps.Clear(trackKey);
+
+            if (
+                swapCarries?.Of(trackKey) is { } carried
+                && SeparationSettledSince(trackKey, carried.At)
+            )
+                swapCarries.Settled(trackKey);
         }
 
         jobs.Record(
@@ -87,6 +95,14 @@ public sealed class HandoffDrainer(
 
         return StageTick.Ran(subject, result.IsSuccess, result.Error, Cleared(result.Cleared));
     }
+
+    /// <summary>
+    /// Whether the track's separation has ended since <paramref name="since"/>, so no stem it owes is
+    /// still to come. A separation that ended before the swap belongs to the old upload.
+    /// </summary>
+    private bool SeparationSettledSince(string trackKey, DateTimeOffset since) =>
+        !jobs.TryGet(trackKey, JobStage.Separation, out var separation)
+        || (separation is { IsOpen: false } && separation.UpdatedAt >= since);
 
     /// <summary>
     /// Said out loud because crateside deleted the user's audio to make room, and the only other

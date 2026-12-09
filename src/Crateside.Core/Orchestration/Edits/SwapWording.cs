@@ -29,7 +29,8 @@ public static class SwapWording
                 break;
             case { Kind: CarryKind.HandWarp, Markers: var markers }:
                 lines.Add(
-                    $"Your hand warp's {markers.Count} markers move one by one, each by the offset of "
+                    // Live draws every marker but the last, which it keeps hidden; the count says what Live shows.
+                    $"Your hand warp's {Math.Max(markers.Count - 1, 0)} {(markers.Count == 2 ? "marker moves" : "markers move")} one by one, each by the offset of "
                         + "the stretch of the mix it sits in."
                 );
 
