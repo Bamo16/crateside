@@ -517,6 +517,10 @@ it. The two run types below are named after which of **evidence** and **verdict*
 - **Separation source** — the one source a track's stems are cut from, and the one
   *Swap source* changes. Every other source is an **added source**: downloaded or
   copied, tagged and staged like anything else, but never separated.
+- **Carry** — a swap's moving of what the maintainer made (a saved warp, the clip start, hand
+  markers, Lead / Sparse, familiarity) onto another version of the same mix, each by the offset
+  measured against the old one. The alternative is *discard*, which drops it all
+  ([ADR 0126](docs/adr/0126-a-swap-to-another-version-of-the-mix-carries-what-the-maintainer-made.md)).
 - **Fold** — attaching, as an added source, an upload the ledger had judged as a song of
   its own. The upload then belongs to this track's song; the other song's runs stay in
   the ledger and decide nothing

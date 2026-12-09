@@ -1,6 +1,9 @@
 # 0111 - An added source is warped by shifting the mix's warp by its measured offset
 
-- Status: Accepted
+- Status: Accepted; rules 6, 8 and 12 amended by
+  [ADR 0126](0126-a-swap-to-another-version-of-the-mix-carries-what-the-maintainer-made.md)
+  (runs within 5 ms are one offset, a run at the head or tail is repeated material, the speed
+  retry runs on request)
 - Date: 2026-11-20
 - Builds on [ADR 0019](0019-a-track-has-many-sources-and-one-of-them-is-the-separation-source.md)
   (an added source), [ADR 0103](0103-a-library-file-can-be-deleted-and-a-recut-keeps-the-saved-warp.md)

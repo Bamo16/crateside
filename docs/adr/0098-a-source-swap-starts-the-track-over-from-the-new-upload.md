@@ -1,6 +1,8 @@
 # 0098 - a source swap starts the track over from the new upload
 
-- Status: Accepted
+- Status: Accepted; extended by
+  [ADR 0126](0126-a-swap-to-another-version-of-the-mix-carries-what-the-maintainer-made.md)
+  (a swap to another version of the mix can carry what the maintainer made)
 - Date: 2026-11-17
 - Extends [ADR 0071](0071-a-record-kept-under-an-upload-follows-it-to-its-song.md) (a verdict
   follows the song to its new upload) and
