@@ -3,10 +3,13 @@
 @using Crateside.Core.Orchestration.Jobs
 @using Crateside.Core.Orchestration.Loop
 @using Crateside.Core.Samples
+@using Crateside.Core.SourceOffsets
 @using Crateside.Core.Tracks
 @implements IDisposable
 @inject TrackRename Rename
 @inject TrackSwap Swap
+@inject SwapOffers Offers
+@inject SwapCarryStore Carries
 @inject StageSignals Signals
 @inject TracksService Tracks
 @inject ActionLog Actions
@@ -100,12 +103,61 @@ else if (Part is Parts.Source && HasSource(Row))
             <div class="label-line">
                 <span class="stack-label editing">Source · swapping</span>
             </div>
+            @if (Offers.MeasuringUrl(Row.TrackKey) is { } measuring)
+            {
+                <p class="stack-status">
+                    Downloading <span class="mono url">@measuring</span> and measuring it against the
+                    current mix. Nothing is removed or separated while it waits.
+                </p>
+                <div class="actions">
+                    <button class="outline" @onclick="Editing.Close">Cancel</button>
+                </div>
+            }
+            else if (Offers.Of(Row.TrackKey) is { } offer)
+            {
+                <p class="stack-status">@OffsetWording.Line(offer.Reading)</p>
+                @foreach (var line in SwapWording.Lines(offer))
+                {
+                    <p class="edit-note">@line</p>
+                }
+                <p class="stack-status">
+                    @(_swapPlan?.Detail ?? SwapPlan.DetailFor(Row.Verdict is not null))
+                </p>
+                <div class="actions">
+                    @if (offer.CanCarry)
+                    {
+                        <button disabled="@_working" @onclick="() => ConfirmSwap(true)">
+                            Align and carry
+                        </button>
+                    }
+                    <button class="danger" disabled="@_working" @onclick="() => ConfirmSwap(false)">
+                        Discard · @SwapScope(_swapPlan)
+                    </button>
+                    @if (offer.CanRetryAtKnownSpeeds)
+                    {
+                        <button class="outline" disabled="@_working" @onclick="RetryAtKnownSpeeds">
+                            Retry at known speeds
+                        </button>
+                    }
+                    <button class="outline" @onclick="CancelOffer" disabled="@_working">
+                        Cancel
+                    </button>
+                </div>
+            }
+            else
+            {
             <input class="edit-input" @ref="_box" value="@_draft" placeholder="https://www.youtube.com/watch?v=…"
                    @oninput="OnSwapUrl"
                    @onkeydown="OnSwapKey" />
             <p class="edit-note">
-                A better upload of the same song. The playlist entry stays as it is.
+                A better upload of the same song, or another version of the same mix. It is
+                measured against the current mix first, and you choose what to keep. The playlist
+                entry stays as it is.
             </p>
+            @if (Offers.ProblemOf(Row.TrackKey) is { } measureProblem)
+            {
+                <p class="problem">@measureProblem The swap below starts the track over, as before.</p>
+            }
             <p class="stack-status">
                 @(_swapPlan?.Refusal ?? _swapPlan?.Detail ?? SwapPlan.DetailFor(Row.Verdict is not null))
                 @if (_swapPlan is { LibraryFiles.Count: > 0 } library)
@@ -122,13 +174,14 @@ else if (Part is Parts.Source && HasSource(Row))
             </p>
             <div class="actions">
                 <button class="danger" disabled="@(_working || _swapPlan?.IsPossible is not true)"
-                        @onclick="ConfirmSwap">
+                        @onclick="OnSwapPressed">
                     @(_working ? "Swapping…" : SwapScope(_swapPlan))
                 </button>
                 <button class="outline" @onclick="Editing.Close" disabled="@_working">
                     Cancel
                 </button>
             </div>
+            }
         }
         else
         {
@@ -148,6 +201,13 @@ else if (Part is Parts.Source && HasSource(Row))
                     <text>cut from the playlist entry's own video</text>
                 }
             </span>
+            @if (Carries.ForTrack(Row.TrackKey) is { } carried)
+            {
+                @foreach (var line in SwapWording.Carried(carried))
+                {
+                    <span class="stack-status">@line</span>
+                }
+            }
         }
         @if (_problem is { } problem)
         {
@@ -183,8 +243,17 @@ else if (Part is Parts.Source && HasSource(Row))
     /// <summary>A library-only track was never cut by crateside, so it has no source to swap.</summary>
     public static bool HasSource(TrackRow row) => !row.IsLibraryOnly;
 
+    protected override void OnInitialized() => Offers.Changed += OnOffersChanged;
+
+    private void OnOffersChanged(string trackKey)
+    {
+        if (trackKey == Row.TrackKey)
+            _ = InvokeAsync(StateHasChanged);
+    }
+
     public void Dispose()
     {
+        Offers.Changed -= OnOffersChanged;
         _circuit.Cancel();
         _circuit.Dispose();
     }
@@ -308,6 +377,7 @@ else if (Part is Parts.Source && HasSource(Row))
         _draft = string.Empty;
         _swapPlan = null;
         _focus = true;
+        Offers.Discard(Row.TrackKey);
         Editing.Start(TrackEdit.Swap);
     }
 
@@ -316,17 +386,69 @@ else if (Part is Parts.Source && HasSource(Row))
     {
         _draft = e.Value?.ToString() ?? string.Empty;
         _swapPlan = _draft.Length is 0 ? null : Swap.PlanFor(Row.TrackKey, _draft);
+        Offers.Discard(Row.TrackKey);
     }
 
     private async Task OnSwapKey(KeyboardEventArgs e)
     {
         if (e.Key is "Enter")
-            await ConfirmSwap();
+            await OnSwapPressed();
         else if (e.Key is "Escape")
             Editing.Close();
     }
 
-    private async Task ConfirmSwap()
+    /// <summary>
+    /// Measures the new file against the current mix before anything is removed (ADR 0126); when it
+    /// cannot be measured, the reason is shown and the same press is the ordinary swap.
+    /// </summary>
+    private async Task OnSwapPressed()
+    {
+        if (Offers.ProblemOf(Row.TrackKey) is not null)
+        {
+            await ConfirmSwap(false);
+
+            return;
+        }
+
+        if (_swapPlan is not { IsPossible: true } plan)
+            return;
+
+        _working = true;
+        _problem = null;
+
+        try
+        {
+            await Offers.MeasureAsync(Row.TrackKey, plan.NewTrackKey!, plan.Url!, _circuit.Token);
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            _working = false;
+        }
+    }
+
+    private async Task RetryAtKnownSpeeds()
+    {
+        _working = true;
+
+        try
+        {
+            await Offers.RetryAtKnownSpeedsAsync(Row.TrackKey, _circuit.Token);
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            _working = false;
+        }
+    }
+
+    private void CancelOffer()
+    {
+        Offers.Discard(Row.TrackKey);
+        Editing.Close();
+    }
+
+    private async Task ConfirmSwap(bool carry)
     {
         _working = true;
         _problem = null;
@@ -334,7 +456,7 @@ else if (Part is Parts.Source && HasSource(Row))
         try
         {
             var url = _draft;
-            var outcome = Swap.Apply(Row.TrackKey, url);
+            var outcome = Swap.Apply(Row.TrackKey, url, carry);
 
             _problem = outcome.Problem;
 

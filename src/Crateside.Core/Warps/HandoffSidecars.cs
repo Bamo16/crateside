@@ -1,4 +1,5 @@
 using Crateside.Core.Beats;
+using Crateside.Core.Orchestration.Edits;
 using Microsoft.Extensions.Options;
 
 namespace Crateside.Core.Warps;
@@ -12,7 +13,8 @@ public sealed class HandoffSidecars(
     SidecarWriter writer,
     BeatReader beats,
     IOptions<WarpOptions> options,
-    KeptWarps? keptWarps = null
+    KeptWarps? keptWarps = null,
+    SwapCarryStore? swapCarries = null
 )
 {
     private readonly WarpOptions _options = options.Value;
@@ -75,7 +77,16 @@ public sealed class HandoffSidecars(
             }
 
             if (plan is SidecarPlan.Ready(var sidecar))
+            {
+                // A swap that carried the clip start puts it on the new auto warp's bar line (ADR 0126).
+                if (sidecar.AutoWarp is not null && swapCarries is not null)
+                    sidecar = sidecar with
+                    {
+                        File = swapCarries.ApplyClipStart(cut.SourceTrackKey, sidecar.File),
+                    };
+
                 prepared[cut.Path] = sidecar;
+            }
         }
 
         return prepared;

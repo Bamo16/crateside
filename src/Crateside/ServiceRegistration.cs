@@ -473,6 +473,8 @@ public static class ServiceRegistration
         services.AddSingleton<StemRecut>();
         services.AddSingleton<TrackRename>();
         services.AddSingleton<BulkRename>();
+        services.AddSingleton<SwapCarryStore>();
+        services.AddSingleton<SwapOffers>();
         services.AddSingleton<TrackSwap>();
 
         return services;

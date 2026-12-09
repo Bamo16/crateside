@@ -1,5 +1,6 @@
 using Crateside.Core.Ledger;
 using Crateside.Core.Naming;
+using Crateside.Core.Orchestration.Edits;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Loop;
 using Crateside.Core.Orchestration.Separation;
@@ -25,7 +26,8 @@ public sealed class HandoffDrainer(
     DeletionLog? deletions = null,
     HandoffSidecars? sidecars = null,
     KeptWarps? keptWarps = null,
-    LibraryHandoff? libraryHandoff = null
+    LibraryHandoff? libraryHandoff = null,
+    SwapCarryStore? swapCarries = null
 ) : IStageDrainer
 {
     private readonly CratesidePaths _paths = paths.Value;
@@ -70,7 +72,10 @@ public sealed class HandoffDrainer(
         }
 
         if (result.IsSuccess)
+        {
             keptWarps?.Clear(trackKey);
+            swapCarries?.Settled(trackKey);
+        }
 
         jobs.Record(
             trackKey,

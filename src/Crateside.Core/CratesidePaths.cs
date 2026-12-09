@@ -203,6 +203,20 @@ public sealed class CratesidePaths
         set;
     }
 
+    /// <summary>What a swap carried onto the new file's stems and what is still owed them (ADR 0126).</summary>
+    public string SwapCarriesFile
+    {
+        get => field ?? Roaming("swap-carries.json");
+        set;
+    }
+
+    /// <summary>Where a swap's new file waits, measured against the current mix, until the user answers (ADR 0126).</summary>
+    public string SwapCandidatesFolder
+    {
+        get => field ?? Local("swap-candidates");
+        set;
+    }
+
     /// <summary>The sidecars crateside retyped, so it knows which retypes still stand.</summary>
     public string RetypedWarpsFile
     {

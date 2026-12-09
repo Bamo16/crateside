@@ -7,7 +7,9 @@ using Crateside.Core.MusicBrainz;
 using Crateside.Core.Naming;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Samples;
+using Crateside.Core.SourceOffsets;
 using Crateside.Core.Staging;
+using Crateside.Core.Warps;
 using Crateside.Core.WorkLists;
 
 namespace Crateside.Core.Orchestration.Edits;
@@ -26,7 +28,10 @@ public sealed class TrackSwap(
     ResolvedNameStore? names = null,
     ILibraryFiles? library = null,
     ISetLinks? setLinks = null,
-    ReleaseFillStore? fills = null
+    ReleaseFillStore? fills = null,
+    KeptWarps? keptWarps = null,
+    SwapCarryStore? carries = null,
+    SwapOffers? offers = null
 )
 {
     private readonly DeletionLog _deletions = deletions ?? DeletionLog.None;
@@ -60,7 +65,7 @@ public sealed class TrackSwap(
     /// Records the new video as this song — first, or its stems resolve to nothing — then
     /// records the URL, throws away the old audio, and reopens separation.
     /// </summary>
-    public SwapOutcome Apply(string trackKey, string url)
+    public SwapOutcome Apply(string trackKey, string url, bool carry = false)
     {
         var ledger = store.Read();
         var plan = PlanFor(trackKey, url, ledger);
@@ -72,6 +77,12 @@ public sealed class TrackSwap(
             return new SwapOutcome { Problem = failure };
 
         instructions.SetSourceUrl(trackKey, plan.Url);
+
+        // The user's warp is kept, moved onto the new file, before the old stems go (ADR 0126, rule 5).
+        if (carry && offers?.Of(trackKey) is { CanCarry: true } offer)
+            Carry(offer, plan);
+
+        offers?.Discard(trackKey);
 
         var removed = 0;
 
@@ -130,6 +141,69 @@ public sealed class TrackSwap(
         instructions.RequestCut(trackKey, time.GetUtcNow());
 
         return new SwapOutcome { NewTrackKey = plan.NewTrackKey, Removed = removed };
+    }
+
+    /// <summary>
+    /// Moves the saved warp onto the new file's timeline and keeps it under the new upload, where the
+    /// handoff lends it to the new stems; a clip start alone waits for the new auto warp (ADR 0126).
+    /// </summary>
+    private void Carry(SwapOffer offer, SwapPlan plan)
+    {
+        var carry = offer.Plan!;
+        var newKey = plan.NewTrackKey!;
+        List<string> notes = [.. carry.NotCarried.Select(item => $"{item.What}: {item.Why}")];
+
+        if (carry.WhyNot is { } why)
+            notes.Add(why);
+
+        double? beat = null;
+
+        if (carry.Kind is CarryKind.HandWarp && keptWarps is not null)
+        {
+            var kept = false;
+
+            foreach (var path in offers!.StemsOf(offer.TrackKey))
+                kept |= keptWarps.KeepOnto(
+                    path,
+                    newKey,
+                    file =>
+                    {
+                        var warp = file.Warp with { Markers = carry.Markers };
+
+                        beat = carry.ClipStartSeconds is { } seconds
+                            ? SwapCarry.SnapToBar(warp, seconds)
+                            : null;
+
+                        return file with
+                        {
+                            Warp = warp,
+                            Clip = file.Clip with
+                            {
+                                LoopStart = beat ?? 0,
+                                HiddenLoopStart = beat ?? 0,
+                                SampleOffset = 0,
+                            },
+                        };
+                    }
+                );
+
+            if (kept && beat is null)
+                notes.Add(SwapCarryStore.ClipStartUnset);
+        }
+
+        carries?.Save(
+            newKey,
+            new CarriedSwap(
+                offer.TrackKey,
+                carry.Kind,
+                carry.ClipStartSeconds,
+                ClipStartPending: carry.Kind is CarryKind.ClipStartOnly
+                    && carry.ClipStartSeconds is not null,
+                beat,
+                notes,
+                time.GetUtcNow()
+            )
+        );
     }
 
     /// <summary>

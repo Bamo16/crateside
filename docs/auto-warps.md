@@ -178,8 +178,28 @@ pass it (MEASURED, ADR 0048).
   one written is to be checked there. The warp view has no place on its ruler for that clip start;
   edit mode draws the grip anyway, dimmed, at the marker's bar (DESIGN.md, Editing the warp).
 
+## A swap to another version of the mix carries the clip start
+
+*Swap source* measures the new file against the current mix first and asks. On **Align and carry**
+(and when the user's saved warp is the auto warp it was saved over, to within one sample, with only
+the clip start moved), the new file's auto warp is made from the new file as always, and the clip
+start is carried onto it:
+
+- The clip start's old moment is moved by the offset of the **run** of the measurement that covers
+  it (the new file's time is the old time less that run's offset). A moment no run covers is not
+  carried, and the track says so.
+- The carried moment then takes the **bar line of the new auto warp nearest it**, written as the
+  clip start of every new stem's auto warp when the stems are handed off. When no bar line lies
+  within a quarter of a beat, the clip start stays at beat 0 and the track says why: the new grid
+  disagrees about where the bars are.
+- A saved warp with markers the user moved is carried marker by marker instead, and only when every
+  marker lies inside a run; that warp is lent to the new stems as a sibling's would be. See
+  [ADR 0126](adr/0126-a-swap-to-another-version-of-the-mix-carries-what-the-user-made.md).
+
 ## History
 
+- [ADR 0126](adr/0126-a-swap-to-another-version-of-the-mix-carries-what-the-user-made.md): a swap
+  carries the clip start (and a hand warp) onto the new file's stems
 - [ADR 0047](adr/0047-a-starter-warp-and-where-transients-came-from.md): the auto warp
 - [ADR 0048](adr/0048-stems-arrive-in-staging-already-warped.md): written at handoff, at
   crateside's own tempo; the 10 ms check; beatdetect's moving flag dropped

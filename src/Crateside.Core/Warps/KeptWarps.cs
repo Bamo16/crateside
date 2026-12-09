@@ -32,6 +32,40 @@ public sealed class KeptWarps(CratesidePaths paths, WrittenWarps written)
         File.Copy(StemFileName.AnalysisFor(audioPath), kept, overwrite: true);
     }
 
+    /// <summary>
+    /// Keeps the stem's saved warp as it will sit on the stems cut from another upload, <paramref name="newTrackKey"/>
+    /// (a swap that carries the user's warp, ADR 0126): the sidecar passed through <paramref name="onto"/> first.
+    /// </summary>
+    public bool KeepOnto(
+        string audioPath,
+        string newTrackKey,
+        Func<AbleKit.Analysis.AnalysisFile, AbleKit.Analysis.AnalysisFile> onto
+    )
+    {
+        if (
+            StemTagReader.Read(audioPath)?.Provenance is not { IsAdopted: false } provenance
+            || written.Of(audioPath) is { From: null }
+            || !AbleKit.Analysis.AnalysisFile.TryRead(
+                StemFileName.AnalysisFor(audioPath),
+                out var analysis
+            )
+            || !analysis.IsDefaultClipSaved
+        )
+            return false;
+
+        var preset = provenance.Preset ?? StemFileName.PresetOf(audioPath);
+        var kept = Path.Combine(
+            paths.KeptWarpsFolder,
+            newTrackKey,
+            $"{StemFileName.FileSafe(preset ?? SourceName)}.flac.asd"
+        );
+
+        Directory.CreateDirectory(Path.GetDirectoryName(kept)!);
+        onto(analysis).Write(kept);
+
+        return true;
+    }
+
     private static bool IsSaved(string audioPath) =>
         AbleKit.Analysis.AnalysisFile.TryRead(StemFileName.AnalysisFor(audioPath), out var analysis)
         && analysis.IsDefaultClipSaved;
