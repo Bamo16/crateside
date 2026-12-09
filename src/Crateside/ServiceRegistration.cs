@@ -474,7 +474,12 @@ public static class ServiceRegistration
         services.AddSingleton<TrackRename>();
         services.AddSingleton<BulkRename>();
         services.AddSingleton<SwapCarryStore>();
-        services.AddSingleton<SwapOffers>();
+        services.AddSingleton(sp =>
+            ActivatorUtilities.CreateInstance<SwapOffers>(
+                sp,
+                (ISourceLocator)sp.GetRequiredService<SourceIndex>()
+            )
+        );
         services.AddSingleton<TrackSwap>();
 
         return services;

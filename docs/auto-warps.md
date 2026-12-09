@@ -180,7 +180,9 @@ pass it (MEASURED, ADR 0048).
 
 ## A swap to another version of the mix carries the clip start
 
-*Swap source* measures the new file against the current mix first and asks. On **Align and carry**
+*Swap source* measures the new file against the current mix first and asks. The measurement
+runs on its own, shown as downloading and then measuring, so the user can leave the page and come
+back to find it, or its result, waiting. On **Align and carry**
 (and when the user's saved warp is the auto warp it was saved over, to within one sample, with only
 the clip start moved), the new file's auto warp is made from the new file as always, and the clip
 start is carried onto it. While the swap waits for the answer, the new file is a read-only lane

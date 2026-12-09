@@ -47,6 +47,12 @@ Bamo's saved warp on this track is the auto warp with the clip start moved: the 
    unchanged, and drops the clip start with everything else. *Align and carry* is offered when
    something can be carried (rules 5–8). While the answer waits, the new file is a read-only lane
    in the warp view at its offset, to be listened to against the mix.
+   The measurement belongs to the app, not to the page that asked: leaving the page does not stop
+   it, and the offer waits in memory until the user answers (*Align and carry*, *Discard*,
+   *Cancel*) or types a different URL. Opening the editor again, on any view of the track, shows
+   the measurement under way (downloading, then measuring) or the held offer, and never throws it
+   away. Until something is measured the button says *Measure against the mix*, since that is all
+   pressing it does.
 3. **A new file that does not line up is an ordinary swap.** Lining up a remix is not crateside's
    job.
 4. **The swap is the only way in.** Add a source keeps its kinds; an added source cannot be made

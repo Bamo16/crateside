@@ -106,11 +106,18 @@ else if (Part is Parts.Source && HasSource(Row))
             @if (Offers.MeasuringUrl(Row.TrackKey) is { } measuring)
             {
                 <p class="stack-status">
-                    Downloading <span class="mono url">@measuring</span> and measuring it against the
-                    current mix. Nothing is removed or separated while it waits.
+                    @if (Offers.PhaseOf(Row.TrackKey) is SwapPhase.Measuring)
+                    {
+                        <text>Measuring <span class="mono url">@measuring</span> against the current mix.</text>
+                    }
+                    else
+                    {
+                        <text>Downloading <span class="mono url">@measuring</span>, then it is measured against the current mix.</text>
+                    }
+                    Nothing is removed or separated while it waits, and you can leave this page.
                 </p>
                 <div class="actions">
-                    <button class="outline" @onclick="Editing.Close">Cancel</button>
+                    <button class="outline" @onclick="CancelOffer">Cancel</button>
                 </div>
             }
             else if (Offers.Of(Row.TrackKey) is { } offer)
@@ -173,9 +180,10 @@ else if (Part is Parts.Source && HasSource(Row))
                 }
             </p>
             <div class="actions">
-                <button class="danger" disabled="@(_working || _swapPlan?.IsPossible is not true)"
+                <button class="@(Offers.ProblemOf(Row.TrackKey) is null ? null : "danger")"
+                        disabled="@(_working || _swapPlan?.IsPossible is not true)"
                         @onclick="OnSwapPressed">
-                    @(_working ? "Swapping…" : SwapScope(_swapPlan))
+                    @(_working ? "Swapping…" : Offers.ProblemOf(Row.TrackKey) is null ? "Measure against the mix" : SwapScope(_swapPlan))
                 </button>
                 <button class="outline" @onclick="Editing.Close" disabled="@_working">
                     Cancel
@@ -374,19 +382,37 @@ else if (Part is Parts.Source && HasSource(Row))
     private void StartSwap()
     {
         _problem = null;
-        _draft = string.Empty;
-        _swapPlan = null;
         _focus = true;
-        Offers.Discard(Row.TrackKey);
+
+        // A measurement under way, or its finished offer, is shown as it stands: opening the
+        // editor never throws it away. Only the user's answer or a different URL does.
+        if (HeldUrl is { } held)
+        {
+            _draft = held;
+            _swapPlan = Swap.PlanFor(Row.TrackKey, held);
+        }
+        else
+        {
+            _draft = string.Empty;
+            _swapPlan = null;
+            Offers.Discard(Row.TrackKey);
+        }
+
         Editing.Start(TrackEdit.Swap);
     }
+
+    private string? HeldUrl => Offers.MeasuringUrl(Row.TrackKey) ?? Offers.Of(Row.TrackKey)?.Url;
 
     /// <summary>Re-plans as the URL is typed, so the button says what it would do.</summary>
     private void OnSwapUrl(ChangeEventArgs e)
     {
         _draft = e.Value?.ToString() ?? string.Empty;
         _swapPlan = _draft.Length is 0 ? null : Swap.PlanFor(Row.TrackKey, _draft);
-        Offers.Discard(Row.TrackKey);
+
+        if (HeldUrl is { } held && !string.Equals(held, _draft, StringComparison.Ordinal))
+            Offers.Discard(Row.TrackKey);
+        else if (Offers.ProblemOf(Row.TrackKey) is not null)
+            Offers.Discard(Row.TrackKey);
     }
 
     private async Task OnSwapKey(KeyboardEventArgs e)
@@ -413,18 +439,11 @@ else if (Part is Parts.Source && HasSource(Row))
         if (_swapPlan is not { IsPossible: true } plan)
             return;
 
-        _working = true;
         _problem = null;
 
-        try
-        {
-            await Offers.MeasureAsync(Row.TrackKey, plan.NewTrackKey!, plan.Url!, _circuit.Token);
-        }
-        catch (OperationCanceledException) { }
-        finally
-        {
-            _working = false;
-        }
+        // The measurement runs in SwapOffers, not in this page: the page shows its state as it
+        // changes, and leaving it does not stop it.
+        _ = Offers.BeginMeasure(Row.TrackKey, plan.NewTrackKey!, plan.Url!);
     }
 
     private async Task RetryAtKnownSpeeds()
@@ -433,9 +452,8 @@ else if (Part is Parts.Source && HasSource(Row))
 
         try
         {
-            await Offers.RetryAtKnownSpeedsAsync(Row.TrackKey, _circuit.Token);
+            await Offers.RetryAtKnownSpeedsAsync(Row.TrackKey);
         }
-        catch (OperationCanceledException) { }
         finally
         {
             _working = false;
@@ -444,6 +462,7 @@ else if (Part is Parts.Source && HasSource(Row))
 
     private void CancelOffer()
     {
+        Offers.Answered(Row.TrackKey, "cancelled");
         Offers.Discard(Row.TrackKey);
         Editing.Close();
     }
@@ -455,7 +474,11 @@ else if (Part is Parts.Source && HasSource(Row))
 
         try
         {
-            var url = _draft;
+            // The held offer's own URL: this view may have opened after it was made.
+            var url = Offers.Of(Row.TrackKey)?.Url ?? _draft;
+
+            Offers.Answered(Row.TrackKey, carry ? "align and carry" : "discard and swap");
+
             var outcome = Swap.Apply(Row.TrackKey, url, carry);
 
             _problem = outcome.Problem;
