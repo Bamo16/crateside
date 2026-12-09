@@ -28,6 +28,9 @@ public sealed record StemWarp
     /// <summary>Seconds the file's own waveform and transients sit later on the group's axis; set for the lane that stands for the mix (ADR 0111, rule 23).</summary>
     public double Shift { get; init; }
 
+    /// <summary>The envelope to draw when the file has no sidecar to read it from: a swap's new file, measured in memory (ADR 0126).</summary>
+    public WavePeaks? Envelope { get; init; }
+
     /// <summary>Whether this lane stands for the mix, taken from an added source's warp.</summary>
     public bool IsMixLane { get; init; }
 

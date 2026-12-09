@@ -6,6 +6,7 @@
 @inject MixStatus Mixes
 @inject MixFetches Fetches
 @inject Crateside.Core.Merging.MergePreviews Previews
+@inject Crateside.Core.Orchestration.Edits.SwapOffers Swaps
 @inject IJSRuntime Js
 
 @{
@@ -179,6 +180,7 @@
         Fetches.Changed += OnFetches;
         Editor.Changed += OnFetches;
         Previews.Changed += OnFetches;
+        Swaps.Changed += OnSwap;
     }
 
     public async ValueTask DisposeAsync()
@@ -186,6 +188,7 @@
         Fetches.Changed -= OnFetches;
         Editor.Changed -= OnFetches;
         Previews.Changed -= OnFetches;
+        Swaps.Changed -= OnSwap;
 
         try
         {
@@ -249,6 +252,13 @@
     }
 
     private void OnFetches() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>A swap's new file appears in the list while the swap waits for an answer, and goes when it is answered.</summary>
+    private void OnSwap(string trackKey)
+    {
+        if (string.Equals(trackKey, Row.TrackKey, StringComparison.Ordinal))
+            OnFetches();
+    }
 
     private static string NameOf(IReadOnlyList<PlayableFile> files, string id) =>
         files.FirstOrDefault(file => file.Id == id)?.Name ?? "the file";

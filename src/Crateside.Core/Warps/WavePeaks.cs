@@ -53,6 +53,48 @@ public sealed class WavePeaks
     }
 
     /// <summary>
+    /// The envelope of a file decoded in memory, for a lane whose file has no Live analysis (a swap's
+    /// new file, ADR 0126): at most <paramref name="cap"/> columns, two channels at most.
+    /// </summary>
+    public static WavePeaks OfDecoded(DecodedAudio audio, int cap)
+    {
+        var frames = audio.Frames;
+
+        if (frames is 0 || audio.ChannelCount is 0)
+            return new(0, 0, 0, []);
+
+        var channels = Math.Min(audio.ChannelCount, 2);
+        var perColumn = (frames + cap - 1) / cap;
+        var columns = (frames + perColumn - 1) / perColumn;
+        var bytes = new byte[channels * columns * 2];
+
+        for (var channel = 0; channel < channels; channel++)
+        {
+            for (var column = 0; column < columns; column++)
+            {
+                float low = 0,
+                    high = 0;
+                var last = Math.Min((column + 1) * perColumn, frames);
+
+                for (var frame = column * perColumn; frame < last; frame++)
+                {
+                    var sample = audio.Samples[frame * audio.ChannelCount + channel];
+
+                    low = Math.Min(low, sample);
+                    high = Math.Max(high, sample);
+                }
+
+                var at = (channel * columns + column) * 2;
+
+                bytes[at] = Magnitude(-low);
+                bytes[at + 1] = Magnitude(high);
+            }
+        }
+
+        return new(columns, channels, (double)perColumn / audio.SampleRate, bytes);
+    }
+
+    /// <summary>
     /// Each channel's lowest and highest sample in each of <paramref name="across"/> equal slices
     /// between two times, as rows.js's wavePath takes them.
     /// </summary>

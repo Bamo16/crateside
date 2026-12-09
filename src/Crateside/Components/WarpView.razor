@@ -15,6 +15,7 @@
 @implements IAsyncDisposable
 @inject StemWarpReader Reader
 @inject SourceOffsetStore Offsets
+@inject Crateside.Core.Orchestration.Edits.SwapOffers Swaps
 @inject PlayableFiles Playable
 @inject WarpActions Actions
 @inject WarpTrueUp TrueUp
@@ -650,13 +651,13 @@
 
                 @foreach (var added in _added)
                 {
-                    <div class="lane added @(added.Warp == selected ? "selected" : null)" data-added="@Path.GetFileName(added.Warp.Path)" @onclick="() => Select(added.Warp)">
+                    <div class="lane added @(added.Warp == selected ? "selected" : null)" data-added="@Path.GetFileName(added.Warp.Path)" data-swap-candidate="@(added.IsSwapCandidate ? "true" : null)" @onclick="async () => { if (!added.IsSwapCandidate) await Select(added.Warp); }">
                         <span class="gutter lane-gutter">
-                            @Speaker(Path.GetFileName(added.Warp.Path), added.Label)
+                            @Speaker(added.IsSwapCandidate ? Crateside.Core.Orchestration.Edits.SwapOffers.PlayableId : Path.GetFileName(added.Warp.Path), added.Label)
                             <span class="name">@added.Label</span>
                             <span class="sub">@OffsetWording.Lane(added.Reading)</span>
                         </span>
-                        <div class="plot" title="@($"{added.Label}: read-only, drawn where it plays under the mix; its warp is derived when the mix's warp is saved")">
+                        <div class="plot" title="@(added.IsSwapCandidate ? $"{added.Label}: read-only, drawn where it plays under the mix while the swap waits for your answer" : $"{added.Label}: read-only, drawn where it plays under the mix; its warp is derived when the mix's warp is saved")">
                             @GridBox(gridLines, from, to)
                             <svg class="overview" viewBox="0 0 @Columns 45" preserveAspectRatio="none">
                                 <path d="@Wave(added.Warp, from, to, 45, mono: false, shift: added.Shift)" />

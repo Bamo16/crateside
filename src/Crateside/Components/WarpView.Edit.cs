@@ -151,6 +151,35 @@ public partial class WarpView
 
     /// <summary>The lanes of the added sources that align to the mix, read when the sidecars are (ADR 0111, rule 22).</summary>
     private IReadOnlyList<AddedLane> AddedLanesNow() =>
+        [.. AddedSourceLanesNow(), .. SwapLaneNow()];
+
+    /// <summary>
+    /// While a swap waits for the user's answer, its new file is a read-only lane at its measured
+    /// offset, like an aligned added source (ADR 0126, rule 2); a file that does not line up has none.
+    /// </summary>
+    private IEnumerable<AddedLane> SwapLaneNow() =>
+        Swaps.Of(Row.TrackKey) is { LaneShift: not null } offer && File.Exists(offer.NewFilePath)
+            ?
+            [
+                new AddedLane(
+                    new StemWarp
+                    {
+                        Path = offer.NewFilePath,
+                        Owner = new WarpOwner.None(),
+                        SampleRate = offer.Reading.SampleRate,
+                        Seconds = offer.Peaks.Columns * offer.Peaks.SecondsPerColumn,
+                        Envelope = offer.Peaks,
+                    },
+                    "New file (swap)",
+                    offer.Reading
+                )
+                {
+                    IsSwapCandidate = true,
+                },
+            ]
+            : [];
+
+    private IEnumerable<AddedLane> AddedSourceLanesNow() =>
         [
             .. AddedFiles()
                 .Select(file =>
@@ -168,7 +197,8 @@ public partial class WarpView
         ];
 
     private string AddedStamp() =>
-        string.Concat(
+        $"swap:{Swaps.Of(Row.TrackKey)?.At.Ticks}"
+        + string.Concat(
             AddedFiles()
                 .Select(file =>
                     $"{Stamp([file.Path])}{Offsets.Of(file.SourceKey)?.MeasuredAt.Ticks}{Offsets.Of(file.SourceKey)?.IsUsableAt(file.Path)}"
@@ -177,6 +207,9 @@ public partial class WarpView
 
     private sealed record AddedLane(StemWarp Warp, string Label, OffsetReading Reading)
     {
+        /// <summary>The new file of a swap awaiting an answer: read-only, and not a sample of the track, so it is never selected.</summary>
+        public bool IsSwapCandidate { get; init; }
+
         /// <summary>Where the file's first sample falls on the mix's time axis.</summary>
         public double Shift => (double)Reading.Offset.GetValueOrDefault() / Reading.SampleRate;
     }

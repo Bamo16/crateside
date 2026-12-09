@@ -1,9 +1,11 @@
 using Crateside.Core;
 using Crateside.Core.Orchestration;
+using Crateside.Core.Orchestration.Edits;
 using Crateside.Core.Plans;
 using Crateside.Core.Playback;
 using Crateside.Core.SourceOffsets;
 using Crateside.Core.Tracks;
+using Crateside.Core.Warps;
 
 namespace Crateside.Tests.Playback;
 
@@ -69,6 +71,99 @@ public sealed class PlayableFilesTests : IDisposable
             Label = label,
             Kind = kind,
         };
+
+    private (PlayableFiles Files, SwapOffers Swaps, string File) SwapWaiting(OffsetReading reading)
+    {
+        var paths = new CratesidePaths
+        {
+            StagingFolder = Staging,
+            LibraryFolder = Library,
+            SwapCandidatesFolder = Path.Combine(_root, "swap-candidates"),
+        };
+        var file = Touch(Path.Combine(paths.SwapCandidatesFolder, "kvxwWnyc8R0"), "new.m4a");
+        var swaps = new SwapOffers(null!, null!, null!, paths, null!, null!, TimeProvider.System);
+
+        swaps.Put(
+            new SwapOffer(
+                TrackKey,
+                "kvxwWnyc8R0",
+                "https://music.youtube.com/watch?v=kvxwWnyc8R0",
+                file,
+                "mix.m4a",
+                reading,
+                null,
+                WavePeaks.OfDecoded(new DecodedAudio([0.5f, 0.5f], 1, 44_100), 10),
+                DateTimeOffset.UtcNow
+            )
+        );
+
+        return (
+            new PlayableFiles(
+                new SourceIndex(
+                    new WorkingSet(new CratesidePaths { WorkingFolder = Working }),
+                    Path.Combine(_root, "source-index.json")
+                ),
+                paths,
+                _offsets,
+                swaps: swaps
+            ),
+            swaps,
+            file
+        );
+    }
+
+    [Fact]
+    public void A_swaps_new_file_that_lines_up_is_offered_at_its_measured_offset_until_the_swap_is_answered()
+    {
+        var (files, swaps, file) = SwapWaiting(
+            new OffsetReading
+            {
+                Verdict = OffsetVerdict.Aligned,
+                SampleRate = 44_100,
+                WindowSeconds = 5,
+                Offset = -441,
+            }
+        );
+        var row = Row();
+
+        var candidate = Assert.Single(files.Of(row));
+
+        Assert.Equal(
+            (SwapOffers.PlayableId, file, PlayableKind.AddedSource, -0.01, true),
+            (
+                candidate.Id,
+                candidate.Path,
+                candidate.Kind,
+                candidate.OffsetSeconds,
+                candidate.IsLinedUp
+            )
+        );
+        Assert.True(files.Serves(row, SwapOffers.PlayableId));
+        Assert.Equal(file, files.Find(row, SwapOffers.PlayableId)?.Path);
+
+        swaps.Discard(TrackKey);
+
+        Assert.Empty(files.Of(row));
+        Assert.False(files.Serves(row, SwapOffers.PlayableId));
+        Assert.False(System.IO.File.Exists(file));
+    }
+
+    [Fact]
+    public void A_swaps_new_file_that_does_not_line_up_can_be_heard_but_is_not_placed()
+    {
+        var (files, _, _) = SwapWaiting(
+            new OffsetReading
+            {
+                Verdict = OffsetVerdict.Edit,
+                SampleRate = 44_100,
+                WindowSeconds = 5,
+            }
+        );
+
+        var candidate = Assert.Single(files.Of(Row()));
+
+        Assert.False(candidate.IsLinedUp);
+    }
 
     [Fact]
     public void The_mix_comes_first_and_every_stem_on_disk_follows_by_its_label()

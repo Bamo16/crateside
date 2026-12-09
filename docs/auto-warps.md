@@ -183,7 +183,12 @@ pass it (MEASURED, ADR 0048).
 *Swap source* measures the new file against the current mix first and asks. On **Align and carry**
 (and when the user's saved warp is the auto warp it was saved over, to within one sample, with only
 the clip start moved), the new file's auto warp is made from the new file as always, and the clip
-start is carried onto it:
+start is carried onto it. While the swap waits for the answer, the new file is a read-only lane
+in the warp view ("New file (swap)") at its measured offset, as an aligned added source is, with
+its own entry in the player, so it can be heard against the mix. It goes when the prompt closes
+(*Align and carry*, *Discard*, *Cancel*, or a changed URL), and a new file that does not line up
+is offered in the player but has no lane. The measured file is deleted then, and the separation
+downloads the new upload again. The clip start is carried like this:
 
 - The clip start's old moment is moved by the offset of the **run** of the measurement that covers
   it (the new file's time is the old time less that run's offset). A moment no run covers is not

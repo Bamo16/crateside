@@ -1,5 +1,6 @@
 using Crateside.Core.Merging;
 using Crateside.Core.Orchestration;
+using Crateside.Core.Orchestration.Edits;
 using Crateside.Core.Plans;
 using Crateside.Core.SourceOffsets;
 using Crateside.Core.Tracks;
@@ -11,7 +12,8 @@ public sealed class PlayableFiles(
     SourceIndex sources,
     CratesidePaths paths,
     SourceOffsetStore offsets,
-    MergePreviews? previews = null
+    MergePreviews? previews = null,
+    SwapOffers? swaps = null
 )
 {
     public const string MixId = "mix";
@@ -42,16 +44,50 @@ public sealed class PlayableFiles(
             .. mix is null
                 ? Array.Empty<PlayableFile>()
                 : [new PlayableFile(MixId, "Mix", mix, PlayableKind.Mix)],
+            .. SwapCandidateOf(row).Where(file => file.IsLinedUp),
             .. added.Where(file => file.IsLinedUp),
             .. stems,
             .. previews?.Of(row.TrackKey) ?? [],
+            .. SwapCandidateOf(row).Where(file => !file.IsLinedUp),
             .. added.Where(file => !file.IsLinedUp),
         ];
     }
 
-    /// <summary>Whether the audio endpoint may serve this id for the track: <see cref="Knows"/>, or a merge preview under review.</summary>
+    /// <summary>
+    /// The new file of a swap that is waiting for the user's answer (ADR 0126, rule 2), placed on the
+    /// mix's timeline like an aligned added source when it lines up, so it can be heard against the mix.
+    /// </summary>
+    private IEnumerable<PlayableFile> SwapCandidateOf(TrackRow row) =>
+        swaps?.Of(row.TrackKey) is { } offer && File.Exists(offer.NewFilePath)
+            ?
+            [
+                offer.LaneShift is { } shift
+                    ? new PlayableFile(
+                        SwapOffers.PlayableId,
+                        "New file (swap)",
+                        offer.NewFilePath,
+                        PlayableKind.AddedSource,
+                        shift,
+                        OffsetWording.Lane(offer.Reading)
+                    )
+                    : new PlayableFile(
+                        SwapOffers.PlayableId,
+                        "New file (swap)",
+                        offer.NewFilePath,
+                        PlayableKind.AddedSource,
+                        NotLinedUp: "doesn't line up with the mix"
+                    ),
+            ]
+            : [];
+
+    /// <summary>Whether the audio endpoint may serve this id for the track: <see cref="Knows"/>, a merge preview under review, or a swap's new file waiting for an answer.</summary>
     public bool Serves(TrackRow row, string id) =>
-        Knows(row, id) || (previews?.Of(row.TrackKey).Any(file => file.Id == id) ?? false);
+        Knows(row, id)
+        || (previews?.Of(row.TrackKey).Any(file => file.Id == id) ?? false)
+        || (
+            string.Equals(id, SwapOffers.PlayableId, StringComparison.Ordinal)
+            && SwapCandidateOf(row).Any()
+        );
 
     /// <summary>The file the player starts on: the mix, else the first lined-up one named Instrumental, else the first lined-up one; never one that is not lined up.</summary>
     public static PlayableFile? DefaultOf(IReadOnlyList<PlayableFile> files) =>

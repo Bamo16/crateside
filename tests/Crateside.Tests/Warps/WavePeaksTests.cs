@@ -92,4 +92,22 @@ public sealed class WavePeaksTests
 
     private static WavePeaks Peaks(float[] samples, int cap) =>
         WavePeaks.Of(SampleOverview.FromSamples(samples, 1), SampleRate, cap);
+
+    [Fact]
+    public void A_file_decoded_in_memory_is_drawn_from_its_own_loudest_samples()
+    {
+        var samples = new float[Frames * 2];
+
+        for (var i = 0; i < Frames; i++)
+            (samples[i * 2], samples[i * 2 + 1]) = (0.25f, -0.5f);
+
+        var peaks = WavePeaks.OfDecoded(new DecodedAudio(samples, 2, SampleRate), cap: 1_000);
+        var drawn = peaks.Envelope(0, 4, across: 1);
+
+        Assert.True(peaks.Columns <= 1_000);
+        Assert.Equal(2, drawn.Count);
+        Assert.Equal(0.25, drawn[0][0].Max, 2);
+        Assert.Equal(-0.5, drawn[1][0].Min, 2);
+        Assert.Equal(Frames / (double)SampleRate, peaks.Columns * peaks.SecondsPerColumn, 1);
+    }
 }

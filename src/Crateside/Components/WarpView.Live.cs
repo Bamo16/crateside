@@ -172,7 +172,8 @@ public partial class WarpView
 
     /// <summary>The stem's envelope, read from its overview once.</summary>
     private WavePeaks Peaks(StemWarp stem) =>
-        _peaks.GetValue(
+        stem.Envelope
+        ?? _peaks.GetValue(
             (object?)stem.Sidecar?.Audio ?? stem,
             _ =>
                 WavePeaks

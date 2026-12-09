@@ -20,9 +20,20 @@ public sealed record SwapOffer(
     string MixPath,
     OffsetReading Reading,
     CarryPlan? Plan,
+    WavePeaks Peaks,
     DateTimeOffset At
 )
 {
+    /// <summary>
+    /// Where the new file's first sample falls on the mix's time axis when it lines up with the mix,
+    /// so the warp view and the player can place it as an aligned added source (ADR 0111, rule 22);
+    /// null when it does not line up, in which case it is only to be listened to.
+    /// </summary>
+    public double? LaneShift =>
+        Reading is { Verdict: OffsetVerdict.Aligned, Offset: { } offset }
+            ? (double)offset / Reading.SampleRate
+            : null;
+
     /// <summary>Whether <i>Align and carry</i> is offered: something of what the user made can be carried.</summary>
     public bool CanCarry => Plan is { CarriesAnything: true };
 
@@ -51,7 +62,17 @@ public sealed class SwapOffers(
     ILibraryFiles? library = null
 )
 {
+    /// <summary>The most columns the new file's lane envelope is drawn from.</summary>
+    public const int PeakColumns = 65_536;
+
     private readonly ConcurrentDictionary<string, SwapOffer> _offers = new(StringComparer.Ordinal);
+
+    /// <summary>The id the player and the audio endpoint know the new file by.</summary>
+    public const string PlayableId = "swap-candidate";
+
+    /// <summary>Holds an offer made elsewhere (tests).</summary>
+    internal void Put(SwapOffer offer) => _offers[offer.TrackKey] = offer;
+
     private readonly ConcurrentDictionary<string, string> _measuring = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, string> _problems = new(StringComparer.Ordinal);
 
@@ -140,7 +161,8 @@ public sealed class SwapOffers(
                 file,
                 mixPath,
                 reading,
-                (double)source.Frames / source.SampleRate
+                (double)source.Frames / source.SampleRate,
+                WavePeaks.OfDecoded(source, PeakColumns)
             );
         }
         finally
@@ -186,7 +208,8 @@ public sealed class SwapOffers(
                 offer.NewFilePath,
                 offer.MixPath,
                 reading,
-                (double)source.Frames / source.SampleRate
+                (double)source.Frames / source.SampleRate,
+                offer.Peaks
             );
         }
         finally
@@ -214,7 +237,8 @@ public sealed class SwapOffers(
         string file,
         string mixPath,
         OffsetReading reading,
-        double sourceSeconds
+        double sourceSeconds,
+        WavePeaks peaks
     )
     {
         var offer = new SwapOffer(
@@ -225,6 +249,7 @@ public sealed class SwapOffers(
             mixPath,
             reading,
             PlanFor(trackKey, reading, sourceSeconds),
+            peaks,
             clock.GetUtcNow()
         );
 
