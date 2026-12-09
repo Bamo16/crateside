@@ -64,9 +64,15 @@ Bamo's saved warp on this track is the auto warp with the clip start moved: the 
    page, when no bar line lies within a quarter beat.
 7. **A saved warp whose markers match the auto warp it was saved over, to within one sample, is an
    auto warp plus a clip start**: the auto warp is made again and only the clip start is carried.
-8. **A saved warp with markers the user moved carries only when the whole song is on one
-   offset** (rule 9 of ADR 0111, with rule 10 below), shifted by ADR 0111 rules 15–18. Otherwise
-   it is not carried, and the page says why.
+8. **A saved warp with markers the user moved (a hand-warped intro, a retardando, a tempo change)
+   carries only when the whole song is on one offset** (rule 9 of ADR 0111, with rule 11 below)
+   **and every one of its markers lies inside a run.** A marker in a stretch no run covers stops
+   the whole carry, and the page names the marker and the span: the stretch a hand warp took work
+   over is where two versions are likeliest to differ, so no part of it is guessed. Each marker
+   then moves by the offset of its own run, not by the midpoint, so inside a run it lands exactly;
+   only the stretch between two markers that straddles a step changes length, by at most 5 ms.
+   The file's head and tail are handled by ADR 0111 rules 16–18. Otherwise it is not carried, and
+   the page says why.
 9. **Stems cut after a carry go to Staging**, as ADR 0103 rule 5 has a swap's do, wherever the old
    stems were. A library track swaps as a staged one does: ADR 0103 rule 2 already lets a swap
    recycle a library file.
@@ -94,8 +100,9 @@ Bamo's saved warp on this track is the auto warp with the clip start moved: the 
 - The case above carries: its clip start is in the first run, and its auto warp is read from the
   explicit file. Under rules 11 and 12 it also reads *aligned* as an added source, at the midpoint
   −439.5 samples (−9.97 ms).
-- Rule 11 can merge a real edit of under 5 ms, and a saved warp is then written up to 2.5 ms off
-  on one side of it. That is accepted.
+- Rule 11 can merge a real edit of under 5 ms. An added source's warp is then written up to 2.5 ms
+  off on one side of it; a carried warp is not (rule 8), and only the beat straddling the step
+  stretches. That is accepted.
 - Rules 11 and 12 rest on one track. The other clean and explicit pairs in Bamo's library are the next
   evidence for it.
 - A refusal now reads in one measurement, not five.
