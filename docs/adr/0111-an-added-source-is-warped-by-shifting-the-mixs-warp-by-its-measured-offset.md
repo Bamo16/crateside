@@ -150,14 +150,20 @@ confident, sharing no offset) and reads *not the same recording*, which is refus
    its span ("not in the mix: 75-85 s") and never counts as disagreement. The mix's own spans that
    no confident window lands on are listed the same way ("not in this file: 257.8-263.3 s").
 6. **Two offsets are the same offset within 0.5 ms.** Tolerances are in time, not samples, so
-   they hold at any sample rate; offsets are still stored in samples.
+   they hold at any sample rate; offsets are still stored in samples. *Amended by ADR 0126 (rule
+   11): windows still group into runs at 0.5 ms, but for the verdict runs within 5 ms of each other
+   are one offset, and the offset written is the midpoint of the runs' extremes. The reading still
+   lists each run.*
 7. **A source must have at least 3 confident windows and at least a quarter of its windows
    confident**, or it is *not the same recording* (the non-matching pairs have none; the real
    ones have 90% or more).
 8. **A confident peak found away from the whole-file offset counts only as a run of two or more
    consecutive windows on one offset, and not when the main offset resumes right after it.** A
    hook the mix repeats is then unmatched content at this place, and a loop that repeats exactly
-   cannot pose as an edit.
+   cannot pose as an edit. *Amended by ADR 0126 (rule 12): a run at the head or the tail of the
+   added file that, at the main offset, lands outside the mix is repeated material, not a run; it
+   reads as "only in this file" and does not vote. At the end of a file the main offset cannot
+   resume, so this is the only test there.*
 
 ### The verdicts
 
@@ -182,6 +188,9 @@ confident, sharing no offset) and reads *not the same recording*, which is refus
     is measured again resampled by each known speed change**: 1000/1001 and 1001/1000 (video frame rates), 24/25 and
     25/24 (film shown on European TV). If one reads aligned, the verdict is *drift* with that
     factor (*Runs 0.1% fast against the mix; use the audio release*), and refused as in 10.
+    *Amended by ADR 0126 (rule 13): the retry no longer runs by itself. A reading of edit or not the
+    same recording is final until the user asks for the retry, from the source's line (Track
+    details) or the swap; it then reads again at each speed, and says so when none aligns.*
 13. A refused source keeps whatever warp it has and is listed, with its reason, so the
     maintainer lines it up by hand as before.
 
@@ -353,10 +362,21 @@ had no way to be attached.
 - The measurement is built in C# (`Crateside.Core.SourceOffsets`), and `scripts/stem_offset.py` stays
   as its reference: on every pair in the table the worker reads the same verdict and offset, and
   a confident-window count within one of the script's. A measurement takes 15 to 95 s on a normal
-  pair; a source that reads as an edit or as not the same recording is read five times (the speed
-  retry), 6 minutes for *Ani Kuni*.
+  pair; the speed retry, which reads the source four more times, runs only on request (ADR 0126),
+  so a refusal reads in one measurement (60 s for *Ani Kuni*, against 6 minutes before).
 - The verdict rests on what is counted, and says so: how many windows were confident and which
   spans are unmatched. The threshold of 12 has a narrow window-level margin (10.4 against 12.2) and
   rests on a handful of pairs; a pair that lands between the two is a finding to add here.
 - The two *Pop, Lock & Drop It* "karaoke" uploads are the original backing track, so the case of a
   true re-recording of that song is measured by the *Gucci Gucci* karaoke alone.
+- **Rerun on 2026-12-08 with ADR 0126's amendments (C# worker, no speed retry):** every pair of the
+  table whose files are still on disk reads the verdict and offset above. *Huey*'s acappella
+  +359546 (45 of 50 windows) and instrumental +19470 (51 of 52), *Gucci Gucci* -2812 (35 of 39),
+  *A Milli* +251414 (42 of 43), and *Ani Kuni*'s video (re-downloaded) *edit* on the same three
+  runs, +729680 over 0-50 s, +1429449 over 65-165 s and +1429394 over 165-201.5 s, which stay
+  separate: 16 s apart, and 5 ms is 220 samples. The *SUPADOPA*, *How Love Begins* and karaoke
+  files are no longer on this machine and were not rerun; the made files (a section cut out reads
+  *edit*, 2 ms put in reads *aligned* at the midpoint) are in `OffsetMeasurerTests`. *I Think They
+  Like Me (Remix)*, the case rules 6, 8 and 12 were amended for: the explicit file `kvxwWnyc8R0`
+  reads *aligned* at -440 samples (-9.98 ms, the midpoint of -381 and -498) over 56 of 58 windows,
+  its tail 280-285.1 s only in this file, in 61 s.

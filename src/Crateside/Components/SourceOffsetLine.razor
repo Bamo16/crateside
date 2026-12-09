@@ -23,6 +23,17 @@ else if (Store.Of(SourceKey) is { Reading: var reading } record && record.IsUsab
             <span class="key elsewhere"></span>matches elsewhere in the mix
             <span class="key unmatched"></span>not in the mix
         </p>
+        @if (reading is { SpeedsTried: false, Verdict: OffsetVerdict.Edit or OffsetVerdict.NotTheSameRecording })
+        {
+            <p class="legend">
+                <button class="outline" @onclick="RetryAsync">Retry at known speeds</button>
+                Reads the file again at 1000/1001, 1001/1000, 24/25 and 25/24. It runs only when you ask.
+            </p>
+        }
+        else if (reading is { SpeedsTried: true })
+        {
+            <p class="legend">Read again at the known speeds: none lines it up.</p>
+        }
     </details>
 }
 else
@@ -43,6 +54,8 @@ else
     protected override void OnInitialized() => Pass.Changed += OnPassChanged;
 
     public void Dispose() => Pass.Changed -= OnPassChanged;
+
+    private Task RetryAsync() => Pass.RetryAtKnownSpeedsAsync(SourceKey, Path, CancellationToken.None);
 
     private void OnPassChanged(string sourceKey)
     {

@@ -99,7 +99,7 @@ public static class ShiftedWarp
         return (index * ruler.BeatsPerBar, ruler.BarAt(mixStart), BarRuler.Number(index));
     }
 
-    private static List<WarpMarker>? Markers(
+    internal static List<WarpMarker>? Markers(
         Warp mix,
         IReadOnlyList<WarpMarker> markers,
         double shift,

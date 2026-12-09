@@ -75,6 +75,9 @@ public sealed record OffsetReading
     /// <summary>The known speed change that made it align, as <c>1000/1001</c>; set for a drift read after a retry.</summary>
     public string? SpeedFactor { get; init; }
 
+    /// <summary>Whether the known speed changes were tried on request and none aligned it (ADR 0126, rule 13).</summary>
+    public bool SpeedsTried { get; init; }
+
     [JsonIgnore]
     public int ConfidentWindows =>
         Windows.Count(window => window.State is WindowState.Voting or WindowState.Elsewhere);

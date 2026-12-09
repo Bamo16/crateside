@@ -58,10 +58,58 @@ public sealed class OffsetMeasurerTests
     [Fact]
     public void A_source_a_thousandth_slow_reads_drift_with_that_speed_factor()
     {
-        var reading = Measure(Resampler.Resample(Mix, 1001, 1000));
+        var source = Resampler.Resample(Mix, 1001, 1000);
 
-        Assert.Equal(OffsetVerdict.Drift, reading.Verdict);
-        Assert.Equal("1000/1001", reading.SpeedFactor);
+        Assert.Equal(OffsetVerdict.NotTheSameRecording, Measure(source).Verdict);
+
+        var reading = OffsetMeasurer.MeasureAtKnownSpeeds(
+            Mix,
+            source,
+            Rate,
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.Equal(OffsetVerdict.Drift, reading?.Verdict);
+        Assert.Equal("1000/1001", reading?.SpeedFactor);
+    }
+
+    [Fact]
+    public void Two_runs_two_milliseconds_apart_are_one_offset_written_at_the_midpoint()
+    {
+        var gap = Rate / 500;
+        var reading = Measure([.. Mix[..(20 * Rate)], .. new float[gap], .. Mix[(20 * Rate)..]]);
+
+        Assert.Equal(OffsetVerdict.Aligned, reading.Verdict);
+        Assert.Equal(-gap / 2, reading.Offset);
+        Assert.Equal(2, reading.Runs.Count);
+        Assert.Equal([0, -gap], reading.Runs.Select(run => run.Offset));
+    }
+
+    [Fact]
+    public void Runs_further_apart_than_five_milliseconds_stay_an_edit()
+    {
+        var gap = Rate / 100;
+        var reading = Measure([.. Mix[..(20 * Rate)], .. new float[gap], .. Mix[(20 * Rate)..]]);
+
+        Assert.Equal(OffsetVerdict.Edit, reading.Verdict);
+    }
+
+    [Fact]
+    public void A_tail_that_repeats_earlier_material_and_runs_past_the_mix_is_only_in_the_file()
+    {
+        var mix = Mix[..(32 * Rate)];
+        var source = (float[])[.. Mix[..(30 * Rate)], .. Mix[(5 * Rate)..(11 * Rate)]];
+        var reading = OffsetMeasurer.Measure(
+            mix,
+            source,
+            Rate,
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.Equal(OffsetVerdict.Aligned, reading.Verdict);
+        Assert.Equal(0, reading.Offset);
+        Assert.Contains(reading.OnlyInSource, span => span.From >= 29.9 && span.To >= 35.9);
+        Assert.Empty(reading.Repeated);
     }
 
     [Fact]

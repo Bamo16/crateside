@@ -19,6 +19,11 @@ public static class OffsetMeasurer
 
     private const double NearSeconds = 1;
 
+    /// <summary>
+    /// Measures the source against the mix once. A reading of edit or not the same recording is
+    /// final: the known speed changes are tried only when asked (<see cref="MeasureAtKnownSpeeds"/>,
+    /// ADR 0126, rule 13).
+    /// </summary>
     public static OffsetReading Measure(
         float[] mix,
         float[] source,
@@ -29,10 +34,24 @@ public static class OffsetMeasurer
         var window = (int)(WindowSeconds * sampleRate);
         var correlator = new MixCorrelator(mix, sampleRate, window);
         var coarse = new Coarse(mix, sampleRate, (int)(source.Length * 1.05) + CoarseStep);
-        var reading = Read(correlator, coarse, source, sampleRate, ct);
 
-        if (reading.Verdict is not (OffsetVerdict.NotTheSameRecording or OffsetVerdict.Edit))
-            return reading;
+        return Read(correlator, coarse, source, sampleRate, ct);
+    }
+
+    /// <summary>
+    /// Rule 12's retry, on request: the source resampled by each known speed change. A drift with
+    /// that factor when one aligns; otherwise null, the earlier reading standing.
+    /// </summary>
+    public static OffsetReading? MeasureAtKnownSpeeds(
+        float[] mix,
+        float[] source,
+        int sampleRate,
+        CancellationToken ct = default
+    )
+    {
+        var window = (int)(WindowSeconds * sampleRate);
+        var correlator = new MixCorrelator(mix, sampleRate, window);
+        var coarse = new Coarse(mix, sampleRate, (int)(source.Length * 1.05) + CoarseStep);
 
         foreach (var (up, down) in SpeedChanges)
         {
@@ -48,7 +67,7 @@ public static class OffsetMeasurer
                 return AtSpeed(stretched, up, down);
         }
 
-        return reading;
+        return null;
     }
 
     private static OffsetReading AtSpeed(OffsetReading reading, int up, int down) =>

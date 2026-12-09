@@ -26,6 +26,16 @@ internal sealed class OffsetRow(double start)
     public int Offset => Kind is RowKind.Edit ? Far.Offset : Near.Offset;
 }
 
+/// <summary>Offsets taken as one: their windows, the midpoint written, and the offsets that made it.</summary>
+internal sealed record MergedOffset(
+    int Offset,
+    List<OffsetRow> Rows,
+    List<(int Offset, List<OffsetRow> Rows)> Parts
+)
+{
+    public bool HasPart(int offset) => Parts.Any(part => part.Offset == offset);
+}
+
 /// <summary>The verdict rules of ADR 0111 over measured windows, with the tolerances in time.</summary>
 internal static class OffsetVerdicts
 {
@@ -33,6 +43,9 @@ internal static class OffsetVerdicts
     public const int MinConfident = 3;
     public const double MinShare = 0.25;
     public const double AgreeMs = 0.5;
+
+    /// <summary>Runs this close to each other are one offset for the verdict (ADR 0126, amending rule 6).</summary>
+    public const double MergeMs = 5;
     public const double SteadyShare = 0.9;
     public const int Run = 2;
     public const double DriftMs = 1;
@@ -160,16 +173,110 @@ internal static class OffsetVerdicts
             return Reading(OffsetVerdict.Drift, live, ppm: ppm);
 
         var groups = Clusters(live, rate);
-        var (top, members) = groups[0];
+        var merged = Merge(groups, rate);
 
-        if ((double)members.Count / live.Count >= SteadyShare)
-            return Reading(OffsetVerdict.Aligned, members, top);
+        if (DemoteOutsideMix(rows, live, merged[0], rate, windowSeconds, sourceSeconds, mixSeconds))
+        {
+            live = [.. rows.Where(row => row.Confident)];
+
+            if (live.Count < MinConfident || (double)live.Count / Math.Max(1, awake) < MinShare)
+                return Reading(OffsetVerdict.NotTheSameRecording, live);
+
+            groups = Clusters(live, rate);
+            merged = Merge(groups, rate);
+        }
+
+        var top = merged[0];
+
+        if ((double)top.Rows.Count / live.Count >= SteadyShare)
+            return Reading(
+                OffsetVerdict.Aligned,
+                top.Rows,
+                top.Offset,
+                runs: RunsOf(top.Rows, top.Parts, windowSeconds)
+            );
 
         var runs = RunsOf(live, groups, windowSeconds);
 
-        return runs.Select(run => run.Offset).Distinct().Count() >= 2
+        return
+            runs.Select(run => merged.First(one => one.HasPart(run.Offset)).Offset)
+                .Distinct()
+                .Count() >= 2
             ? Reading(OffsetVerdict.Edit, live, runs: runs)
             : Reading(OffsetVerdict.NotTheSameRecording, live);
+    }
+
+    /// <summary>
+    /// Offsets within <see cref="MergeMs"/> of each other are one (ADR 0126, rule 11): the verdict
+    /// counts them together, and the offset written is the midpoint of the extremes. Biggest first.
+    /// </summary>
+    public static List<MergedOffset> Merge(
+        IReadOnlyList<(int Offset, List<OffsetRow> Rows)> groups,
+        int rate
+    )
+    {
+        var reach = Samples(MergeMs, rate);
+        List<List<(int Offset, List<OffsetRow> Rows)>> chains = [];
+
+        foreach (var group in groups.OrderBy(group => group.Offset))
+        {
+            if (chains is [.., var last] && group.Offset - last[0].Offset <= reach)
+                last.Add(group);
+            else
+                chains.Add([group]);
+        }
+
+        return
+        [
+            .. chains
+                .Select(chain => new MergedOffset(
+                    (int)
+                        Math.Round(
+                            (chain[0].Offset + chain[^1].Offset) / 2.0,
+                            MidpointRounding.ToEven
+                        ),
+                    [.. chain.SelectMany(part => part.Rows).OrderBy(row => row.Start)],
+                    chain
+                ))
+                .OrderByDescending(one => one.Rows.Count),
+        ];
+    }
+
+    /// <summary>
+    /// A confident run at the head or the tail of the added file that, at the main offset, lands
+    /// outside the mix is repeated material, not a run: it becomes "only in this file" and does not
+    /// vote (ADR 0126, rule 12 amending 8). True when a window was changed.
+    /// </summary>
+    private static bool DemoteOutsideMix(
+        IReadOnlyList<OffsetRow> rows,
+        IReadOnlyList<OffsetRow> live,
+        MergedOffset top,
+        int rate,
+        double windowSeconds,
+        double sourceSeconds,
+        double mixSeconds
+    )
+    {
+        var shift = (double)top.Offset / rate;
+        var voting = top.Rows.ToHashSet();
+        var changed = false;
+
+        bool Outside(OffsetRow row) =>
+            row.Start + shift < -1e-6
+            || Math.Min(row.Start + windowSeconds, sourceSeconds) + shift > mixSeconds + 1e-6;
+
+        foreach (
+            var row in live.TakeWhile(row => !voting.Contains(row))
+                .Concat(live.Reverse().TakeWhile(row => !voting.Contains(row)))
+                .Where(Outside)
+                .ToList()
+        )
+        {
+            row.Kind = RowKind.Weak;
+            changed = true;
+        }
+
+        return changed;
     }
 
     public static IReadOnlyList<OffsetRun> RunsOf(

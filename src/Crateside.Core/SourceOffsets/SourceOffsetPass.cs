@@ -111,12 +111,66 @@ public sealed class SourceOffsetPass(
             return false;
         }
 
+        return await MeasureAsync(
+            pair,
+            mix,
+            source,
+            (mixAudio, sourceAudio, rate) =>
+                OffsetMeasurer.Measure(mixAudio, sourceAudio, rate, ct),
+            ct
+        );
+    }
+
+    /// <summary>
+    /// Rule 12's retry, on the user's request (ADR 0126, rule 13): the standing measurement is read
+    /// again at each known speed change. A drift with that factor when one aligns; otherwise the
+    /// reading stands, marked as tried.
+    /// </summary>
+    public async Task<bool> RetryAtKnownSpeedsAsync(
+        string sourceKey,
+        string sourcePath,
+        CancellationToken ct
+    )
+    {
+        if (
+            store.Of(sourceKey) is not { Reading.SpeedsTried: false } kept
+            || kept.Reading.Verdict is not (OffsetVerdict.Edit or OffsetVerdict.NotTheSameRecording)
+            || FileStamp.Of(kept.Mix.Path) is not { } mix
+            || FileStamp.Of(sourcePath) is not { } source
+        )
+            return false;
+
+        return await MeasureAsync(
+            new SourceOffsetPair(kept.TrackKey, sourceKey, "", kept.Mix.Path, sourcePath),
+            mix,
+            source,
+            (mixAudio, sourceAudio, rate) =>
+                OffsetMeasurer.MeasureAtKnownSpeeds(mixAudio, sourceAudio, rate, ct)
+                ?? kept.Reading with
+                {
+                    SpeedsTried = true,
+                },
+            ct,
+            force: true
+        );
+    }
+
+    private async Task<bool> MeasureAsync(
+        SourceOffsetPair pair,
+        FileStamp mix,
+        FileStamp source,
+        Func<float[], float[], int, OffsetReading> measure,
+        CancellationToken ct,
+        bool force = false
+    )
+    {
         lock (_lock)
         {
-            if (_unmeasurable.Contains((pair.SourceKey, mix, source)))
+            if (!force && _unmeasurable.Contains((pair.SourceKey, mix, source)))
                 return false;
 
-            _measuring.Add(pair.SourceKey);
+            if (!_measuring.Add(pair.SourceKey))
+                return false;
         }
 
         Changed?.Invoke(pair.SourceKey);
@@ -138,13 +192,7 @@ public sealed class SourceOffsetPass(
             }
 
             var reading = await Task.Run(
-                () =>
-                    OffsetMeasurer.Measure(
-                        Mono(mixAudio),
-                        Mono(sourceAudio),
-                        mixAudio.SampleRate,
-                        ct
-                    ),
+                () => measure(Mono(mixAudio), Mono(sourceAudio), mixAudio.SampleRate),
                 ct
             );
 
