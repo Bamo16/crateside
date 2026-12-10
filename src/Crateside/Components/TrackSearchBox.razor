@@ -34,25 +34,19 @@
                 var index = i;
                 var hit = _hits[i];
                 var row = hit.Row;
+                var asLink = Header && hit.Pickable;
 
                 <li id="@($"{_listId}-{index}")" role="option" aria-selected="@(index == _highlight ? "true" : "false")"
                     aria-disabled="@(hit.Pickable ? null : "true")"
-                    class="@(index == _highlight ? "highlight" : null) @(hit.Pickable ? null : "unpickable")"
-                    @onclick="e => Choose(hit, e.CtrlKey)" @onauxclick="e => ChooseAux(hit, e)" @onmouseover="() => _highlight = index">
-                    <Cover TrackKey="@row.TrackKey" Side="28" />
-                    <span class="name" title="@row.Title">@row.Title</span>
-                    @if (row.State is not TrackState.Done)
+                    class="@(index == _highlight ? "highlight" : null) @(hit.Pickable ? null : "unpickable") @(asLink ? "link" : null)"
+                    @onclick="e => Choose(hit, e)" @onmouseover="() => _highlight = index">
+                    @if (asLink)
                     {
-                        <StateChip Row="row" />
+                        <a class="row" href="@HeaderLookup.SongHref(row)" tabindex="-1" draggable="false">@RowContent(hit)</a>
                     }
-                    @if (row.Bpm is { } tempo)
+                    else
                     {
-                        <span class="tempo"><TempoFigure Tempo="tempo" /></span>
-                    }
-                    <span class="mono camelot">@CamelotOf(row)</span>
-                    @if (!hit.Pickable)
-                    {
-                        <a class="details" href="@($"song/{Uri.EscapeDataString(row.TrackKey)}")">Track details</a>
+                        @RowContent(hit)
                     }
                 </li>
             }
@@ -60,9 +54,10 @@
             @if (_extra is { } extra)
             {
                 <li id="@($"{_listId}-{_hits.Count}")" role="option" aria-selected="@(_highlight == _hits.Count ? "true" : "false")"
-                    class="extra @(_highlight == _hits.Count ? "highlight" : null)"
-                    @onclick="e => Follow(extra.Href, e.CtrlKey)" @onauxclick="e => FollowAux(extra.Href, e)"
-                    @onmouseover="() => _highlight = _hits.Count">@extra.Text</li>
+                    class="extra link @(_highlight == _hits.Count ? "highlight" : null)"
+                    @onclick="e => Follow(extra.Href, e)" @onmouseover="() => _highlight = _hits.Count">
+                    <a class="row" href="@extra.Href" tabindex="-1" draggable="false">@extra.Text</a>
+                </li>
             }
 
             @if (_hits.Count is 0 && _extra is null && _query.Trim().Length > 0)
@@ -245,11 +240,38 @@
         }
     }
 
-    private Task ChooseAux(TrackHit hit, MouseEventArgs e) => e.Button is 1 ? Choose(hit, newTab: true) : Task.CompletedTask;
+    private RenderFragment RowContent(TrackHit hit) => @<text>
+        <Cover TrackKey="@hit.Row.TrackKey" Side="28" />
+        <span class="name" title="@hit.Row.Title">@hit.Row.Title</span>
+        @if (hit.Row.State is not TrackState.Done)
+        {
+            <StateChip Row="hit.Row" />
+        }
+        @if (hit.Row.Bpm is { } tempo)
+        {
+            <span class="tempo"><TempoFigure Tempo="tempo" /></span>
+        }
+        <span class="mono camelot">@CamelotOf(hit.Row)</span>
+        @if (!hit.Pickable)
+        {
+            <a class="details" href="@($"song/{Uri.EscapeDataString(hit.Row.TrackKey)}")">Track details</a>
+        }
+    </text>;
 
-    private Task FollowAux(string href, MouseEventArgs e) => e.Button is 1 ? Follow(href, newTab: true) : Task.CompletedTask;
+    /// <summary>
+    /// A click on a row link. The row is a real link, so the browser handles Ctrl, Shift and middle clicks itself
+    /// (a new tab opened from a server round trip is no longer a user gesture and the popup blocker eats it);
+    /// the list then stays open. A plain click lets the link navigate and only clears the box.
+    /// </summary>
+    private async Task Follow(string href, MouseEventArgs e)
+    {
+        if (e.CtrlKey || e.ShiftKey || e.MetaKey || e.Button is not 0)
+            return;
 
-    private async Task Follow(string href, bool newTab)
+        await Follow(href, newTab: false, navigate: false);
+    }
+
+    private async Task Follow(string href, bool newTab, bool navigate = true)
     {
         _open = false;
         _query = string.Empty;
@@ -259,12 +281,20 @@
         {
             await (await Module()).InvokeVoidAsync("openTab", new Uri(new Uri(Navigation.BaseUri), href).ToString());
         }
-        else
+        else if (navigate)
         {
             Navigation.NavigateTo(href);
         }
 
         await Close();
+    }
+
+    private async Task Choose(TrackHit hit, MouseEventArgs e)
+    {
+        if (Header && hit.Pickable)
+            await Follow(HeaderLookup.SongHref(hit.Row), e);
+        else if (e.Button is 0)
+            await Choose(hit);
     }
 
     private async Task Choose(TrackHit hit, bool newTab = false)
