@@ -341,7 +341,9 @@ public sealed partial class SourcePages(IHttpClientFactory clients) : ISourcePag
                 )
                 .DistinctBy(found => found.Url, StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            var titled = listed.Where(found => IsSong(found.Hit.Song!, title, album)).ToList();
+            var titled = listed
+                .Where(found => IsSong(found.Hit.Song!, title, album, found.Hit.Artist))
+                .ToList();
 
             return new(
                 [
@@ -380,8 +382,19 @@ public sealed partial class SourcePages(IHttpClientFactory clients) : ISourcePag
     /// named on one side of a <c> - </c> (<c>Hot-Head Bop - Donkey Kong Country 2</c> on
     /// <c>Donkey Kong Country 2: Diddy's Kong Quest</c>).
     /// </summary>
-    internal static bool IsSong(string pageSong, string title, string? album) =>
+    internal static bool IsSong(
+        string pageSong,
+        string title,
+        string? album,
+        string? pageArtist = null
+    ) =>
         Slug(pageSong) == Slug(title)
+        || (
+            pageArtist is { Length: > 0 }
+            && BareTitle(pageSong) is var bare
+            && Slug(bare) == Slug(title)
+            && Slug(pageSong[bare.Length..]) == Slug(pageArtist)
+        )
         || (
             album?.Split([": ", " - "], 2, StringSplitOptions.None)[0] is { } game
             && Slug(game) is { Length: > 0 } gameSlug

@@ -510,6 +510,35 @@ public sealed class SourcePagesTests
         );
     }
 
+    [Theory]
+    [InlineData("Crank That (Soulja Boy)", "Soulja Boy", true)]
+    [InlineData("Crank That (Travis Barker Remix)", "Soulja Boy", false)]
+    [InlineData("Crank That (Live)", "Soulja Boy", false)]
+    public void A_bracketed_tail_on_the_page_is_left_out_only_when_it_names_the_pages_artist(
+        string pageSong,
+        string pageArtist,
+        bool expected
+    ) => Assert.Equal(expected, SourcePages.IsSong(pageSong, "Crank That", null, pageArtist));
+
+    [Fact]
+    public void A_page_whose_song_carries_its_artist_in_brackets_is_found()
+    {
+        var hits = SourcePages.HooktheoryTabUrls(
+            """
+            {"hits":[
+              {"artist":"Soulja Boy","song":"Crank That (Soulja Boy)","artistSlug":"soulja-boy","songSlug":"crank-that-%28soulja-boy%29"}
+            ]}
+            """,
+            ["Soulja Boy Tell'em"],
+            SourcePages.BareTitle("Crank That (Soulja Boy)")
+        );
+
+        Assert.Equal(
+            ["https://www.hooktheory.com/theorytab/view/soulja-boy/crank-that-%28soulja-boy%29"],
+            [.. hits.Confirmed, .. hits.Candidates.Select(candidate => candidate.Url)]
+        );
+    }
+
     [Fact]
     public void The_publisher_page_for_a_game_title_is_a_candidate_for_a_fan_remake()
     {
