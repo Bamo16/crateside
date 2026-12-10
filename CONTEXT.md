@@ -405,6 +405,20 @@ by hand; everything below describes candidates against it.
   *added* by address. Kept in the ledger's `PageChoices` table by track, apart from the lookup's own result; the
   rules and the judge read the **effective pages** (the lookup's, with the choices applied)
   ([ADR 0078](docs/adr/0078-the-person-corrects-which-pages-count-for-a-song.md)).
+- **Page reading** — what one page stated when crateside read it: its keys by section, and the site's
+  own last-edit date for the page. A page gathers readings as it is checked again; the newest is the
+  one a **basis** counts, and the older ones, the one a verdict was recorded on included, are its history.
+- **Page check** — asking a Hooktheory page whether it has been edited since its last **page reading**,
+  in the background on a schedule and before *Judge again*; only an edited page is read again.
+- **Page changed** — crateside's flag on a track whose counted page, read again, states another
+  key or another Camelot number than the reading its verdict was recorded on. Raised by crateside,
+  so not a **Track mark**; it changes no tag by itself, and clears when the person has seen it, a new
+  verdict is recorded, or the page goes back.
+- **Related recording** — what a page describes when it is not the track's own recording but one the
+  track's music comes from: the original of a speed-up, the song a track samples or interpolates. It
+  carries the relation and the **shift** in semitones between the two (0 when the music is used as it
+  is). Shown, not counted, until the person confirms it by matching pitch or tempo; then it counts,
+  transposed by the shift.
 - **Index** — Ableton's own file database, `Live-files-<schema>.db` under
   `%LOCALAPPDATA%\Ableton\Live Database`. The authoritative tag state, and the thing the
   browser shows. Read-only to crateside, and read while Live is running
