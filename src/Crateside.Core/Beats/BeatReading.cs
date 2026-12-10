@@ -15,12 +15,6 @@ public sealed record BeatReading
     private const double SameTempoClass = 0.06;
     private const int MinWindows = 3;
 
-    /// <summary>2% either way, in octaves.</summary>
-    private const double MetricalTolerance = 0.029;
-
-    /// <summary>log2(4/3): how far from the nearest octave a 4:3 or a 3:2 sits.</summary>
-    private static readonly double MetricalFraction = Math.Log2(4.0 / 3);
-
     /// <summary>The whole file's tempo as the filter read it, or null when the filter reported none.</summary>
     public double? Bpm { get; init; }
 
@@ -28,33 +22,9 @@ public sealed record BeatReading
     [JsonIgnore]
     public TempoFold Fold { get; init; } = TempoFold.Default;
 
-    /// <summary><see cref="SettledBpm"/> folded into <see cref="Fold"/>; as read when the reading drifts, which is never folded.</summary>
+    /// <summary><see cref="Bpm"/> folded into <see cref="Fold"/>; as read when the reading drifts, which is never folded.</summary>
     [JsonIgnore]
-    public double? FoldedBpm =>
-        SettledBpm is > 0 and var bpm && !Drifts ? bpm * Fold.Factor(bpm) : Bpm;
-
-    /// <summary>
-    /// <see cref="Bpm"/>, unless the whole file's read sits a 4:3 or 3:2 from the tempo most of its
-    /// windows agree on (the whole read took a dotted or triplet level of it): then that tempo (ADR 0127).
-    /// </summary>
-    [JsonIgnore]
-    public double? SettledBpm =>
-        Bpm is > 0 and var read
-        && Steady(Windows) is { Count: >= MinWindows } steady
-        && steady.Count * 2 > Windows.Count
-        && Percentile([.. steady.Select(window => window.Bpm).Order()], 0.5) is var level
-        && IsMetricalRatio(read / level)
-            ? level
-            : Bpm;
-
-    /// <summary>True for a ratio of 4:3 or 3:2 in any octave (4/3, 2/3, 3/2, 3/4, and so on), within 2%.</summary>
-    internal static bool IsMetricalRatio(double ratio)
-    {
-        var octaves = Math.Log2(ratio);
-
-        return Math.Abs(Math.Abs(octaves - Math.Round(octaves)) - MetricalFraction)
-            <= MetricalTolerance;
-    }
+    public double? FoldedBpm => Bpm is > 0 and var bpm && !Drifts ? bpm * Fold.Factor(bpm) : Bpm;
 
     public double? Confidence { get; init; }
 

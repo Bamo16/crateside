@@ -5,8 +5,6 @@ using Crateside.Core.Ableton;
 using Crateside.Core.Beats;
 using Crateside.Core.Library;
 using Crateside.Core.Orchestration.Loop;
-using Crateside.Core.Tempo;
-using Crateside.Core.Warps;
 using Crateside.Tests.Ableton;
 
 namespace Crateside.Tests.Beats;
@@ -320,99 +318,6 @@ public sealed class BeatReadingTests
         Assert.Equal(6, reading.Windows.Count);
         Assert.False(reading.Drifts);
         Assert.Same(reading, reader.Read(audio));
-    }
-
-    /// <summary>Seven Lions, OAKS - Summer (tqeWraoXsd0): read 173.33 whole, 87 / 130 x3 / 87 / 130 by window, a hand warp at 130.</summary>
-    private static BeatReading Summer() =>
-        new()
-        {
-            Bpm = 173.33459,
-            Confidence = 0.116,
-            BeatOffsetMs = 5.34,
-            DownbeatOffsetMs = 351.49,
-            DownbeatConfidence = 0.246,
-            BeatsPerBar = 4,
-            Windows = [86.557, 129.9805, 129.9843, 129.9933, 86.7075, 129.9853],
-        };
-
-    [Fact]
-    public void A_whole_read_at_four_thirds_of_what_most_windows_agree_on_settles_on_the_windows()
-    {
-        var reading = Summer();
-
-        Assert.False(reading.Drifts);
-        Assert.Equal(129.9848, reading.SettledBpm!.Value, 3);
-        Assert.Equal(129.9848, TrackTempo.AutoWarpBpm(reading)!.Value, 3);
-        Assert.Equal(129.9848, reading.FoldedBpm!.Value, 3);
-
-        var grid = AutoWarpGrid.Of(reading)!;
-
-        Assert.Equal(129.9848, grid.ReadBpm, 3);
-        Assert.Null(grid.BeatSeconds);
-        Assert.Null(grid.DownbeatSeconds);
-    }
-
-    [Theory]
-    [InlineData(173.33, 130)]
-    [InlineData(86.67, 130)]
-    [InlineData(195, 130)]
-    [InlineData(97.5, 130)]
-    [InlineData(346.67, 130)]
-    public void A_metrical_ratio_in_any_octave_is_recognised(double whole, double windows) =>
-        Assert.True(BeatReading.IsMetricalRatio(whole / windows));
-
-    [Theory]
-    [InlineData(130, 130)]
-    [InlineData(260, 130)]
-    [InlineData(65, 130)]
-    [InlineData(150, 130)]
-    [InlineData(160, 130)]
-    public void A_same_tempo_in_any_octave_or_an_unrelated_one_is_not(
-        double whole,
-        double windows
-    ) => Assert.False(BeatReading.IsMetricalRatio(whole / windows));
-
-    [Fact]
-    public void A_real_tempo_step_between_two_halves_keeps_the_whole_read()
-    {
-        var reading = new BeatReading
-        {
-            Bpm = 160,
-            Windows = [120, 120, 120, 160, 160, 160],
-        };
-
-        Assert.Equal(160, reading.SettledBpm);
-    }
-
-    [Fact]
-    public void A_whole_read_the_windows_do_not_outvote_is_kept()
-    {
-        var reading = new BeatReading
-        {
-            Bpm = 173.33,
-            Windows = [130, 130, 130, 87, 87, 87, 87],
-        };
-
-        Assert.Equal(173.33, reading.SettledBpm);
-    }
-
-    [Fact]
-    public void A_reading_in_its_own_level_keeps_its_beat_and_downbeat()
-    {
-        var grid = AutoWarpGrid.Of(
-            new BeatReading
-            {
-                Bpm = 130,
-                BeatOffsetMs = 12,
-                DownbeatOffsetMs = 12,
-                DownbeatConfidence = 0.9,
-                BeatsPerBar = 4,
-                Windows = [130, 130, 130, 130],
-            }
-        )!;
-
-        Assert.Equal(0.012, grid.BeatSeconds!.Value, 6);
-        Assert.Equal(0.012, grid.DownbeatSeconds!.Value, 6);
     }
 
     private static LibrarySong Song(TempoShape shape, double[] windows) =>

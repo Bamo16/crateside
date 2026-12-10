@@ -77,10 +77,7 @@ replaces a lent warp or the user's own.
    the pin is used until the beat worker reads the file again, which it does once every file with
    no reading has one (`BeatReader.ToRead`).
 3. **Gate on the reading** (`TrackTempo.AutoWarpBpm`), as read: steps 3 to 7 work at the reading's
-   own tempo, and the fold in step 8 comes after. "As read" is the whole file's read, except where
-   most windows agree on one tempo and the whole read is a 4:3 or 3:2 of it: then the windows'
-   tempo, with no beat or downbeat from the whole read ([ADR 0127](adr/0127-a-whole-read-at-a-dotted-or-triplet-level-defers-to-the-windows.md)).
-   No auto warp when:
+   own tempo, and the fold in step 8 comes after. No auto warp when:
    - **it drifts**: the 30 s windows in their majority octave spread 0.1% or more (interquartile range
      over median); or
    - there is no reading.
@@ -227,5 +224,3 @@ downloads the new upload again. The clip start is carried like this:
   source, else the instrumental
 - [ADR 0123](adr/0123-an-auto-warps-tempo-is-folded-into-a-floor-and-ceiling.md): the tempo folded
   into a floor and ceiling (2026-12-07)
-- [ADR 0127](adr/0127-a-whole-read-at-a-dotted-or-triplet-level-defers-to-the-windows.md): a whole
-  read at a dotted or triplet level defers to the windows (2026-12-10)

@@ -160,13 +160,13 @@ public sealed record TrackTempo
     /// <summary>The tempo an auto warp is read and refined at, as the filter read it, before any fold; null when the reading drifts or there is none (ADR 0048).</summary>
     public static double? AutoWarpBpm(BeatReading? reading) =>
         Of(null, reading, null)
-            is { Source: TempoSource.Reading, Drifts: false, Reading.SettledBpm: { } bpm }
+            is { Source: TempoSource.Reading, Drifts: false, Reading.Bpm: { } bpm }
             ? bpm
             : null;
 
     /// <summary>The reading as the filter read it, where the headline is that reading folded into the range (#265).</summary>
     public double? FoldedFrom =>
-        this is { Source: TempoSource.Reading, Reading: { SettledBpm: { } read, FoldedBpm: { } folded } }
+        this is { Source: TempoSource.Reading, Reading: { Bpm: { } read, FoldedBpm: { } folded } }
         && folded != read
             ? read
             : null;
