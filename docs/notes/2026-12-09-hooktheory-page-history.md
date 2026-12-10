@@ -67,8 +67,10 @@ session, did.*
 - **How long it lasts**: the session answered for about an hour of steady requests, one a second
   (roughly 14:20 to 15:15 local): it dropped once for a single request (a redirect to login on one
   version, fine on retry) and about 13 minutes of requests later redirected every history and version page to
-  `/login` (a `307`, no 401/403). So it needs a fresh cookie about every hour of fetching; a full
-  re-read of this size is two such sessions.
+  `/login` (a `307`, no 401/403). The same login had held in the browser for one to two months
+  before this run, and the browser was logged out afterwards too, so the end was most likely
+  triggered by the volume of requests, not by the session's age. A full re-read of this size would
+  likely need to go slower, or be split across days.
 - No 403, 429 or 5xx happened in any request.
 
 ## What a contributor can change
