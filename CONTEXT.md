@@ -68,7 +68,7 @@ the views, and running the workflow.
 - **Decided by** — who made a verdict: the **judge** (an agent session), **rules** (crateside
   rules on a key by itself when two detectors and every page agree, or all three detectors
   agree and no page states a key) or the **person** (chosen on the song page, shown as "your call"
-  and HIGH by the calculation's first row). With no judge, a track the rules leave open waits for the person
+  and HIGH by the calculation's first row when **sure**). With no judge, a track the rules leave open waits for the person
   ([ADR 0076](docs/adr/0076-crateside-rules-first-and-the-person-is-the-judge-of-the-rest.md)).
 - **Tonal center** — a tonic and a **diatonic mode**: *A Dorian*, *E minor*. What the music
   is, as a person transcribing it would name it.
@@ -149,7 +149,14 @@ the views, and running the workflow.
   which stays as the judge records it.
 - **Corpus confidence** — keydetect-harness's high, medium or low, computed from a basis's pages alone
   (a page stating another key makes it disputed); detectors never enter it.
-- **Your call** — the person set the key. **Judge's part** — "over a dissent", or "placed a second centre".
+- **Your call** — the person set the key. It opens the tag gate whatever its confidence.
+- **Sure / not sure** — how sure the person was of their call, given with it. A sure call is HIGH; a
+  not-sure call is tagged but graded from the rest of the basis, as though the person had said nothing.
+  Not the **ear**, which weighs the person's reading in general.
+- **Same notes / neighbours** — two keys that share all seven notes (relative keys, one Camelot
+  number) / that differ by one note (adjacent Camelot numbers). A pairing works across either, so it
+  cannot tell them apart.
+- **Judge's part** — "over a dissent", or "placed a second centre".
 - **Tonic check** — the argument, against the chord progression and key flicker, for why the
   verdict's tonic is the tonic and not its relative. Owed on every run, and recorded apart from
   the reasoning because it is read against the chords it argues about. It says what the music
