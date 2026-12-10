@@ -128,6 +128,10 @@ public static partial class ModeText
         return new(only, key, relation);
     }
 
+    /// <summary>The Camelot code of the center's collapse, the key Ableton tags: <c>8A</c> for A minor and for A Dorian.</summary>
+    public static string? Camelot(TonalCenter center) =>
+        MusicKey.FromString(center.Collapsed)?.CamelotCode;
+
     /// <summary>A center by name, spelled for the screen: <c>A♯ Dorian</c>, <c>E minor</c>.</summary>
     public static string Named(TonalCenter center) =>
         $"{Tonic(center)} {(center.IsModal ? center.Mode : center.Collapsed.Split(' ')[1])}";

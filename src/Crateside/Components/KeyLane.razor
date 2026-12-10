@@ -111,15 +111,21 @@
         Run.Center is { } center
             ? Run.Sections.Select(section => section.Center).Distinct().Count() switch
             {
-                <= 1 => $"{ModeText.Named(center)}, one center",
+                <= 1 => $"{Named(center)}, one center",
                 var centers when Plan.Bands.Any(band => band.FromWindow) =>
-                    $"{ModeText.Named(center)}, {centers} centers, placed from your windows",
-                var centers => $"{ModeText.Named(center)}, {centers} centers",
+                    $"{Named(center)}, {centers} centers, placed from your windows",
+                var centers => $"{Named(center)}, {centers} centers",
             }
             : "no key";
 
+    /// <summary>The center by name with the Camelot code of its collapse: <c>G minor (6A)</c>.</summary>
+    private static string Named(TonalCenter center) =>
+        ModeText.Camelot(center) is { } code
+            ? $"{ModeText.Named(center)} ({code})"
+            : ModeText.Named(center);
+
     internal static string Title(KeyBand band) =>
-        $"{(band.Section is { Length: > 0 } named ? named + " · " : null)}{ModeText.Named(band.Center)} · from {WarpWording.Time(band.Start)}{(band.FromWindow ? " · from a window" : null)}";
+        $"{(band.Section is { Length: > 0 } named ? named + " · " : null)}{Named(band.Center)} · from {WarpWording.Time(band.Start)}{(band.FromWindow ? " · from a window" : null)}";
 
     internal static string ChordTitle(ChordBand band) => $"{band.Label} · from {WarpWording.Time(band.Start)}";
 

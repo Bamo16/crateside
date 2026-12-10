@@ -425,7 +425,11 @@ Under a `--line` rule, **three cells** on three columns with `--line` dividers, 
 10.5/600, 24px row), a value (mono 28/600, 38px row) and a caption (12.5 `--text-60`, 46px row, two
 lines at most), on rows the three share:
 
-- **Key**: the key, with its mode lead (`B Dorian →`) beside it. Where the sections have more than the
+- **Key**: the key, with its mode lead (`B Dorian →`) beside it and its Camelot code after it
+  (`· 6A`, mono 16/500 at `--text-60`; for a mode, the code of the collapsed key Ableton tags). The
+  Tracks row says the same after the key (`G min · 6A`, 400 at `--text-60`), a mode badge dropping
+  under them where it does not fit, and the key lane's summary and band tips name the center with
+  its code (`G minor (6A)`); a band's label stays as it was, for lack of room. Where the sections have more than the
   one key, the caption is the indicator: `+N keys` when another section is confirmed, `key change?`
   when the others are only the judge's unconfirmed reading. It is a link to Evidence (to the section's
   own page when there is exactly one other) with a tip that opens on hover or focus, closes on Escape

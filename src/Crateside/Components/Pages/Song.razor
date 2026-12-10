@@ -53,6 +53,10 @@
                             <span class="mono lead">@lead <span class="arrow">→</span></span>
                         }
                         <span class="mono value key @(Key is null ? "empty" : null)">@(KeyText.Spell(Key) ?? "—")</span>
+                        @if (KeyText.Camelot(Key) is { } camelot)
+                        {
+                            <span class="mono camelot" title="Camelot code">· @camelot</span>
+                        }
                     </div>
                     <span class="note has-tip">
                         @if (OtherSections is { Count: > 0 })

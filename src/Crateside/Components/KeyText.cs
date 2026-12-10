@@ -1,4 +1,5 @@
 using Crateside.Core.Ledger;
+using Crateside.Core.Pairing;
 
 namespace Crateside.Components;
 
@@ -11,6 +12,9 @@ public static class KeyText
             ?.Replace("#", "♯", StringComparison.Ordinal)
             .Replace(" major", " maj", StringComparison.Ordinal)
             .Replace(" minor", " min", StringComparison.Ordinal);
+
+    /// <summary>The Camelot code of a key as the ledger names it (<c>G minor</c>, always a collapse): <c>6A</c>; null for no key.</summary>
+    public static string? Camelot(string? key) => MusicKey.FromString(key)?.CamelotCode;
 
     public static string Confidence(KeyConfidence confidence) =>
         confidence is KeyConfidence.Unknown ? "—" : confidence.ToString().ToUpperInvariant();

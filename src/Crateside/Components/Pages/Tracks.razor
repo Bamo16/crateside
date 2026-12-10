@@ -442,7 +442,7 @@
                         <span class="song"><Cover TrackKey="@row.TrackKey" /><a class="title" href="@row.DetailsHref" @onclick:stopPropagation="true">@row.Title</a></span>
                     </span>
 
-                    <span class="mono key @(row.Key is null ? "none" : null)">@(KeyText.Spell(row.Key) ?? "—")</span>
+                    <span class="mono key @(row.Key is null ? "none" : null)">@(KeyText.Spell(row.Key) ?? "—")@if (KeyText.Camelot(row.Key) is { } camelot){<span class="camelot"> · @camelot</span>}</span>
 
                     <span class="mono bpm right approx" title="@bpm?.Note">@bpm?.Head<span class="zeros">@bpm?.Zeros</span><span class="pad">@bpm?.Padding@if (bpm is { Mark: not OffMark.None })
                     {<OffMarkGlyph Mark="bpm.Mark" />}</span></span>
@@ -487,7 +487,7 @@
                 }
 
                 <span class="key-cell" title="@KeyTitle(row)">
-                    <span class="mono key @(row.Key is null ? "none" : null)">@(KeyText.Spell(row.Key) ?? "—")</span>
+                    <span class="mono key @(row.Key is null ? "none" : null)">@(KeyText.Spell(row.Key) ?? "—")@if (KeyText.Camelot(row.Key) is { } camelot){<span class="camelot"> · @camelot</span>}</span>
                     @if (ModeBadge(row) is { } badge)
                     {
                         <span class="mono mode-badge">@badge</span>

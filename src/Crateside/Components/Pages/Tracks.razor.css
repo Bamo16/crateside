@@ -496,7 +496,19 @@
     font-size: 14px;
 }
 
+/* The Camelot code after the key, quieter than it. */
+.camelot {
+    font-weight: 400;
+    color: var(--text-60);
+}
+
+/* A mode badge that does not fit beside the key and its code drops under them. */
+.key-cell .key {
+    white-space: nowrap;
+}
+
 .key-cell {
+    flex-wrap: wrap;
     display: flex;
     align-items: center;
     gap: 5px;

@@ -5,6 +5,32 @@ namespace Crateside.Tests.Ledger;
 public sealed class ModeTextTests
 {
     [Theory]
+    [InlineData("G", DiatonicMode.Aeolian, "6A")]
+    [InlineData("C", DiatonicMode.Ionian, "8B")]
+    [InlineData("A", DiatonicMode.Dorian, "8A")]
+    [InlineData("A", DiatonicMode.Lydian, "11B")]
+    [InlineData("C#", DiatonicMode.Aeolian, "12A")]
+    public void A_center_takes_the_camelot_code_of_its_collapse(
+        string tonic,
+        DiatonicMode mode,
+        string code
+    ) => Assert.Equal(code, ModeText.Camelot(new TonalCenter(tonic, mode)));
+
+    [Theory]
+    [InlineData("G minor", "6A")]
+    [InlineData("C major", "8B")]
+    [InlineData("A# minor", "3A")]
+    [InlineData("F# major", "2B")]
+    public void The_screen_shows_the_camelot_code_of_a_key_the_ledger_names(
+        string key,
+        string code
+    ) => Assert.Equal(code, Crateside.Components.KeyText.Camelot(key));
+
+    [Fact]
+    public void No_key_has_no_camelot_code() =>
+        Assert.Null(Crateside.Components.KeyText.Camelot(null));
+
+    [Theory]
     [InlineData("A", DiatonicMode.Lydian, "A maj", "Lyd", "E major (12B)")]
     [InlineData("A", DiatonicMode.Mixolydian, "A maj", "Mixo", "D major (10B)")]
     [InlineData("A", DiatonicMode.Dorian, "A min", "Dor", "G major (9B)")]

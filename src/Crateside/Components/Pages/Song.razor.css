@@ -221,6 +221,15 @@ a.basis-line:hover {
     color: var(--text-40);
 }
 
+/* The Camelot code, set beside the key as a smaller figure. */
+.camelot {
+    flex: none;
+    margin-left: -6px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-60);
+}
+
 .tip-rows {
     display: flex;
     flex-direction: column;
