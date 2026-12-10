@@ -32,13 +32,16 @@ public sealed record AutoWarpGrid(double Bpm, double? BeatSeconds, double? Downb
             return null;
 
         var factor = reading.Fold.Factor(read);
-        var beat = reading.BeatOffsetMs / 1000;
+        // A whole read taken at another level (ADR 0127) put its beat and downbeat on that level's grid.
+        var ownLevel = read == reading.Bpm;
+        var beat = ownLevel ? reading.BeatOffsetMs / 1000 : null;
         var downbeat = reading
             is {
                 DownbeatConfidence: >= DownbeatSureAt,
                 DownbeatOffsetMs: { } sure,
                 BeatsPerBar: BeatsPerBar,
             }
+            && ownLevel
             ? sure / 1000
             : (double?)null;
 
@@ -46,7 +49,7 @@ public sealed record AutoWarpGrid(double Bpm, double? BeatSeconds, double? Downb
         {
             Factor = factor,
             Range = reading.Fold,
-            Read = reading is { DownbeatOffsetMs: { } offset }
+            Read = ownLevel && reading is { DownbeatOffsetMs: { } offset }
                 ? new(offset / 1000, reading.DownbeatConfidence, reading.BeatsPerBar)
                 : null,
         };
