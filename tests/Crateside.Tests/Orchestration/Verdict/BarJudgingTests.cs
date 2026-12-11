@@ -271,7 +271,10 @@ public sealed class BarJudgingTests : IDisposable
 
         // Let the run end and wait for it, so it is not still writing jobs.jsonl when Dispose deletes the folder.
         gate.SetResult();
-        await finished.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        await finished.Task.WaitAsync(
+            TimeSpan.FromSeconds(30),
+            TestContext.Current.CancellationToken
+        );
     }
 
     [Fact]
