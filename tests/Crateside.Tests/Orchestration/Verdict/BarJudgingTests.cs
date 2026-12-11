@@ -252,18 +252,26 @@ public sealed class BarJudgingTests : IDisposable
     }
 
     [Fact]
-    public void A_second_start_while_a_run_is_going_is_refused()
+    public async Task A_second_start_while_a_run_is_going_is_refused()
     {
         var gate = new TaskCompletionSource();
         var judge = new FakeJudge { Waits = gate.Task };
         var bars = BarsFor(judge);
         var direction = Direction(Path.Combine(_directory, "held.flac"));
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        bars.Changed += () =>
+        {
+            if (bars.Of(TrackKey) is { IsRunning: false })
+                finished.TrySetResult();
+        };
 
         Assert.True(bars.TryStart(Order(), direction));
         Assert.False(bars.TryStart(Order(), direction));
         Assert.True(bars.Of(TrackKey)!.IsRunning);
 
+        // Let the run end and wait for it, so it is not still writing jobs.jsonl when Dispose deletes the folder.
         gate.SetResult();
+        await finished.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
     }
 
     [Fact]
