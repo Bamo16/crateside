@@ -1,0 +1,280 @@
+@using System.Globalization
+@using Crateside.Core.Merging
+@using Crateside.Core.Orchestration.Edits
+@using Crateside.Core.Tracks
+@implements IDisposable
+@inject InstrumentalMerging Merging
+@inject MergePreviews Previews
+@inject TracksService Tracks
+@inject IJSRuntime Js
+
+@* The merged instrumental's review (ADR 0125, UX pass 39). *@
+@if (_open || Merging.InputsOf(Row) is not null)
+{
+    <div class="merge">
+        <button class="opener compact @(_open ? "open" : null)" aria-expanded="@(_open ? "true" : "false")"
+                aria-controls="merge-panel" @onclick="ToggleAsync" disabled="@_writing">
+            <span class="mono">@(_open ? "−" : "+")</span>
+            <span>@(_open ? "Merging the instrumental →" : "Merge instrumental")</span>
+            <span class="opener-hint">the source where the vocal is silent · CPU, seconds</span>
+        </button>
+
+        @if (_open)
+        {
+            <div class="merge-panel" id="merge-panel">
+                @if (_planning)
+                {
+                    <p class="note working">Planning: reading the source and both stems…</p>
+                }
+                else if (_written is { } written)
+                {
+                    <p class="note">@written</p>
+                }
+                else if (_review is { Problem: { } problem })
+                {
+                    <p class="note bad" role="alert">@problem</p>
+                }
+                else if (_review is { Outcome: { } outcome } review && outcome is not MergeOutcome.Ready)
+                {
+                    <p class="note @(outcome is MergeOutcome.DoesNotLineUp ? "bad" : null)">
+                        @InstrumentalMerging.Sentence(outcome)
+                    </p>
+                }
+                else if (_review is { } ready)
+                {
+                    <p class="note">
+                        The source is lowered by <span class="mono">@Db(ready.GainDb)</span> to meet Instrumental - Full.
+                        @Count(ready.Stretches.Count, "vocal-silent stretch", "vocal-silent stretches");
+                        @Count(ready.Stretches.Count - ready.Flagged.Count, "takes", "take") the source without asking.
+                        In each flagged one the source holds something the instrumental lacks: a voice the separator
+                        missed (keep the instrumental) or a part it dropped (take the source).
+                    </p>
+
+                    <table class="flags">
+                        <thead>
+                            <tr>
+                                <th>Where</th>
+                                <th>Worst</th>
+                                <th>Listen</th>
+                                <th>Keep</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var flag in ready.Flagged)
+                            {
+                                <tr>
+                                    <td class="mono">
+                                        @Seconds(flag.Start)–@Seconds(flag.End)
+                                        @if (flag.Bars is { } bars)
+                                        {
+                                            <span class="bars">bars @bars</span>
+                                        }
+                                    </td>
+                                    <td class="mono">@Db(flag.WorstDb)</td>
+                                    <td class="listen">
+                                        <button class="outline small" disabled="@(!HasPreviews)"
+                                                @onclick="() => PlayAsync(MergePreviews.MergeId, flag)">Merge here</button>
+                                        <button class="outline small" disabled="@(!HasPreviews)"
+                                                @onclick="() => PlayAsync(MergePreviews.AddsId, flag)">What the source adds</button>
+                                    </td>
+                                    <td class="keep">
+                                        <ChoiceStrip Name="@($"Keep for {Seconds(flag.Start)}–{Seconds(flag.End)}")"
+                                                     Disabled="_writing" Choices="ChoicesFor(flag)"
+                                                     OnChoose="value => Choose(flag, value)" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+
+                    @if (_problem is { } failed)
+                    {
+                        <p class="note bad" role="alert">@failed</p>
+                    }
+
+                    @if (_confirming)
+                    {
+                        <div class="confirm">
+                            <p class="note">
+                                The current @Path.GetFileName(ready.Target) goes to the Recycle Bin, and the new merge takes its place.
+                            </p>
+                            <div class="actions">
+                                <button class="danger" disabled="@_writing" @onclick="() => WriteAsync(replace: true)">
+                                    @(_writing ? "Writing…" : "Replace it")
+                                </button>
+                                <button class="outline" disabled="@_writing" @onclick="() => _confirming = false">Keep it</button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="actions">
+                            <button class="primary" disabled="@(_writing || Unchosen(ready) > 0)"
+                                    @onclick="() => WriteOrConfirmAsync(ready)">
+                                @(_writing ? "Writing…" : ready.Replaces ? "Replace the merge…" : "Write the merge")
+                            </button>
+                            <span class="count">
+                                @(Unchosen(ready) is var left && left > 0 ? $"choose {left} more" : "all chosen")
+                            </span>
+                            <button class="outline" disabled="@_writing" @onclick="CloseAsync">Close</button>
+                        </div>
+                    }
+                }
+
+                @if (!_planning && _review is not { Outcome: MergeOutcome.Ready } || _written is not null)
+                {
+                    <div class="actions">
+                        <button class="outline" @onclick="CloseAsync">Close</button>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required TrackRow Row { get; set; }
+
+    private readonly CancellationTokenSource _circuit = new();
+    private readonly Dictionary<double, bool> _choices = [];
+    private bool _open;
+    private bool _planning;
+    private bool _writing;
+    private bool _confirming;
+    private MergeReview? _review;
+    private string? _problem;
+    private string? _written;
+    private IJSObjectReference? _module;
+
+    private bool HasPreviews => Previews.Of(Row.TrackKey).Count is 2;
+
+    protected override void OnInitialized() => Previews.Changed += OnPreviews;
+
+    public void Dispose()
+    {
+        Previews.Changed -= OnPreviews;
+        _circuit.Cancel();
+        _circuit.Dispose();
+
+        if (_open)
+            Previews.Clear(Row.TrackKey);
+    }
+
+    private void OnPreviews() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task ToggleAsync()
+    {
+        if (_open)
+        {
+            await CloseAsync();
+            return;
+        }
+
+        _open = true;
+        _planning = true;
+        _review = null;
+        _written = null;
+        _problem = null;
+        _confirming = false;
+        _choices.Clear();
+        StateHasChanged();
+
+        try
+        {
+            _review = await Task.Run(() => Merging.PlanAsync(Row, _circuit.Token));
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        finally
+        {
+            _planning = false;
+        }
+    }
+
+    private Task CloseAsync()
+    {
+        _open = false;
+        _review = null;
+        _confirming = false;
+        Previews.Clear(Row.TrackKey);
+
+        return Task.CompletedTask;
+    }
+
+    private Task WriteOrConfirmAsync(MergeReview review)
+    {
+        if (!review.Replaces)
+            return WriteAsync(replace: false);
+
+        _confirming = true;
+
+        return Task.CompletedTask;
+    }
+
+    private async Task WriteAsync(bool replace)
+    {
+        _writing = true;
+        _problem = null;
+        StateHasChanged();
+
+        try
+        {
+            var choices = _choices.Select(choice => new MergeChoice(choice.Key, choice.Value)).ToList();
+            var outcome = await Task.Run(
+                () => Merging.ApplyAsync(Row, choices, replace, ct: _circuit.Token)
+            );
+
+            switch (outcome)
+            {
+                case MergeApplied.Written(var path, var warp):
+                    _written = $"Written: {Path.GetFileName(path)} · {warp}.";
+                    _confirming = false;
+                    await Tracks.RefreshAsync(_circuit.Token);
+                    break;
+                case MergeApplied.Refused(var why, var needsConfirm):
+                    _problem = needsConfirm ? null : why;
+                    _confirming = needsConfirm;
+                    break;
+            }
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            _writing = false;
+        }
+    }
+
+    private async Task PlayAsync(string id, MergeStretchView flag)
+    {
+        try
+        {
+            _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./playback.js");
+
+            var engine = await _module.InvokeAsync<IJSObjectReference>("engine");
+
+            await engine.InvokeVoidAsync("selectFile", id, new { at = Math.Max(0, flag.Start - 2), play = true });
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    private void Choose(MergeStretchView flag, string value) => _choices[flag.Start] = value is "source";
+
+    private IReadOnlyList<ChoiceStrip.Choice> ChoicesFor(MergeStretchView flag) =>
+    [
+        new("source", "Source", _choices.TryGetValue(flag.Start, out var source) && source),
+        new("instrumental", "Instrumental", _choices.TryGetValue(flag.Start, out var kept) && !kept),
+    ];
+
+    private int Unchosen(MergeReview review) => review.Flagged.Count(flag => !_choices.ContainsKey(flag.Start));
+
+    private static string Seconds(double seconds) =>
+        TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss\.f" : @"m\:ss\.f", CultureInfo.InvariantCulture);
+
+    private static string Db(double? db) =>
+        db is { } value ? $"{(value < 0 ? "−" : null)}{Math.Abs(value):0.0} dB" : "—";
+
+    private static string Count(int count, string one, string many) => $"{count} {(count is 1 ? one : many)}";
+}

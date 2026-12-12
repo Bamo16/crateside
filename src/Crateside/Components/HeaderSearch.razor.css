@@ -1,0 +1,195 @@
+/* Handoff 33. A 107 x 28 slot in the brand cell, the same place on every page; focused, the field
+   lies over what is beside it and moves nothing. */
+.header-search {
+    position: absolute;
+    left: 127px;
+    top: 14px;
+    z-index: 20;
+    width: 107px;
+    height: 28px;
+}
+
+.field {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 107px;
+    height: 28px;
+}
+
+.field:focus-within {
+    width: 420px;
+}
+
+.field ::deep .search-box,
+.field ::deep .search {
+    height: 28px;
+}
+
+.field ::deep .search {
+    padding: 0 5px 0 28px;
+    font-size: 13px;
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+.field ::deep .search::placeholder {
+    color: var(--text-50);
+    opacity: 1;
+}
+
+.field ::deep .search:hover {
+    border-color: rgba(255, 255, 255, 0.32);
+}
+
+.field ::deep .search:focus {
+    border-style: solid;
+    border-color: var(--text-60);
+    box-shadow: 0 0 0 1px var(--text-60);
+}
+
+.field ::deep .glass {
+    position: absolute;
+    left: 8px;
+    top: 7px;
+    color: var(--text-50);
+    pointer-events: none;
+}
+
+.field ::deep .hint {
+    position: absolute;
+    right: 5px;
+    top: 6px;
+    padding: 0 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--text-50);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 3px;
+    pointer-events: none;
+}
+
+.field:focus-within ::deep .hint,
+.field ::deep .search:not(:placeholder-shown) ~ .hint {
+    display: none;
+}
+
+.field ::deep .results {
+    width: 420px;
+}
+
+.open-button,
+.close-button {
+    position: absolute;
+    top: -2px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    font: inherit;
+    color: var(--text-60);
+    background: transparent;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.open-button {
+    left: 0;
+    border: 1px dashed rgba(255, 255, 255, 0.18);
+}
+
+.open-button:hover {
+    color: var(--text);
+    background: var(--raised);
+    border-style: solid;
+}
+
+.close-button {
+    border: 0;
+}
+
+.open-button:focus-visible,
+.close-button:focus-visible {
+    outline: 2px solid var(--text-60);
+    outline-offset: 1px;
+}
+
+@media (max-width: 699.98px) {
+    .header-search {
+        width: 32px;
+    }
+
+    .field {
+        display: none;
+    }
+
+    .open-button {
+        display: flex;
+    }
+
+    .header-search.bar-open {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 30;
+        width: auto;
+        height: var(--bar-h, 95px);
+        background: var(--surface);
+        animation: bar-in 120ms ease-out;
+    }
+
+    .bar-open .open-button {
+        display: none;
+    }
+
+    .bar-open .close-button {
+        display: flex;
+        top: 12px;
+        right: 22px;
+    }
+
+    .bar-open .field,
+    .bar-open .field:focus-within {
+        display: block;
+        top: 12px;
+        left: 22px;
+        right: 62px;
+        width: auto;
+        height: 32px;
+    }
+
+    .bar-open .field ::deep .search-box,
+    .bar-open .field ::deep .search {
+        height: 32px;
+    }
+
+    .bar-open .field ::deep .search {
+        font-size: 14px;
+    }
+
+    .bar-open .field ::deep .glass {
+        top: 9px;
+    }
+
+    .bar-open .field ::deep .hint {
+        top: 8px;
+    }
+
+    .bar-open .field ::deep .results {
+        width: 100%;
+        min-width: min(420px, 100%);
+    }
+}
+
+@media (max-width: 699.98px) and (prefers-reduced-motion: reduce) {
+    .header-search.bar-open {
+        animation: none;
+    }
+}
+
+@keyframes bar-in {
+    from {
+        opacity: 0;
+    }
+}

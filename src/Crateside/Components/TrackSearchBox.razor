@@ -1,0 +1,335 @@
+@using Crateside.Core.Pairing
+@using Crateside.Core.Tracks
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@inject NavigationManager Navigation
+
+<div class="search-box @(Header ? "header" : null)">
+    @if (Header)
+    {
+        <svg class="glass" viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <circle cx="5.75" cy="5.75" r="4.75" />
+            <path d="M9.25 9.25 13 13" />
+        </svg>
+        <kbd class="hint" aria-hidden="true">/</kbd>
+    }
+    <input type="text" class="search" placeholder="@(Header ? (_focused ? HeaderPlaceholder : "Search") : Placeholder)" role="combobox" aria-autocomplete="list"
+           aria-expanded="@(_open ? "true" : "false")" aria-controls="@_listId"
+           aria-activedescendant="@(_open && RowCount > 0 ? $"{_listId}-{_highlight}" : null)"
+           aria-label="@(Header ? "Search tracks" : null)" title="@(Header ? "Search tracks · / or Ctrl+K" : null)"
+           aria-keyshortcuts="@(Header ? "/ Control+K" : null)"
+           autocomplete="off" @ref="_box" value="@_query"
+           @oninput="OnInput" @onkeydown="OnKey" @onfocus="OnFocus" @onblur="OnBlur" />
+
+    @if (_open && (!Header || RowCount > 0 || _heading is not null || _query.Trim().Length > 0))
+    {
+        <ul class="results" id="@_listId" role="listbox" @onmousedown:preventDefault="true">
+            @if (_heading is { } heading)
+            {
+                <li class="heading" role="presentation">@heading</li>
+            }
+
+            @for (var i = 0; i < _hits.Count; i++)
+            {
+                var index = i;
+                var hit = _hits[i];
+                var row = hit.Row;
+                var asLink = Header && hit.Pickable;
+
+                <li id="@($"{_listId}-{index}")" role="option" aria-selected="@(index == _highlight ? "true" : "false")"
+                    aria-disabled="@(hit.Pickable ? null : "true")"
+                    class="@(index == _highlight ? "highlight" : null) @(hit.Pickable ? null : "unpickable") @(asLink ? "link" : null)"
+                    @onclick="e => Choose(hit, e)" @onmouseover="() => _highlight = index">
+                    @if (asLink)
+                    {
+                        <a class="row" href="@HeaderLookup.SongHref(row)" tabindex="-1" draggable="false">@RowContent(hit)</a>
+                    }
+                    else
+                    {
+                        @RowContent(hit)
+                    }
+                </li>
+            }
+
+            @if (_extra is { } extra)
+            {
+                <li id="@($"{_listId}-{_hits.Count}")" role="option" aria-selected="@(_highlight == _hits.Count ? "true" : "false")"
+                    class="extra link @(_highlight == _hits.Count ? "highlight" : null)"
+                    @onclick="e => Follow(extra.Href, e)" @onmouseover="() => _highlight = _hits.Count">
+                    <a class="row" href="@extra.Href" tabindex="-1" draggable="false">@extra.Text</a>
+                </li>
+            }
+
+            @if (_hits.Count is 0 && _extra is null && _query.Trim().Length > 0)
+            {
+                <li class="heading" role="presentation">Nothing matches</li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private readonly string _listId = $"results-{Guid.NewGuid():n}";
+    private string _query = string.Empty;
+    private IReadOnlyList<TrackHit> _hits = [];
+    private string? _heading;
+    private int _highlight;
+    private bool _open;
+    private bool _focus;
+    private bool _focused;
+    private (string Text, string Href)? _extra;
+    private int RowCount => _hits.Count + (_extra is null ? 0 : 1);
+    private ElementReference _box;
+    private IJSObjectReference? _module;
+
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<TrackRow> Rows { get; set; }
+
+    [Parameter]
+    public string Placeholder { get; set; } = "⌕ Search tracks";
+
+    /// <summary>Whether the page can use a row; a row it cannot is listed greyed. Null means all of them.</summary>
+    [Parameter]
+    public Func<TrackRow, bool>? CanPick { get; set; }
+
+    /// <summary>Whether the empty list is only the recent songs the page can pick.</summary>
+    [Parameter]
+    public bool RecentMustBePickable { get; set; }
+
+    /// <summary>Listed when the box is empty and no recent song qualifies.</summary>
+    [Parameter]
+    public IReadOnlyList<TrackRow> Otherwise { get; set; } = [];
+
+    [Parameter]
+    public bool AutoFocus { get; set; }
+
+    /// <summary>The header's search (#263): a pick opens the song's page, and the last row can lead elsewhere.</summary>
+    [Parameter]
+    public bool Header { get; set; }
+
+    private const string HeaderPlaceholder = "Song name, video ID or YouTube link";
+
+    [Parameter]
+    public EventCallback<TrackRow> OnPick { get; set; }
+
+    /// <summary>Esc, or the box losing focus.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    protected override void OnInitialized() => _focus = AutoFocus;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focus)
+            return;
+
+        _focus = false;
+        await _box.FocusAsync();
+    }
+
+    private async Task<IJSObjectReference> Module() =>
+        _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./Components/TrackSearchBox.razor.js");
+
+    private bool IsPickable(TrackRow row) => CanPick?.Invoke(row) ?? true;
+
+    private static string? CamelotOf(TrackRow row) =>
+        MusicKey.FromString(row.Key ?? row.Samples.Select(sample => sample.AbletonKey).OfType<string>().FirstOrDefault())
+            ?.CamelotCode;
+
+    private async Task OnFocus()
+    {
+        _focused = true;
+
+        await Show();
+    }
+
+    private async Task OnBlur()
+    {
+        _focused = false;
+
+        if (Header)
+        {
+            _query = string.Empty;
+            _extra = null;
+        }
+
+        await Close();
+    }
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        _query = e.Value?.ToString() ?? string.Empty;
+
+        await Show();
+    }
+
+    private async Task Show()
+    {
+        _highlight = 0;
+        _open = true;
+        _extra = null;
+
+        if (Header && _query.Trim().Length > 0)
+        {
+            var found = HeaderLookup.Find(Rows, _query);
+
+            _hits = found.Hits;
+            _heading = found.NearMatches && found.Hits.Count > 0 ? "No exact match · closest spellings" : null;
+            _extra =
+                found.NotInCrateside is { } link ? ("Not in crateside · Add it…", HeaderLookup.AddHref(link))
+                : found.HasMore ? ($"All {found.Total} matches on Tracks →", HeaderLookup.AllMatchesHref(_query))
+                : null;
+
+            return;
+        }
+
+        if (_query.Trim().Length > 0)
+        {
+            var found = TrackPicker.Find(Rows, _query, IsPickable);
+
+            _hits = found.Hits;
+            _heading = found.NearMatches && found.Hits.Count > 0 ? "No exact match · closest spellings" : null;
+
+            return;
+        }
+
+        var module = await Module();
+
+        var byKey = Rows.GroupBy(row => row.TrackKey, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First());
+        var recent = (await module.InvokeAsync<string[]>("recent"))
+            .Select(key => byKey.GetValueOrDefault(key))
+            .OfType<TrackRow>()
+            .Where(row => !RecentMustBePickable || IsPickable(row))
+            .ToArray();
+
+        var shown = recent.Length > 0 ? recent : [.. Otherwise];
+
+        _heading = recent.Length > 0 ? "Recent" : null;
+        _hits = [.. shown.Take(TrackPicker.Shown).Select(row => new TrackHit(row, IsPickable(row)))];
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "ArrowDown" when RowCount > 0:
+                _open = true;
+                _highlight = (_highlight + 1) % RowCount;
+                break;
+            case "ArrowUp" when RowCount > 0:
+                _open = true;
+                _highlight = (_highlight - 1 + RowCount) % RowCount;
+                break;
+            case "Enter" when _open && RowCount > 0:
+                if (_highlight < _hits.Count)
+                    await Choose(_hits[_highlight], e.CtrlKey);
+                else if (_extra is { } extra)
+                    await Follow(extra.Href, e.CtrlKey);
+                break;
+            case "Escape" when Header && _query.Length > 0:
+                _query = string.Empty;
+                await Show();
+                break;
+            case "Escape" when Header:
+                await (await Module()).InvokeVoidAsync("blurElement", _box);
+                await Close();
+                break;
+            case "Escape":
+                await Close();
+                break;
+        }
+    }
+
+    private RenderFragment RowContent(TrackHit hit) => @<text>
+        <Cover TrackKey="@hit.Row.TrackKey" Side="28" />
+        <span class="name" title="@hit.Row.Title">@hit.Row.Title</span>
+        @if (hit.Row.State is not TrackState.Done)
+        {
+            <StateChip Row="hit.Row" />
+        }
+        @if (hit.Row.Bpm is { } tempo)
+        {
+            <span class="tempo"><TempoFigure Tempo="tempo" /></span>
+        }
+        <span class="mono camelot">@CamelotOf(hit.Row)</span>
+        @if (!hit.Pickable)
+        {
+            <a class="details" href="@($"song/{Uri.EscapeDataString(hit.Row.TrackKey)}")">Track details</a>
+        }
+    </text>;
+
+    /// <summary>
+    /// A click on a row link. The row is a real link, so the browser handles Ctrl, Shift and middle clicks itself
+    /// (a new tab opened from a server round trip is no longer a user gesture and the popup blocker eats it);
+    /// the list then stays open. A plain click lets the link navigate and only clears the box.
+    /// </summary>
+    private async Task Follow(string href, MouseEventArgs e)
+    {
+        if (e.CtrlKey || e.ShiftKey || e.MetaKey || e.Button is not 0)
+            return;
+
+        await Follow(href, newTab: false, navigate: false);
+    }
+
+    private async Task Follow(string href, bool newTab, bool navigate = true)
+    {
+        _open = false;
+        _query = string.Empty;
+        _extra = null;
+
+        if (newTab)
+        {
+            await (await Module()).InvokeVoidAsync("openTab", new Uri(new Uri(Navigation.BaseUri), href).ToString());
+        }
+        else if (navigate)
+        {
+            Navigation.NavigateTo(href);
+        }
+
+        await Close();
+    }
+
+    private async Task Choose(TrackHit hit, MouseEventArgs e)
+    {
+        if (Header && hit.Pickable)
+            await Follow(HeaderLookup.SongHref(hit.Row), e);
+        else if (e.Button is 0)
+            await Choose(hit);
+    }
+
+    private async Task Choose(TrackHit hit, bool newTab = false)
+    {
+        if (!hit.Pickable)
+            return;
+
+        if (Header)
+        {
+            await Follow(HeaderLookup.SongHref(hit.Row), newTab);
+
+            return;
+        }
+
+        _open = false;
+        _query = string.Empty;
+
+        await OnPick.InvokeAsync(hit.Row);
+    }
+
+    private async Task Close()
+    {
+        _open = false;
+
+        await OnClose.InvokeAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_module is not null)
+                await _module.DisposeAsync();
+        }
+        // The circuit is already gone when the tab is closed.
+        catch (JSDisconnectedException) { }
+    }
+}

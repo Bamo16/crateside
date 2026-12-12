@@ -1,0 +1,1528 @@
+{
+ "count": 57,
+ "recordings": [
+  {
+   "id": "7e052a3f-4149-46d9-8fff-1da298f0ac40",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 333133,
+   "disambiguation": "live, 1979-12-26: Hammersmith Odeon, London, England, UK",
+   "first-release-date": "1979-12-26",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "af85633e-1958-4be8-8def-6a264755892f",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 325000,
+   "first-release-date": "1985-04-25",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "becd3da3-8df8-4d7e-aad1-c7a4f9369f43",
+     "status": "Official",
+     "date": "1985-04-25",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "3d33d5e4-4a5d-4fff-ac8a-dcf44c6e7d40",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 358133,
+   "disambiguation": "karaoke version",
+   "first-release-date": "1998-11-18",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "b4ee6596-643a-4baf-861b-bd5934c21bd0",
+     "status": "Official",
+     "date": "1998-11-18",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     }
+    },
+    {
+     "id": "5fd21a83-12fc-47aa-b6dc-2bf74ff4feb8",
+     "status": "Official",
+     "date": "2004",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     }
+    },
+    {
+     "id": "6786ab84-ffee-452b-970c-d8240119000a",
+     "status": "Official",
+     "date": "2004-07-14",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "545590aa-f6fe-4180-a447-e64d27ed55e5",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 320000,
+   "disambiguation": "live, 1985: Japan",
+   "first-release-date": "1993-01-01",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "a46527cc-d7ed-4ad7-8c64-95756c6c949e",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 316000,
+   "disambiguation": "live",
+   "first-release-date": "1991",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "a5042a02-3d1a-48fa-bf20-02372745abe1",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "disambiguation": "live",
+   "first-release-date": "1992",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "680d8d36-bfe1-41ff-a79c-9f95f015aedf",
+     "status": "Official",
+     "date": "1992",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "7e5a3b5e-1480-4526-9f86-048fc12390dd",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "first-release-date": "1993",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "cc7867d1-34a5-4bdd-a9b5-faff27ce77fb",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 280893,
+   "disambiguation": "live, 1986-08-09: Knebworth Park, Stevenage, England, UK",
+   "first-release-date": "1986-12-01",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "a534984c-1e53-3d75-a24e-e83606729774",
+     "status": "Official",
+     "date": "1986",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "4e11f2e3-b6bf-4808-b421-a0ece3a426f9",
+     "status": "Official",
+     "date": "1986",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "b9aff159-000f-4fee-82c4-d4cbcaf22027",
+     "status": "Official",
+     "date": "1986",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "388e1d01-bbd7-402a-a3a8-bf26cede791a",
+     "status": "Official",
+     "date": "1986-12-01",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "636ae605-899a-4f27-9262-756a15d4d969",
+     "status": "Official",
+     "date": "1987-02",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "3eea5cf7-feba-49bc-be94-1b155dbcb165",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 363106,
+   "first-release-date": "1993",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "fdf387a4-e6fa-4929-bd1a-9d980cf64273",
+     "status": "Official",
+     "date": "1993",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     }
+    },
+    {
+     "id": "a6878d77-b816-44db-bd66-cc9636bb8b06",
+     "status": "Official",
+     "date": "2002",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     }
+    },
+    {
+     "id": "c036f268-3db1-4a15-8dc3-8667286a77b9",
+     "status": "Official",
+     "date": "2002",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     }
+    },
+    {
+     "id": "2a5f9486-48b5-4634-94ab-8e2223586164",
+     "status": "Official",
+     "date": "2007-07-10",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     }
+    },
+    {
+     "id": "591b8942-9e39-44ff-ab2e-a9c63c8aebfa",
+     "status": "Official",
+     "date": "2020-01-15",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "ba1a698b-347c-48e8-bdb4-eb5d37df54e7",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 318720,
+   "disambiguation": "live, 1977-05-12",
+   "first-release-date": "1992",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "b9e3eb37-6335-4adf-8550-bdf7f84385e8",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 343000,
+   "disambiguation": "live",
+   "first-release-date": "1992",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "f8842b89-faa8-495d-900c-9359fab2d372",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 323000,
+   "disambiguation": "live, 1982-10-19: Kyuden Auditorium, Fukuoka, Japan",
+   "first-release-date": "1991",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "a6edd0a6-76c7-4490-83a8-cf9a1c6f23c1",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 362666,
+   "disambiguation": "live, 1986-07-11: Wembley Stadium, London, England, UK",
+   "first-release-date": "1992",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "8d677bc3-b633-4729-9d63-1e01ceb90c79",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 132400,
+   "first-release-date": "1992-04-20",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "35a91a43-a1f7-4068-ad03-e0569a0b372f",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 350573,
+   "disambiguation": "live, 1986-07-12: Wembley Stadium, London, UK",
+   "first-release-date": "1992-05-26",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "4fdc0364-5c4f-45aa-91ec-b94a5cc9ec7c",
+     "status": "Official",
+     "date": "1992",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "016801c0-d623-42b1-8280-6f160343e470",
+     "status": "Official",
+     "date": "1992",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "7f6feb36-a49a-45ac-aa8a-3b3f1f51e3f1",
+     "status": "Official",
+     "date": "1992-05-26",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "1254b1e9-6b25-349b-89bb-be761d3ebbf3",
+     "status": "Official",
+     "date": "1992-06-02",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "2db893e9-4335-405a-8f9b-533bae4fc5a3",
+     "status": "Official",
+     "date": "1992-06-24",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "77b72001-d05d-49d7-b8bf-2bfbd84a2a1f",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 352000,
+   "first-release-date": "1993",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "75cccbc9-a7f7-48d8-8182-76e939603432",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 353000,
+   "disambiguation": "We Will Rock You, 2002 original London cast",
+   "first-release-date": "2002",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "e97ca066-8453-499a-8b82-a5bc51f983cc",
+     "status": "Official",
+     "date": "2002",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Soundtrack",
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "162f80db-5d91-4176-b8f4-4efee88cc65f",
+     "status": "Official",
+     "date": "2003-05-26",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Soundtrack",
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "cacb2b70-b84d-4852-a026-eabcf86bfcee",
+     "status": "Official",
+     "date": "2012-10-15",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Soundtrack",
+       "Live"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "df3543df-dd02-4415-a92b-15ee3e3da451",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 356000,
+   "disambiguation": "2001 5.1 mix",
+   "first-release-date": "2001",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "96e5dc55-fa8b-483e-a673-e04e1f4cfd2b",
+     "status": "Official",
+     "date": "2001",
+     "release-group": {
+      "primary-type": "Album"
+     }
+    }
+   ]
+  },
+  {
+   "id": "f7da47cf-e37e-4c3b-8207-0ad53f5e9d85",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 361293,
+   "disambiguation": "live, 1979-02-02: Festhalle, Frankfurt, Germany",
+   "first-release-date": "1979-06-22",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "66cd1b8a-a59b-4184-be75-c4c0bd755973",
+     "status": "Official",
+     "date": "1979",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "4427265d-53f0-4922-aed8-4a6cdca1f57b",
+     "status": "Official",
+     "date": "1979",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "deac1e17-001e-4350-8ab6-0a70fbbfb4c9",
+     "status": "Official",
+     "date": "1979-06-22",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "1ea82ba5-6a06-48bd-8db7-91761bc4f686",
+     "status": "Official",
+     "date": "1979-06-22",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "7b8c0279-d77d-3be4-909e-92c7bb06f074",
+     "status": "Official",
+     "date": "1979-06-22",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "e44632b9-2d39-45e4-aab1-1bebeddc5c8c",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 329533,
+   "first-release-date": "1994",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "40212eb6-01b0-41bb-ac71-4a4328871b5a",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 338093,
+   "disambiguation": "live, 1986-07: Wembley Stadium, London, UK",
+   "first-release-date": "1992",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "f2e4b9f7-c451-4a27-adae-9b1e86fccda1",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 328000,
+   "first-release-date": "1981",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "b41f4846-5550-46de-84a0-ed4790f68bfe",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 325000,
+   "first-release-date": "2002-06",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "c4a04d04-aaba-447d-83a6-ecfe5d18e3cc",
+     "status": "Official",
+     "date": "2002-06",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "dc6b33ac-c649-414d-bd5d-b6403d23969c",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 332000,
+   "first-release-date": "1981",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "5032df80-9baf-44f2-b20f-6058ae79a93d",
+     "status": "Official",
+     "date": "1981",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "80bc6033-c749-4497-a7db-b8105e89c013",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 341000,
+   "first-release-date": "1994",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "8493644d-4f83-41f8-b3cc-00543dd25283",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 359000,
+   "first-release-date": "2002",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "f8b9df9b-eea0-4c26-82ae-f0d719132cf8",
+     "status": "Official",
+     "date": "2002",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "5e45ef6c-1920-4949-b8fb-2347e1b33c0d",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "first-release-date": "1976-04-04",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "f8066fb5-8fd2-490c-ac09-11973104cc39",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 327000,
+   "first-release-date": "1994",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "a897adf5-d0b0-4827-9a88-90a3519a8a52",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 319000,
+   "first-release-date": "2000",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "79e6c130-6e1b-4bf9-b395-aaebf753bae3",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 304826,
+   "disambiguation": "live, 1982/1986: Hallenstadion, Zürich, Switzerland",
+   "first-release-date": "1991",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "cc3e8691-321f-49af-98a1-d4a11f363e1d",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 145800,
+   "disambiguation": "live",
+   "first-release-date": "1991-03-01",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "9b52909a-3889-468f-bf2a-362cdf3cf6ca",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 330000,
+   "disambiguation": "live, 1977-05-12: Broendby Hall, Copenhagen, Denmark",
+   "first-release-date": "1977",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "e1cb5b29-8a4c-46e0-b754-25e780a8a29e",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 345000,
+   "disambiguation": "live, 1985-05-11: Tokyo, Japan",
+   "first-release-date": "1993",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "a6c664ae-6634-46dd-a0d0-17dfad8c6b2b",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 365000,
+   "disambiguation": "live, 1992-04-20: Wembley Stadium, London, UK",
+   "first-release-date": "2002-07",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    },
+    {
+     "name": "Elton John",
+     "artist": {
+      "id": "b83bc61f-8451-4a5d-8b8e-7e9ed295e822"
+     }
+    },
+    {
+     "name": "Axl Rose",
+     "artist": {
+      "id": "db4da9ba-c52b-4df9-876f-7c6db3582256"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "89d3337e-947b-4249-8fc5-910bc4495338",
+     "status": "Official",
+     "date": "2002",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "275a9c54-8862-46dd-bcd3-1658a39c310b",
+     "status": "Official",
+     "date": "2002",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "aff72b85-cf9a-4c6c-a09a-bf66ea2641e7",
+     "status": "Official",
+     "date": "2002-07",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "de3b0879-2f20-4f5f-abee-68c5cd8075df",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 314000,
+   "disambiguation": "live, 1977‐03‐13: Seattle Center Arena, Seattle, WA, USA",
+   "first-release-date": "1993",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "85a7e40b-11a1-4f44-bb63-af26f6a2f723",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "first-release-date": "1976-04-04",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "e14a8c70-b4c3-43f1-b4fe-42f93c722289",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "first-release-date": "1994",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "c8ff6c7d-de4d-4772-ab8a-d2797aa89227",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 328333,
+   "disambiguation": "live, 1992-04-20: Wembley Stadium, London, UK",
+   "first-release-date": "1992",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    },
+    {
+     "name": "Elton John",
+     "artist": {
+      "id": "b83bc61f-8451-4a5d-8b8e-7e9ed295e822"
+     }
+    },
+    {
+     "name": "Axl Rose",
+     "artist": {
+      "id": "db4da9ba-c52b-4df9-876f-7c6db3582256"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "69fd909a-3141-4ef9-8ebe-28aa688efd58",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "first-release-date": "1998",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "e57ce992-4452-47d4-80f9-0d0f17fc9d33",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 354000,
+   "first-release-date": "2002",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "b1a9c0e9-d987-4042-ae91-78d6a3267d69",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 355106,
+   "first-release-date": "1975-11-21",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "c7b58f24-5758-41a2-a918-8fd793785b91",
+     "status": "Official",
+     "date": "1975",
+     "release-group": {
+      "primary-type": "Album"
+     }
+    },
+    {
+     "id": "fecc857d-61fd-4ecf-8b3c-d101952c202d",
+     "status": "Official",
+     "date": "1975",
+     "release-group": {
+      "primary-type": "Single"
+     }
+    },
+    {
+     "id": "3f8de1ad-8578-4378-8817-a192e974dfe3",
+     "status": "Official",
+     "date": "1975",
+     "release-group": {
+      "primary-type": "Single"
+     }
+    },
+    {
+     "id": "b31739ea-db2f-4fa2-aa22-9a99e1543376",
+     "status": "Official",
+     "date": "1975",
+     "release-group": {
+      "primary-type": "Album"
+     }
+    },
+    {
+     "id": "e3ca0eae-e42b-497a-b950-af94dca1b2bf",
+     "status": "Official",
+     "date": "1975",
+     "release-group": {
+      "primary-type": "Album"
+     }
+    }
+   ]
+  },
+  {
+   "id": "9b310a50-db21-43a9-8386-1952c5982f01",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 314506,
+   "first-release-date": "1991",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "41371bec-026d-4870-be67-625f9b2551ca",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 356000,
+   "disambiguation": "2002 5.1 mix",
+   "first-release-date": "2002",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "a8f9aae5-4b43-3729-bfa0-890e639ddec2",
+     "status": "Official",
+     "date": "2002",
+     "release-group": {
+      "primary-type": "Album"
+     }
+    },
+    {
+     "id": "4dff2c59-0907-4a36-b18b-462a17909d35",
+     "status": "Official",
+     "date": "2013",
+     "release-group": {
+      "primary-type": "Album"
+     }
+    }
+   ]
+  },
+  {
+   "id": "40041b26-3edd-4ccc-aab4-32502638f145",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 320173,
+   "disambiguation": "live",
+   "first-release-date": "1992-01",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "f1248820-11bf-4c35-8b70-0660b05325e5",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 338333,
+   "disambiguation": "live, 1985-05-11: Yoyogi Auditorium, Tokyo, Japan",
+   "first-release-date": "1992",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "b4302b20-4ae4-4fa7-8c1a-33ffe0bb9c4a",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 326000,
+   "first-release-date": "1992",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "6de5e6f4-6b4e-4e44-ba8c-f7efe352e081",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 330666,
+   "disambiguation": "live, 1981-11-(24-25): Montreal Forum, Montreal, Canada",
+   "first-release-date": "1997-12-16",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "f51385bc-dbd0-40dc-9a96-80e013692d45",
+     "status": "Official",
+     "date": "1997-12-16",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "7c75625e-73a5-4439-8159-ca233389ba62",
+     "status": "Official",
+     "date": "2007",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "7bd09e3f-b33c-48f9-ac24-b561e0261997",
+     "status": "Official",
+     "date": "2007-10-29",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    },
+    {
+     "id": "35c58e93-8ebf-461e-848a-e0d3ea99a14e",
+     "status": "Official",
+     "date": "2007-10-30",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "5c5e6e29-a48c-4050-a0f8-898e0a92ef0b",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 167000,
+   "disambiguation": "live, 1985-07-13: Wembley Stadium, London, UK",
+   "first-release-date": "1985-07-13",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "3b843653-3040-4f10-89c1-94dc40da27ed",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 322933,
+   "first-release-date": "1992",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "225021ab-4e4d-41f9-8b04-1fb7abc124dd",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "first-release-date": "1995",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "36625188-90ff-4118-8db4-1458a205520b",
+     "status": "Official",
+     "date": "1995",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "2372681e-4d45-4b7e-87de-eb73b38b828a",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "disambiguation": "live, 1992-04-20: Wembley Stadium, London, UK",
+   "first-release-date": "1992-11-23",
+   "artist-credit": [
+    {
+     "name": "Elton John",
+     "artist": {
+      "id": "b83bc61f-8451-4a5d-8b8e-7e9ed295e822"
+     }
+    },
+    {
+     "name": "Axl Rose",
+     "artist": {
+      "id": "db4da9ba-c52b-4df9-876f-7c6db3582256"
+     }
+    },
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "c155216e-d611-4f62-a1f3-9a44c237f567",
+     "status": "Official",
+     "date": "1992-11-23",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "d36e9863-b289-4b2e-8683-a28fdaf66617",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 365000,
+   "disambiguation": "live, 2002-06-03: Buckingham Palace, London, England, UK",
+   "first-release-date": "2002",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    },
+    {
+     "name": "The London Cast of the Musical ‘We Will Rock You’",
+     "artist": {
+      "id": "a0ef7e1d-44ff-4039-9435-7d5fefdeecc9"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "b32c16d1-7f64-4b50-9c76-17748136225c",
+     "status": "Official",
+     "date": "2002",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "adbab46f-fdfa-4784-b34a-fe7771af1d24",
+   "score": 100,
+   "title": "Bohemian Rhapsody",
+   "length": 314506,
+   "disambiguation": "live, 1977: USA",
+   "first-release-date": "1993",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "a1e63b5e-d73d-40d8-867b-7aeed46955e1",
+   "score": 91,
+   "title": "Intro: Bohemian Rhapsody",
+   "first-release-date": "1976-04-04",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "e49bb569-7ac6-41b0-ab98-947f3329cfdf",
+   "score": 85,
+   "title": "Stage Preparations (Bohemian Rhapsody)",
+   "first-release-date": "1992-11-23",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "c155216e-d611-4f62-a1f3-9a44c237f567",
+     "status": "Official",
+     "date": "1992-11-23",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "f172ddbe-6a07-47e5-8b97-a5ebbaa5578e",
+   "score": 80,
+   "title": "Bohemian Rhapsody (rare vinyl version)",
+   "length": 184000,
+   "first-release-date": "1991",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  },
+  {
+   "id": "61c3dbbe-30f3-4915-9e07-0adbcc8f3f27",
+   "score": 63,
+   "title": "Medley: Bohemian Rhapsody / Killer Queen / The March of the Black Queen / Bohemian Rhapsody (Reprise) / Bring Back That Leroy Brown",
+   "length": 505000,
+   "first-release-date": "1991",
+   "artist-credit": [
+    {
+     "name": "Queen",
+     "artist": {
+      "id": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+     }
+    }
+   ],
+   "releases": []
+  }
+ ]
+}

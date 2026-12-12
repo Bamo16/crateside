@@ -151,7 +151,7 @@ this pipeline is *for*, and cutting the instructions an agent reasons from to sa
 how you get cheap wrong answers. Revisit only with a verdict-quality check to compare against.
 
 **Resuming one conversation across tracks.** Already tried and reverted in `37bf523`. The
-shared prefix worth amortising is ~50k paid once per track; the previous track's history is
+shared prefix worth amortizing is ~50k paid once per track; the previous track's history is
 ~90k paid *per turn*. **Do not re-propose without new measurements** — and note that the
 measurements that killed it were the double-counted ones, so the effect was real but its
 magnitude was overstated like everything else here.
@@ -209,6 +209,25 @@ is the number; `five_hour.resets_at` says when it stops mattering. Verified work
 **The token is a live credential.** Read it at the moment of the call, never log it, never put
 it in an error message shown in the UI, and never send it anywhere but Anthropic.
 
+**One shared reading (#252).** The endpoint refuses callers that ask too often (429 from 14:34 on
+2026-12-05), so `QuotaReader` and Bamo's Claude Code hook (`hooks/usage.mjs` in his coordination
+repo) keep their last reading in one cache file, `~/.claude/usage/state.json`. It is a shared cache
+by convention, owned by neither: each works alone and neither needs the other.
+
+- **Fresh for 2 minutes.** A reading whose `fetched_at` is under 2 minutes old is used as it is,
+  with no request. Older, the caller fetches (crateside under a lock, so concurrent tabs, the guard
+  and the spend-down share one request) and writes the result back.
+- **Back off 5 minutes after a refusal.** A refused or failed fetch adds `error` (`usage http 429`)
+  and `failed_at` to the file, keeps the last good numbers, and nobody asks again for 5 minutes.
+  The dashboard's refresh button forces a read, at most once a minute, and not inside that back-off.
+- **Missing or unusable is not an error.** No file or folder: fetch, and create both. Unreadable,
+  not JSON, or a shape that holds no windows: ignore it and fetch.
+- **The shape** is the one the hook reduces the response to: `fetched_at` (ISO-8601 UTC);
+  `session` and `weekly`, each the endpoint's `limits[]` entry (`kind`, `percent`, `resets_at`,
+  plus `percent_precise` when known); `week_started_at`; `scoped` (a list of `name`, `percent`,
+  `resets_at`); and after a refusal `error` and `failed_at`. A writer keeps fields it does not
+  know. crateside reads `percent_precise` before `percent`.
+
 ### The largest clean sample — 2026-09-03
 
 Twelve tracks judged in a single run, read off the meter at both ends: **17% → 81%**. Sixty-four
@@ -227,7 +246,7 @@ Claude quota.
 The two clean samples agree to a tenth of a point, on runs of five and twelve tracks taken a day
 apart. **The first batch is the outlier and its own row says why** — an uncertain start and an
 unrelated question in the window. Treat 5.3–5.4% as the figure and the earlier 6.4–6.6% as the
-noise it was labelled as at the time.
+noise it was labeled as at the time.
 
 That tightens the window estimate: at 5.3% a track, a five-hour window is **about 18 tracks**
 rather than the 15–18 recorded above from the weaker pair.
@@ -235,14 +254,14 @@ rather than the 15–18 recorded above from the weaker pair.
 *Corrected in place, hours after being written: this section first recorded the sample as an
 **upper bound**, on the reasoning that a Claude Code session had been working on the same account
 inside the same window and its usage would be inside the sixty-four points. Plausible, and wrong —
-that session was idle across the whole interval, which the user confirmed when they read it. The
+that session was idle across the whole interval, which was confirmed on checking it. The
 premise was inferred rather than checked, which is the exact failure [ADR 0002](0002-there-is-no-warped-signal.md)'s
 postscript names: a fact about someone else's tools or habits is a fact to check with them. Worth
 leaving visible here, because this file already documents one measurement that was wrong for a
 different reason, and a caveat invented out of caution is still a caveat that was not measured.*
 
 There is a robust alternative worth knowing, because it needs no credential and cannot break:
-every verdict run already returns exact `modelUsage` and `total_cost_usd` in its result JSON, so
+every verdict run already returns exact `modelUsage` and `usage` token counts in its result JSON, so
 crateside can account for its own spend precisely. What that cannot know is the denominator, or
 what the user spent in their own interactive sessions — which is exactly why the meter is worth
 reading despite being undocumented.

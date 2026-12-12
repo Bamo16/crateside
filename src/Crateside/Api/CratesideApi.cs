@@ -1,0 +1,541 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Crateside.Core.Marks;
+using Crateside.Core.Tracks;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using Scalar.AspNetCore;
+
+namespace Crateside.Api;
+
+/// <summary>The JSON API under <c>/api</c>: what the pages read, serialized as they read it (#167), and named actions (#172).</summary>
+public static class CratesideApi
+{
+    /// <summary>How old the rows may be before a request rebuilds them first, as the pages allow.</summary>
+    private static readonly TimeSpan Freshness = TimeSpan.FromSeconds(30);
+
+    public static IServiceCollection AddCratesideApi(this IServiceCollection services)
+    {
+        services.ConfigureHttpJsonOptions(options =>
+        {
+            options.SerializerOptions.TypeInfoResolverChain.Insert(0, ApiJsonContext.Default);
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+            options.SerializerOptions.IncludeFields = true;
+        });
+        // Binding failures throw in every environment, so ApiBindingErrors answers them with a body.
+        services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+        services.AddOpenApi(options =>
+            options.AddDocumentTransformer(
+                (document, _, _) =>
+                {
+                    document.Info.Title = "crateside";
+                    document.Info.Description =
+                        "JSON over what crateside's pages show and a few named actions, on localhost only. See docs/api.md.";
+
+                    return Task.CompletedTask;
+                }
+            )
+        );
+
+        return services;
+    }
+
+    /// <summary>The endpoints, the OpenAPI document at <c>/openapi/v1.json</c>, and Scalar at <c>/scalar</c>.</summary>
+    public static IEndpointRouteBuilder MapCratesideApi(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapOpenApi();
+        endpoints.MapScalarApiReference(options => options.WithTitle("crateside API"));
+
+        var tracks = endpoints.MapGroup("/api/tracks").WithTags("Tracks");
+
+        tracks
+            .MapGet(string.Empty, ListAsync)
+            .WithName("ListTracks")
+            .WithSummary("The Tracks page's rows, narrowed as its filters narrow them.");
+        tracks
+            .MapGet("/{trackKey}", ReadAsync)
+            .WithName("GetTrack")
+            .WithSummary(
+                "One track: its row, verdict evidence, job history, stems with their warps, and its store records."
+            );
+
+        tracks
+            .MapPost("/{trackKey}/rejudge", RejudgeAsync)
+            .WithName("RejudgeTrack")
+            .WithSummary(
+                "Queue a re-judge of a track, or judge chosen stretches of it now, recorded under who asked."
+            );
+
+        tracks
+            .MapPost("/{trackKey}/rename", RenameAsync)
+            .WithName("RenameTrack")
+            .WithSummary(
+                "Rename a song as the song page's rename button does, recorded under who asked; dryRun=true returns the plan and changes nothing."
+            );
+
+        tracks
+            .MapPost("/{trackKey}/warp", ApplyWarpAsync)
+            .WithName("ApplyTrackWarp")
+            .WithSummary(
+                "Save a marker list over the track's warp as the warp view's Save does: the same stems, copies, backups and records. Returns a save id for undo."
+            )
+            .Produces<WarpSavedResult>()
+            .Produces<WarpRefusal>(StatusCodes.Status400BadRequest)
+            .Produces<WarpRefusal>(StatusCodes.Status409Conflict)
+            .Produces<WarpRefusal>(StatusCodes.Status412PreconditionFailed)
+            .Produces<WarpRefusal>(StatusCodes.Status422UnprocessableEntity);
+        tracks
+            .MapPost("/{trackKey}/warp/undo", UndoWarpAsync)
+            .WithName("UndoTrackWarp")
+            .WithSummary(
+                "Put back every sidecar a warp save wrote, as the warp view's Undo does; the save is remembered until the app restarts."
+            )
+            .Produces<WarpUndone>()
+            .Produces<WarpRefusal>(StatusCodes.Status404NotFound)
+            .Produces<WarpRefusal>(StatusCodes.Status412PreconditionFailed);
+
+        tracks.MapMerge();
+
+        tracks
+            .MapPut("/{trackKey}/marks/{mark}", SetMarkAsync)
+            .WithName("SetTrackMark")
+            .WithSummary("Mark a track (ChangesKey or OddBars), recorded under who asked.");
+        tracks
+            .MapDelete("/{trackKey}/marks/{mark}", ClearMarkAsync)
+            .WithName("ClearTrackMark")
+            .WithSummary("Clear a track's mark, recorded under who asked.");
+
+        tracks
+            .MapPost("/{trackKey}/measuring-exclusions", MarkNotFitAsync)
+            .WithName("MarkTrackNotFitForMeasuring")
+            .WithSummary(
+                "Mark the whole track, or one stretch of it, as not fit for measuring detectors, with the reason, recorded under who asked."
+            );
+        tracks
+            .MapDelete("/{trackKey}/measuring-exclusions", LiftNotFitAsync)
+            .WithName("LiftTrackNotFitForMeasuring")
+            .WithSummary(
+                "Lift one marked stretch (give its range, or startSeconds and endSeconds), or the whole mark when none is given, recorded under who asked."
+            );
+
+        endpoints
+            .MapGet("/api/stages", ReadStagesAsync)
+            .WithTags("Stages")
+            .WithName("ListStages")
+            .WithSummary(
+                "Each worker's state and, for every track waiting on it, whether the selector picks it and why not."
+            );
+
+        endpoints
+            .MapGet("/api/measuring-exclusions", ReadExclusionsAsync)
+            .WithTags("Tracks")
+            .WithName("ListMeasuringExclusions")
+            .WithSummary(
+                "The tracks, and stretches of tracks, marked as not fit for measuring detectors, by video ID."
+            );
+
+        return endpoints;
+    }
+
+    private static async Task<
+        Results<Accepted<RejudgeAccepted>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > RejudgeAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        RejudgeRequest request,
+        TracksService tracks,
+        IRejudgeRequests rejudges,
+        CancellationToken ct
+    )
+    {
+        await tracks.EnsureFreshAsync(Freshness, ct);
+
+        if (
+            tracks.Current?.Rows.FirstOrDefault(row =>
+                row.TrackKey.Equals(trackKey, StringComparison.Ordinal)
+            )
+            is not { } found
+        )
+            return TypedResults.NotFound(
+                new ProblemDetails
+                {
+                    Status = StatusCodes.Status404NotFound,
+                    Title = $"crateside has no track for {trackKey}",
+                }
+            );
+
+        return rejudges.Request(found, request) switch
+        {
+            RejudgeOutcome.Accepted(var result) => TypedResults.Accepted(
+                $"/api/tracks/{trackKey}",
+                result
+            ),
+            RejudgeOutcome.Refused(var status, var why) => TypedResults.Problem(
+                why,
+                statusCode: status,
+                title: "The re-judge was not queued"
+            ),
+            _ => throw new UnreachableException(),
+        };
+    }
+
+    private static async Task<
+        Results<Ok<RenameResult>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > RenameAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        RenameRequest request,
+        ITrackRenameRequests renames,
+        TracksService tracks,
+        [Description("Return the plan (files, sets, any refusal) and change nothing.")]
+            bool dryRun = false,
+        CancellationToken ct = default
+    )
+    {
+        await tracks.EnsureFreshAsync(Freshness, ct);
+
+        if (
+            tracks.Current?.Rows.FirstOrDefault(row =>
+                row.TrackKey.Equals(trackKey, StringComparison.Ordinal)
+            )
+            is not { } found
+        )
+            return TypedResults.NotFound(
+                new ProblemDetails
+                {
+                    Status = StatusCodes.Status404NotFound,
+                    Title = $"crateside has no track for {trackKey}",
+                }
+            );
+
+        switch (renames.Request(found, request, dryRun))
+        {
+            case RenameApiOutcome.Done(var result):
+                if (!dryRun)
+                    await tracks.RefreshAsync(ct);
+
+                return TypedResults.Ok(result);
+            case RenameApiOutcome.Refused(var status, var why):
+                return TypedResults.Problem(
+                    why,
+                    statusCode: status,
+                    title: "The rename did not happen"
+                );
+            default:
+                throw new UnreachableException();
+        }
+    }
+
+    private static async Task<IResult> ApplyWarpAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        [FromBody] WarpRequest request,
+        ITrackWarpRequests warps,
+        TracksService tracks,
+        CancellationToken ct
+    )
+    {
+        if (await FindAsync(trackKey, tracks, ct) is not { } found)
+            return UnknownTrack(trackKey);
+
+        var outcome = await warps.ApplyAsync(found, request, ct);
+
+        if (outcome is WarpApiOutcome.Saved)
+            await tracks.RefreshAsync(ct);
+
+        return WarpResult(outcome);
+    }
+
+    private static async Task<IResult> UndoWarpAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        [FromBody] WarpUndoRequest request,
+        ITrackWarpRequests warps,
+        TracksService tracks,
+        CancellationToken ct
+    )
+    {
+        if (await FindAsync(trackKey, tracks, ct) is not { } found)
+            return UnknownTrack(trackKey);
+
+        var outcome = warps.Undo(found, request);
+
+        if (outcome is WarpApiOutcome.Undone)
+            await tracks.RefreshAsync(ct);
+
+        return WarpResult(outcome);
+    }
+
+    private static async Task<TrackRow?> FindAsync(
+        string trackKey,
+        TracksService tracks,
+        CancellationToken ct
+    )
+    {
+        await tracks.EnsureFreshAsync(Freshness, ct);
+
+        return tracks.Current?.Rows.FirstOrDefault(row =>
+            row.TrackKey.Equals(trackKey, StringComparison.Ordinal)
+        );
+    }
+
+    private static IResult UnknownTrack(string trackKey) =>
+        TypedResults.Json(
+            new WarpRefusal
+            {
+                Status = StatusCodes.Status404NotFound,
+                Outcome = "UnknownTrack",
+                Title = $"crateside has no track for {trackKey}",
+            },
+            statusCode: StatusCodes.Status404NotFound
+        );
+
+    private static IResult WarpResult(WarpApiOutcome outcome) =>
+        outcome switch
+        {
+            WarpApiOutcome.Saved(var result) => TypedResults.Ok(result),
+            WarpApiOutcome.Undone => TypedResults.Ok(new WarpUndone()),
+            WarpApiOutcome.Refused refused => TypedResults.Json(
+                new WarpRefusal
+                {
+                    Status = refused.Status,
+                    Outcome = refused.Outcome,
+                    Title = refused.Why,
+                    Stems = refused.Stems,
+                    Stem = refused.Stem,
+                },
+                statusCode: refused.Status
+            ),
+            _ => throw new UnreachableException(),
+        };
+
+    private static Task<
+        Results<Ok<MarkChanged>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > SetMarkAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        [Description("ChangesKey or OddBars.")] string mark,
+        [FromBody] MarkRequest request,
+        TracksService tracks,
+        ITrackMarkRequests marks,
+        CancellationToken ct
+    ) => ChangeMarkAsync(trackKey, mark, marked: true, request, tracks, marks, ct);
+
+    private static Task<
+        Results<Ok<MarkChanged>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > ClearMarkAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        [Description("ChangesKey or OddBars.")] string mark,
+        [FromBody] MarkRequest request,
+        TracksService tracks,
+        ITrackMarkRequests marks,
+        CancellationToken ct
+    ) => ChangeMarkAsync(trackKey, mark, marked: false, request, tracks, marks, ct);
+
+    private static async Task<
+        Results<Ok<MarkChanged>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > ChangeMarkAsync(
+        string trackKey,
+        string mark,
+        bool marked,
+        MarkRequest request,
+        TracksService tracks,
+        ITrackMarkRequests marks,
+        CancellationToken ct
+    )
+    {
+        await tracks.EnsureFreshAsync(Freshness, ct);
+
+        if (
+            tracks.Current?.Rows.FirstOrDefault(row =>
+                row.TrackKey.Equals(trackKey, StringComparison.Ordinal)
+            )
+            is not { } found
+        )
+            return TypedResults.NotFound(
+                new ProblemDetails
+                {
+                    Status = StatusCodes.Status404NotFound,
+                    Title = $"crateside has no track for {trackKey}",
+                }
+            );
+
+        switch (marks.Change(found, mark, marked, request))
+        {
+            case MarkOutcome.Changed(var result):
+                await tracks.RefreshAsync(ct);
+
+                return TypedResults.Ok(result);
+            case MarkOutcome.Refused(var status, var why):
+                return TypedResults.Problem(
+                    why,
+                    statusCode: status,
+                    title: "The mark was not changed"
+                );
+            default:
+                throw new UnreachableException();
+        }
+    }
+
+    private static Task<
+        Results<Ok<TrackExclusion>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > MarkNotFitAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        [FromBody] MeasuringExclusionRequest request,
+        TracksService tracks,
+        IMeasuringExclusionRequests exclusions,
+        CancellationToken ct
+    ) => ChangeExclusionAsync(trackKey, remove: false, request, tracks, exclusions, ct);
+
+    private static Task<
+        Results<Ok<TrackExclusion>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > LiftNotFitAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        [FromBody] MeasuringExclusionRequest request,
+        TracksService tracks,
+        IMeasuringExclusionRequests exclusions,
+        CancellationToken ct
+    ) => ChangeExclusionAsync(trackKey, remove: true, request, tracks, exclusions, ct);
+
+    private static async Task<
+        Results<Ok<TrackExclusion>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > ChangeExclusionAsync(
+        string trackKey,
+        bool remove,
+        MeasuringExclusionRequest request,
+        TracksService tracks,
+        IMeasuringExclusionRequests exclusions,
+        CancellationToken ct
+    )
+    {
+        await tracks.EnsureFreshAsync(Freshness, ct);
+
+        if (
+            tracks.Current?.Rows.FirstOrDefault(row =>
+                row.TrackKey.Equals(trackKey, StringComparison.Ordinal)
+            )
+            is not { } found
+        )
+            return TypedResults.NotFound(
+                new ProblemDetails
+                {
+                    Status = StatusCodes.Status404NotFound,
+                    Title = $"crateside has no track for {trackKey}",
+                }
+            );
+
+        switch (remove ? exclusions.Remove(found, request) : exclusions.Add(found, request))
+        {
+            case MeasuringOutcome.Changed(var result):
+                await tracks.RefreshAsync(ct);
+
+                return TypedResults.Ok(result);
+            case MeasuringOutcome.Refused(var status, var why):
+                return TypedResults.Problem(
+                    why,
+                    statusCode: status,
+                    title: status is StatusCodes.Status404NotFound
+                        ? "No such stretch"
+                        : "Not changed"
+                );
+            default:
+                throw new UnreachableException();
+        }
+    }
+
+    private static async Task<Ok<StagesView>> ReadStagesAsync(
+        IStagesReader stages,
+        CancellationToken ct
+    ) => TypedResults.Ok(await stages.ReadAsync(ct));
+
+    private static async Task<Ok<MeasuringExclusionsView>> ReadExclusionsAsync(
+        TracksService tracks,
+        MeasuringExclusionsReader exclusions,
+        CancellationToken ct
+    )
+    {
+        await tracks.EnsureFreshAsync(Freshness, ct);
+
+        return TypedResults.Ok(exclusions.Read());
+    }
+
+    private static async Task<Results<Ok<TracksView>, ProblemHttpResult>> ListAsync(
+        TracksService tracks,
+        [Description("The Tracks page's view: Unfinished when not given.")]
+            TrackFilter filter = TrackFilter.Unfinished,
+        [Description(
+            "Matches names (any order, ignoring case, accents and punctuation) or a video ID across every track, ignoring the filter, as the page's search does; near matches when nothing matches exactly, with nearMatches true."
+        )]
+            string? search = null,
+        [Description("Only rows tagged with this familiarity.")] string? familiarity = null,
+        CancellationToken ct = default
+    )
+    {
+        await tracks.EnsureFreshAsync(Freshness, ct);
+
+        return tracks.Current is { } view
+            ? TypedResults.Ok(
+                string.IsNullOrWhiteSpace(search)
+                    ? view with
+                    {
+                        Rows = [.. view.Rows.Narrow(filter, familiarity: familiarity)],
+                    }
+                : view.Rows.Search(search) is var found
+                    ? view with
+                    {
+                        Rows = found.Rows,
+                        NearMatches = found.NearMatches,
+                    }
+                : view
+            )
+            : TypedResults.Problem(
+                tracks.LastError,
+                statusCode: StatusCodes.Status503ServiceUnavailable,
+                title: "The rows have not been read yet"
+            );
+    }
+
+    /// <summary>A missing track's 404 carries a body, so the status code pages leave it alone.</summary>
+    private static async Task<Results<Ok<TrackDetails>, NotFound<ProblemDetails>>> ReadAsync(
+        [Description(
+            "The track key, as in /song/{trackKey}: a YouTube video ID, or what ADR 0077 keys any other source by."
+        )]
+            string trackKey,
+        TracksService tracks,
+        TrackDetailsReader details,
+        CancellationToken ct
+    )
+    {
+        await tracks.EnsureFreshAsync(Freshness, ct);
+
+        return details.Read(trackKey) is { } found
+            ? TypedResults.Ok(found)
+            : TypedResults.NotFound(
+                new ProblemDetails
+                {
+                    Status = StatusCodes.Status404NotFound,
+                    Title = $"crateside has no track for {trackKey}",
+                }
+            );
+    }
+}
+
+[JsonSourceGenerationOptions(
+    JsonSerializerDefaults.Web,
+    UseStringEnumConverter = true,
+    IncludeFields = true
+)]
+[JsonSerializable(typeof(TracksView))]
+[JsonSerializable(typeof(TrackDetails))]
+[JsonSerializable(typeof(MeasuringExclusionsView))]
+[JsonSerializable(typeof(StagesView))]
+[JsonSerializable(typeof(RejudgeRequest))]
+[JsonSerializable(typeof(RejudgeAccepted))]
+[JsonSerializable(typeof(RenameRequest))]
+[JsonSerializable(typeof(RenameResult))]
+[JsonSerializable(typeof(Crateside.Core.Orchestration.Edits.MergeReview))]
+[JsonSerializable(typeof(MergeRequest))]
+[JsonSerializable(typeof(MergeResult))]
+[JsonSerializable(typeof(WarpRequest))]
+[JsonSerializable(typeof(WarpUndoRequest))]
+[JsonSerializable(typeof(WarpSavedResult))]
+[JsonSerializable(typeof(WarpRefusal))]
+[JsonSerializable(typeof(WarpUndone))]
+internal sealed partial class ApiJsonContext : JsonSerializerContext { }

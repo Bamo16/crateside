@@ -1,0 +1,37 @@
+/* The two numbers as key-value rows, the result in words (#251); the key wraps before the figures do. */
+.nums {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 8px;
+    row-gap: 4px;
+    align-items: baseline;
+    margin: 2px 0 0;
+}
+
+.num {
+    display: contents;
+}
+
+.num dt {
+    font-size: 11.5px;
+    line-height: 1.35;
+    color: var(--text-60);
+}
+
+.num dd {
+    margin: 0;
+}
+
+.num .figure {
+    grid-column: 2;
+    font-size: 13px;
+    text-align: right;
+    color: var(--text);
+}
+
+.num .result {
+    grid-column: 3;
+    font-size: 11.5px;
+    color: var(--text-50);
+    white-space: nowrap;
+}

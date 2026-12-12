@@ -1,43 +1,483 @@
-@page "/song/{VideoId}"
+@page "/song/{TrackKey}"
+@layout Crateside.Components.Layout.BareLayout
+@rendermode InteractiveServer
+@implements IDisposable
+@using Crateside.Core
 @using Crateside.Core.Ledger
-@inject EvidenceService Evidence
+@using Crateside.Core.Orchestration.Verdict
+@using Crateside.Core.Tempo
+@using Crateside.Core.Tracks
+@using Crateside.Core.Warps
+@using Microsoft.Extensions.Options
+@inject StemWarpReader Warps
+@inject TrackDetailsReader Details
+@inject TracksService Tracks
+@inject IServiceProvider Services
 @inject NavigationManager Navigation
+@inject BarJudging Judging
+@inject PersonsKey Person
+@inject IOptions<JudgeOptions> Judge
+@inject VerdictControl Verdicts
+@inject IJSRuntime Js
 
-<PageTitle>@(_run?.DisplayName ?? "Song") — crateside</PageTitle>
+<PageTitle>@(Name ?? "Track details") · crateside</PageTitle>
 
-<header class="page-header">
-    <div>
-        <a class="back" href="">← Tracks</a>
-        <h1>@(_run?.DisplayName ?? "Unknown song")</h1>
-        <p class="subtitle">
-            Why this key was given, and what it was based on.
-        </p>
-    </div>
-    @if (_run is not null)
+<PageHeader Active="BrandNav.Tab.Tracks" Shape="PageHeader.Shapes.Pin" />
+
+<div class="body">
+    <a class="back" href="tracks">← Tracks</a>
+
+    @if (_row is null && _run is null)
     {
-        <a class="watch" href="@($"https://www.youtube.com/watch?v={VideoId}")"
-           target="_blank" rel="noopener noreferrer">Open on YouTube</a>
+        <h1>Track details</h1>
+        <p class="notice">
+            @(Tracks.Current is null ? "Reading tracks…" : $"crateside has no track for {TrackKey}.")
+        </p>
     }
-</header>
+    else
+    {
+        <header class="hs">
+            <div class="hs-cover"><Cover TrackKey="@TrackKey" Side="320" /></div>
+            <div class="hs-title">
+                <h1 title="@Name">@Name</h1>
+                <p class="meta">@Meta@if (YouTubeId is { } watch)
+                {<text>@(Meta.Length > 0 ? " · " : null)<a href="@($"https://www.youtube.com/watch?v={watch}")" target="_blank" rel="noopener noreferrer">YouTube ↗</a></text>}</p>
+            </div>
 
-@if (_run is null)
-{
-    <div class="notice">
-        <strong>No run recorded for this video.</strong>
-        The ledger has never seen <code>@VideoId</code> — either detect-key has not run for it,
-        or the stem's provenance points at a different video than the one that was judged.
-    </div>
-}
-else
-{
-    <Evidence Run="_run" />
-}
+            <div class="cells @(_row?.IsLibraryOnly is true ? "library-only" : null)">
+                <div class="cell">
+                    <span class="label">@(_row?.IsLibraryOnly is true ? "Key · tagged in Ableton" : "Key")</span>
+                    <div class="line" title="@(Center is { } reasoned ? ModeText.Reason(reasoned, Mixed) : null)">
+                        @if (Center is { } center && ModeText.Lead(center, Mixed) is { } lead)
+                        {
+                            <span class="mono lead">@lead <span class="arrow">→</span></span>
+                        }
+                        <span class="mono value key @(Key is null ? "empty" : null)">@(KeyText.Spell(Key) ?? "—")</span>
+                        @if (KeyText.Camelot(Key) is { } camelot)
+                        {
+                            <span class="mono camelot" title="Camelot code">· @camelot</span>
+                        }
+                    </div>
+                    <span class="note has-tip">
+                        @if (OtherSections is { Count: > 0 })
+                        {
+                            <InfoTip Href="@EvidenceLink" Label="@KeyChangeLabel" OnClick="PickOther">
+                                <ul class="tip-rows">
+                                    @foreach (var part in ListedSections.Take(TipRows))
+                                    {
+                                        <li>
+                                            <ProseText Text="@part.Label" Inline="true" />
+                                            <span class="sep">·</span>
+                                            <span class="mono">@(ModeText.Arrow(part.Center, false) ?? ModeText.Tag(part.Center))</span>
+                                            @if (part.Center == Center)
+                                            {
+                                                <span class="sep">· tag</span>
+                                            }
+                                            else if (part.IsHypothesis)
+                                            {
+                                                <span class="sep">· possible</span>
+                                            }
+                                        </li>
+                                    }
+                                    @if (ListedSections.Count > TipRows)
+                                    {
+                                        <li class="sep">+@(ListedSections.Count - TipRows) more</li>
+                                    }
+                                </ul>
+                            </InfoTip>
+                        }
+                    </span>
+                </div>
+
+                <div class="cell">
+                    <span class="label">Confidence</span>
+                    <div class="line">
+                        <span class="mono value conf @KeyText.ConfidenceTone(Confidence)">@KeyText.Confidence(Confidence)</span>
+                    </div>
+                    <span class="note">
+                        @if (HasEvidenceSection)
+                        {
+                            <a class="basis-line" href="@($"{EvidenceLink}-why")" title="What the verdict rests on">@KeyText.BasisCaption(Verdict) ↓</a>
+                        }
+                        else
+                        {
+                            @KeyText.BasisCaption(Verdict)
+                        }
+                    </span>
+                </div>
+
+                <div class="cell">
+                    <span class="label">BPM</span>
+                    <div class="line">
+                        <span class="mono value bpm @(Tempo is { } toned ? ToneClass(TempoFormat.Tone(toned, _row?.State is TrackState.ReadyToWarp)) : "empty") @(Bpm?.IsApproximate is true ? "approx" : null)">@(Bpm?.Head ?? "—")<span class="zeros">@Bpm?.Zeros</span>@if (Bpm is { Mark: not OffMark.None })
+                        {<OffMarkGlyph Mark="Bpm.Mark" Large="true" />}</span>
+                        @if (_meter is { } meter && meter is not { Numerator: 4, Denominator: 4 })
+                        {
+                            <span class="meter" title="Time signature">@meter.Numerator/@meter.Denominator</span>
+                        }
+                    </div>
+                    <span class="note" title="@Bpm?.Note">@(Bpm?.Note ?? "not measured")</span>
+                </div>
+            </div>
+        </header>
+
+        @if (_row is not null)
+        {
+            <Player Row="_row" Editor="_stems" />
+            <TrackFindings Row="_row" />
+        }
+
+        @if (HasFlow)
+        {
+            <StageFlowStrip Row="_row!" />
+        }
+
+        <div class="columns">
+            <div class="main">
+                @if (_row is not null)
+                {
+                    <section class="samples">
+                        <StemList Editor="_stems" Row="_row" OnSelect="path => _selectedWarp = path" />
+                        @if (!_stems.IsPicking(_row))
+                        {
+                            <MergePanel Row="_row" />
+                        }
+                    </section>
+
+                    <WarpView Row="_row" @bind-SelectedPath="_selectedWarp" Run="_run" OpenRequests="_openRequests" Suggested="_suggested" @bind-SelectedSection="_section" />
+                }
+
+                @if (_row is not null)
+                {
+                    <KeyPicker Row="_row" Run="_run ?? _pending" />
+                }
+
+                <TuningStrip TrackKey="@CutFrom" />
+
+                @if (HasEvidenceSection)
+                {
+                    <section id="evidence" class="evidence-section">
+                        @if (_run is null && _pending is { } pending)
+                        {
+                            <Evidence Run="pending" Row="_row" Tempo="Tempo" Heading="What was found" Summary="Nothing is decided yet: the detectors' readings and the pages the lookup found."
+                                      Withheld="true" Pending="true" Invitation="InviteBlock" />
+                        }
+                        else if (_run is null)
+                        {
+                            <h2 id="evidence-why">Why @Verdicted</h2>
+                            <p class="summary">
+                                Judged @Verdict?.Timestamp.ToLocalTime().ToString("yyyy-MM-dd"), before crateside
+                                kept evidence. The verdict stands; its reasons were not saved.
+                            </p>
+                            @InviteBlock
+                        }
+                        else
+                        {
+                            <Evidence Run="_run" Row="_row" Tempo="Tempo" Heading="@($"Why {HeadingKey}")" Summary="@RunSummary.Of(_run)" Subject="ShareOf(_run)"
+                                      Withheld="Confidence is KeyConfidence.Withheld" Basis="Verdict?.Basis" Judged="@(Verdict is null ? null : ConfidenceNote)"
+                                      KeyReason="@(Center is { } modeCenter ? ModeText.Reason(modeCenter, Mixed) : null)" Invitation="InviteBlock"
+                                      WarpViewLink="@(_row is null ? null : WarpViewLink)" @bind-SelectedSection="_section" />
+                        }
+                    </section>
+                }
+
+                @if (_row is not null)
+                {
+                    <ActivityLog Row="_row" Header="CopyHeader(_row)" />
+                }
+            </div>
+
+            <aside class="rail">
+                @if (ReleaseFacts is { Count: > 0 } facts)
+                {
+                    <section class="release" aria-label="Release">
+                        <h2>Release</h2>
+                        <ul>
+                            @foreach (var fact in facts)
+                            {
+                                <li>@fact</li>
+                            }
+                        </ul>
+                    </section>
+                }
+                @if (_row is not null)
+                {
+                    <SideStack Row="_row" Editor="_stems" OnTrackDetails="true" Uploads="_row.Uploads"
+                               Removed="OnRemoved" />
+                }
+            </aside>
+        </div>
+    }
+</div>
 
 @code {
+    private string WarpViewLink => $"{new Uri(Navigation.Uri).GetLeftPart(UriPartial.Query)}#warp-view";
+
     [Parameter]
-    public required string VideoId { get; set; }
+    public required string TrackKey { get; set; }
 
+    private TrackRow? _row;
     private RunEvidence? _run;
+    private RunEvidence? _pending;
+    private StemEditor _stems = null!;
+    private Timer? _clock;
+    private string? _remembered;
+    private string? _selectedWarp;
+    private int _openRequests;
+    private RunWindow? _suggested;
+    private string? _section;
+    private BarRuler? _meter;
 
-    protected override void OnParametersSet() => _run = Evidence.ForVideoId(VideoId);
+    private LedgerRun? Verdict => _row?.Verdict;
+
+    private ShareSubject? ShareOf(RunEvidence run) =>
+        Name is { } name
+            ? new(name, YouTubeId, HeadingKey, KeyText.ShareHeadline(Verdict?.DecidedBy, Confidence), Bpm?.Text)
+            : null;
+
+    private string? Name => _row?.Title ?? _run?.DisplayName;
+
+    private string? Key => _row is null ? _run?.Key : _row.Key ?? LibraryKey;
+
+    private string Verdicted =>
+        _pending is not null ? "no ruling"
+        : Center is { IsModal: true } modal ? ModeText.Named(modal) : KeyText.Spell(Key) ?? "this verdict";
+
+    /// <summary>The head of Why: the key in full, since the band keeps the short form beside it.</summary>
+    private string HeadingKey =>
+        Confidence is KeyConfidence.Withheld ? "no key"
+        : Center is { } center ? ModeText.Named(center)
+        : Key?.Replace("#", "♯", StringComparison.Ordinal) ?? "this verdict";
+
+    /// <summary>The verdict's tonal center, where it is the one tagged.</summary>
+    private TonalCenter? Center =>
+        _row is null ? _run?.Center : _row.Key is not null ? Verdict?.Center : null;
+
+    private bool Mixed => _row is null ? _run?.Mixed is true : Verdict?.Mixed is true;
+
+    private IReadOnlyList<Section> Sections => _row is null ? _run?.Sections ?? [] : Verdict?.Sections ?? [];
+
+    /// <summary>The stretch the judge proposed for a section: from its start to the next section's, or to the end.</summary>
+    private RunWindow? StretchOf(Section part) =>
+        part.Start is { } start
+            ? new RunWindow(
+                start,
+                Sections.Where(other => other.Start > start).Select(other => other.Start).Min()
+                    ?? double.MaxValue,
+                part.Label,
+                WindowAsker.User
+            )
+            : null;
+
+    private void Suggest(RunWindow stretch)
+    {
+        _suggested = stretch;
+        _openRequests++;
+    }
+
+    /// <summary>The sections the header lists: all of them when there are several, so the primary's key sits beside the others.</summary>
+    private IReadOnlyList<Section> ListedSections => Center is null ? [] : Sections;
+
+    private const int TipRows = 4;
+
+    /// <summary>The sections in another key than the tagged one: what the header's indicator is for.</summary>
+    private IReadOnlyList<Section> OtherSections =>
+        [.. ListedSections.Where(part => part.Center != Center)];
+
+    private string KeyChangeLabel =>
+        OtherSections.Count(part => !part.IsHypothesis) is > 0 and var confirmed
+            ? $"+{confirmed} keys"
+            : "key change?";
+
+    private string EvidenceLink => $"song/{Uri.EscapeDataString(TrackKey)}#evidence";
+
+    private void PickOther() => _section = OtherSections is [{ } only] ? only.Label : null;
+
+    /// <summary>The judge invitation and the "Judge these bars" links for unconfirmed sections, which live under Why this key.</summary>
+    private bool HasInvite =>
+        Judging.Of(TrackKey) is not { IsRunning: true }
+        && (Invitation is not null || OtherSections.Any(part => part.IsHypothesis && StretchOf(part) is not null));
+
+    private RenderFragment? InviteBlock => HasInvite ? InviteMarkup : null;
+
+    private RenderFragment InviteMarkup =>
+        @<div class="invite-block">
+            @if (Invitation is { } invitation)
+            {
+                <span class="invitation">@invitation</span>
+                <a class="outline invite" href="@WarpViewLink" @onclick="() => _openRequests++">Judge from these bars ↓</a>
+            }
+            @foreach (var part in OtherSections.Where(part => part.IsHypothesis && StretchOf(part) is not null))
+            {
+                var proposed = StretchOf(part)!;
+                <span class="invitation">Possible key change at <ProseText Text="@part.Label" Inline="true" />@(part.Start is { } from ? $" from {TempoFormat.Clock(from)}" : null): the judge's reading, unconfirmed.</span>
+                <a class="outline invite" href="@WarpViewLink" @onclick="() => Suggest(proposed)">Judge these bars ↓</a>
+            }
+        </div>;
+
+    /// <summary>The year, where the release has one; the rest of the release line goes to the rail.</summary>
+    private int? Year => _row?.Release?.ReleaseYear ?? _row?.ReleaseFill?.Year;
+
+    private IReadOnlyList<string> ReleaseFacts =>
+        [.. _row?.ReleaseLine.Where(phrase => Year is not { } year || !phrase.StartsWith(year.ToString(), StringComparison.Ordinal)) ?? []];
+
+    /// <summary>A library-only track never ran through crateside, so it has no stages to draw.</summary>
+    private bool HasFlow => _row is { IsLibraryOnly: false };
+
+    private bool HasEvidenceSection => Verdict is not null || _run is not null || _pending is not null;
+
+    private KeyConfidence Confidence => _row?.Confidence ?? KeyConfidence.Unknown;
+
+    /// <summary>When it was judged, and from which of the user's bars where it was judged from some.</summary>
+    private string ConfidenceNote =>
+        (Verdict, _run?.Windows.Where(window => window.AskedBy is WindowAsker.User).ToList()) switch
+        {
+            ({ } judged, [_, ..] yours) when _run!.Timestamp == judged.Timestamp =>
+                $"judged from {JudgeText.Spans(yours)} · {Clock.Ago(judged.Timestamp)}",
+            ({ DecidedBy: DecidedBy.Judge } judged, _) =>
+                $"judged {judged.Timestamp.ToLocalTime():yyyy-MM-dd}",
+            ({ } decided, _) =>
+                $"{KeyText.Byline(decided.DecidedBy)} · {decided.Timestamp.ToLocalTime():yyyy-MM-dd}",
+            _ when _row?.WaitingForPerson is true => "waiting for you",
+            _ when _row is { WaitingForJudge: true, Refusal: { } refusal } row =>
+                refusal.Says(row.Judge),
+            _ when _row is { WaitingForJudge: true, Judge: JudgeStanding.Paused } =>
+                "waiting for the judge or you",
+            _ when _pending is not null => "no ruling yet",
+            _ => "never judged",
+        };
+
+    /// <summary>Why to judge it from bars, where the verdict is withheld or the detectors split and the warp view is there to do it in.</summary>
+    private string? Invitation =>
+        _row is { HasUpload: true, Samples.Count: > 0 } && Judge.Value.IsConfigured
+            ? JudgeText.Invitation(Confidence, _run)
+            : null;
+
+    private TrackTempo? Tempo => _row is null ? TrackTempo.Of(null, null, _run?.Bpm) : _row.Bpm;
+
+    private FormattedTempo? Bpm => Tempo is { } tempo ? TempoFormat.Format(tempo) : null;
+
+    private static string? ToneClass(FigureTone tone) =>
+        tone switch
+        {
+            FigureTone.YourTurn => "ready",
+            FigureTone.Dim => "dim",
+            _ => null,
+        };
+
+    /// <summary>A library-only track has no verdict, so its key is whatever Ableton was told.</summary>
+    private string? LibraryKey =>
+        _row is { IsLibraryOnly: true } row
+            ? row.Samples.Select(sample => sample.AbletonKey).OfType<string>().FirstOrDefault()
+            : null;
+
+    private string Meta
+    {
+        get
+        {
+            string?[] parts =
+            [
+                _row?.Genre is { Genres: [_, ..] genres } ? string.Join(", ", genres) : null,
+                Year?.ToString(),
+                _row is { Uploads.Count: > 1 } ? "upload".ToQuantity(_row.Uploads.Count) : null,
+                _row is { HasUpload: true } && !IsOnYouTube ? "imported file" : null,
+            ];
+
+            return string.Join(" · ", parts.OfType<string>());
+        }
+    }
+
+    private string CutFrom => _row?.Uploads is [{ } first, ..] ? first.TrackKey : TrackKey;
+
+    private bool IsOnYouTube => _row is { HasUpload: true } && TrackKeys.IsVideoId(CutFrom);
+
+    /// <summary>The upload the files are cut from, for the header's link; none for an imported file.</summary>
+    private string? YouTubeId => IsOnYouTube ? CutFrom : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _stems = ActivatorUtilities.CreateInstance<StemEditor>(Services);
+        _stems.Changed += OnStemsChanged;
+        Tracks.Changed += OnChanged;
+        Judging.Changed += OnChanged;
+        Verdicts.Changed += OnChanged;
+
+        await Tracks.EnsureFreshAsync(TimeSpan.FromSeconds(30));
+        Read();
+        await _stems.LoadAsync();
+
+        _clock = new Timer(_ => OnTick(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    protected override void OnParametersSet() => Read();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_row is null || _remembered == TrackKey)
+            return;
+
+        _remembered = TrackKey;
+
+        try
+        {
+            await using var module = await Js.InvokeAsync<IJSObjectReference>("import", "./Components/TrackSearchBox.razor.js");
+            await module.InvokeVoidAsync("remember", TrackKey);
+        }
+        // The circuit is already gone when the tab is closed.
+        catch (JSDisconnectedException) { }
+    }
+
+    public void Dispose()
+    {
+        Tracks.Changed -= OnChanged;
+        Judging.Changed -= OnChanged;
+        Verdicts.Changed -= OnChanged;
+        _stems.Changed -= OnStemsChanged;
+        _stems.Dispose();
+        _clock?.Dispose();
+    }
+
+    // Only a running stage has a clock to move.
+    private void OnTick()
+    {
+        if (_row?.RunningSince is not null)
+            _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnStemsChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnRemoved((string Title, string Note) removed) => Navigation.NavigateTo(string.Empty);
+
+    private void Read()
+    {
+        (_row, _run) = Details.Find(TrackKey);
+        _meter = _row is { Samples.Count: > 0 } ? Warps.GroupOf(_row).Bars : null;
+
+        // Evidence kept before any run is the pending view's, not a verdict's.
+        var beforeRun = _run is { DecidedBy: null };
+        if (beforeRun)
+            _run = null;
+
+        // Pausing judging does not rebuild the rows, so the standing is read live.
+        _row = _row is null ? null : _row with { Judge = Judge.Value.Standing(Verdicts.IsPaused) };
+        _pending = _run is null && _row is { Verdict: null, HasUpload: true }
+            ? Person.PendingFor(BarJudging.OrderFor(_row))
+            : null;
+    }
+
+    // Raised on a worker thread, never the circuit's, so the render is marshalled back.
+    private void OnChanged() =>
+        _ = InvokeAsync(() =>
+        {
+            Read();
+            StateHasChanged();
+        });
+
+    private IReadOnlyList<string> CopyHeader(TrackRow row) =>
+        [
+            row.Title,
+            row.HasUpload ? $"video {row.TrackKey}" : "no source recorded",
+            $"state {row.ChipLabel}",
+            $"verdict {KeyText.Spell(Key) ?? "—"} · {KeyText.Confidence(Confidence)}",
+        ];
 }

@@ -1,5 +1,5 @@
 /* The one declaration of the shared header. The brand column is max-content rather than a fixed
-   width: it was 200px, and adding a tab pushed the nav straight over the neighbouring cell's
+   width: it was 200px, and adding a tab pushed the nav straight over the neighboring cell's
    divider (3fc429e). */
 .top {
     display: grid;
@@ -18,13 +18,112 @@
     margin: 0;
 }
 
+/* One row, as tall as --pin-nav, which what pins beneath it (the player) takes as its own top. */
+.top.pin {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 11;
+    box-sizing: border-box;
+    height: var(--pin-nav);
+    margin: 0 0 1.25rem;
+}
+
+.top.pin ::deep .brand {
+    align-self: center;
+}
+
+.top.pin ::deep .brand-cell {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 26px;
+    padding: 0 22px;
+}
+
+/* The header search (#263) sits in the slot at the brand's line; Pin has no second row, so there it
+   follows the tabs instead. The open bar below 700px covers the header's own height. */
+.top {
+    --bar-h: 95px;
+}
+
+.top.pin {
+    --bar-h: var(--pin-nav);
+}
+
+.top.shade {
+    --bar-h: 100px;
+}
+
+.top.pin ::deep .header-search {
+    position: relative;
+    top: auto;
+    left: auto;
+    flex: none;
+}
+
+.top.pin ::deep .field:focus-within {
+    width: min(420px, calc(100vw - 379px - 22px));
+}
+
+.top.pin ::deep .field .results {
+    right: 0;
+    left: auto;
+}
+
+@media (max-width: 699.98px) {
+    .top.pin ::deep .header-search {
+        width: 32px;
+    }
+
+    .top.pin ::deep .header-search.bar-open {
+        position: fixed;
+        top: 0;
+        right: 0;
+        left: 0;
+        width: auto;
+    }
+
+    .top.pin ::deep .bar-open .field,
+    .top.pin ::deep .bar-open .field:focus-within {
+        top: 5px;
+        right: 62px;
+        left: 22px;
+        width: auto;
+        height: 28px;
+    }
+
+    .top.pin ::deep .bar-open .field .search-box,
+    .top.pin ::deep .bar-open .field .search {
+        height: 28px;
+        font-size: 13px;
+    }
+
+    .top.pin ::deep .bar-open .close-button {
+        top: 3px;
+    }
+
+    .top.pin ::deep .bar-open .field .results {
+        right: auto;
+        left: 0;
+    }
+}
+
 .top.shade {
     position: sticky;
     top: 0;
     z-index: 10;
     /* minmax(0, …) rather than a bare 1fr: a bare one is minmax(auto, 1fr), whose auto floor is
-       the content's own width, so a long song title widened the cell, squeezed its neighbour and
+       the content's own width, so a long song title widened the cell, squeezed its neighbor and
        pushed the quota off the edge behind a horizontal scrollbar. The subject already knows how
        to ellipsize; it was never given the chance. */
     grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr) 300px;
+}
+
+/* Below 900px the two running cells would shrink to ~100px (760px: 102) and their label rows
+   overprint, with the page scrolling sideways. The quota gives up 60px, and the cells' side
+   padding and label rows adjust (Tracks.razor.css). 1000px and wider are untouched. */
+@media (max-width: 899.98px) {
+    .top.shade {
+        grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr) 240px;
+    }
 }
