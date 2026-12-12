@@ -119,35 +119,14 @@ public partial class WarpView
         if (_group is not { Lender: { } lender })
             return new WarpSavePlan.NoWarp();
 
-        var (plan, siblings) = PlanNow(lender.Path);
+        var (plan, siblings) = PlanNow(lender);
         _editSiblings = siblings;
 
         return plan;
     }
 
-    private (WarpSavePlan Plan, WarpSiblings Siblings) PlanNow(string lender)
-    {
-        if (_group is { Lender.IsMixLane: true })
-            return (Editor.PlanFromAdded(AddedFiles()), WarpSiblings.Of([]));
-
-        var guides = Directory.Exists(Paths.KeptWarpGuides)
-            ? Directory.EnumerateFiles(Paths.KeptWarpGuides)
-            : [];
-        var siblings = WarpSiblings.Of(
-            Row.Samples.Select(sample => sample.Path)
-                .Where(sample => sample is { Length: > 0 })
-                .Concat(guides)
-                .Concat(Row.WarpGuidePath is { Length: > 0 } guide ? [guide] : [])
-                .Where(file => !file.EndsWith(".asd", StringComparison.OrdinalIgnoreCase))
-        );
-
-        return (
-            WarpSiblings.Read(lender) is { } song
-                ? Editor.Plan(siblings, song, AddedFiles())
-                : new WarpSavePlan.Failed("its tags do not say which upload it was cut from"),
-            siblings
-        );
-    }
+    private (WarpSavePlan Plan, WarpSiblings Siblings) PlanNow(StemWarp lender) =>
+        RowPlans.PlanFor(Row, lender);
 
     /// <summary>The lanes of the added sources that align to the mix, read when the sidecars are (ADR 0111, rule 22).</summary>
     private IReadOnlyList<AddedLane> AddedLanesNow() =>
@@ -214,30 +193,14 @@ public partial class WarpView
         public double Shift => (double)Reading.Offset.GetValueOrDefault() / Reading.SampleRate;
     }
 
-    private IReadOnlyList<AddedSourceFile> AddedFiles() =>
-        [
-            .. Row
-                .Samples.Where(sample =>
-                    sample
-                        is { Kind: StemKind.Source, Path: { Length: > 0 }, SourceTrackKey: { } key }
-                    && Row.IsAddedSource(key)
-                )
-                .Select(sample => new AddedSourceFile(
-                    sample.Path,
-                    sample.SourceTrackKey!,
-                    sample.Label,
-                    Row.Plan.AddedSources.FirstOrDefault(added =>
-                        added.TrackKey.Equals(sample.SourceTrackKey, StringComparison.Ordinal)
-                    )?.Type
-                )),
-        ];
+    private IReadOnlyList<AddedSourceFile> AddedFiles() => RowWarpPlans.AddedFiles(Row);
 
     private void OpenEdit()
     {
         if (_group is not { Lender: { } lender } || _phase is not Phase.Idle)
             return;
 
-        var (plan, siblings) = PlanNow(lender.Path);
+        var (plan, siblings) = PlanNow(lender);
 
         if (plan is not WarpSavePlan.Ready ready)
         {
@@ -328,7 +291,7 @@ public partial class WarpView
             return;
         }
 
-        var (plan, siblings) = PlanNow(lender.Path);
+        var (plan, siblings) = PlanNow(lender);
 
         if (plan is WarpSavePlan.Ready ready)
             (_plan, _editSiblings) = (ready, siblings);

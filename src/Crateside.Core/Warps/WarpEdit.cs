@@ -22,9 +22,19 @@ public sealed record WarpDraft
     /// <summary>The clip's start as a whole bar number; null leaves it where it is.</summary>
     public int? ClipStartBar { get; init; }
 
-    /// <summary>Whether the draft changes nothing: no shift, nudge, net tempo change or clip start.</summary>
+    /// <summary>
+    /// The markers the warp ends up with, as Live shows them (the hidden last one is derived), replacing the
+    /// ones it has; the shift, nudge and tempo steps are not applied to them. Null keeps the markers.
+    /// </summary>
+    public IReadOnlyList<WarpMarker>? Markers { get; init; }
+
+    /// <summary>Whether the draft changes nothing: no shift, nudge, net tempo change, clip start or markers.</summary>
     public bool IsEmpty =>
-        BarShift is 0 && NudgeMs is 0 && Math.Abs(TempoFactor - 1) < 1e-9 && ClipStartBar is null;
+        BarShift is 0
+        && NudgeMs is 0
+        && Math.Abs(TempoFactor - 1) < 1e-9
+        && ClipStartBar is null
+        && Markers is null;
 
     public double TempoFactor => Tempo.Aggregate(1.0, (factor, step) => factor * step.Factor);
 
@@ -66,13 +76,15 @@ public static class WarpEdit
 
         var edited = file.Warp with
         {
-            Markers =
-            [
-                .. markers.Select(marker => new WarpMarker(
-                    marker.Seconds + draft.NudgeMs / 1000,
-                    Beat(marker.Beat, draft)
-                )),
-            ],
+            Markers = draft.Markers is { Count: > 1 } replacing
+                ? WithHiddenLast(replacing)
+                :
+                [
+                    .. markers.Select(marker => new WarpMarker(
+                        marker.Seconds + draft.NudgeMs / 1000,
+                        Beat(marker.Beat, draft)
+                    )),
+                ],
         };
         var start = ClipStartBeat(file, draft);
         var clip = file.Clip;
@@ -92,6 +104,16 @@ public static class WarpEdit
                 SampleOffset = clip.LoopOn ? start - loopStart : clip.SampleOffset,
             },
         };
+    }
+
+    /// <summary>The markers Live shows with the one it hides after them: 1/32 beat on, at the last stretch's tempo.</summary>
+    private static List<WarpMarker> WithHiddenLast(IReadOnlyList<WarpMarker> shown)
+    {
+        var (before, last) = (shown[^2], shown[^1]);
+        const double step = 1.0 / 32;
+        var seconds = step * (last.Seconds - before.Seconds) / (last.Beat - before.Beat);
+
+        return [.. shown, new WarpMarker(last.Seconds + seconds, last.Beat + step)];
     }
 
     /// <summary>A beat at a time in the audio, extending the first and last stretches past the markers.</summary>

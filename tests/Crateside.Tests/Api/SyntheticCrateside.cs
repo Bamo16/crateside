@@ -23,6 +23,7 @@ using Crateside.Core.Warps;
 using Crateside.Core.WorkLists;
 using Crateside.Tests.Loudness;
 using Crateside.Tests.Tracks;
+using Crateside.Tests.Warps;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -79,6 +80,23 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
     public TrackInstructionStore Instructions { get; private set; } = null!;
 
     public RecordingBarRuns BarRuns { get; } = new();
+
+    /// <summary>Runs between a warp save's plan and its write, where Live could save a sidecar over.</summary>
+    public Action? AfterWarpPlanned { get; set; }
+
+    /// <summary>The judged track's samples; a test adds stems to it before asking the API about them.</summary>
+    public List<TrackSample> JudgedSamples { get; }
+
+    private SyntheticCrateside() =>
+        JudgedSamples = [
+            new TrackSample
+            {
+                Path = Instrumental,
+                Label = "Instrumental - Full",
+                AbletonKey = "F#m",
+                HasDefaultClip = true,
+            },
+        ];
 
     public static async Task<SyntheticCrateside> StartAsync()
     {
@@ -249,16 +267,7 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
                     Verdict = verdict,
                     Familiarity = familiarity.Read()[Song],
                     Marks = marks.Of(Song),
-                    Samples =
-                    [
-                        new TrackSample
-                        {
-                            Path = Instrumental,
-                            Label = "Instrumental - Full",
-                            AbletonKey = "F#m",
-                            HasDefaultClip = true,
-                        },
-                    ],
+                    Samples = JudgedSamples,
                 },
                 new TrackRow { TrackKey = Waiting, Title = "The Examples - Another Song" },
                 new TrackRow
@@ -343,6 +352,37 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
                     }
                 ),
                 Actions
+            )
+        );
+        var backups = new SidecarBackups(WarpBackups, time);
+        var warpEditor = new WarpEditor(
+            written,
+            new SavedWarps(),
+            backups,
+            new WarpActions(
+                new SidecarWriter(
+                    SteadyHits.Decoder,
+                    SteadyHits.Detector(),
+                    written,
+                    new TransientOrigins()
+                ),
+                written,
+                new LiveAnalyses(),
+                backups,
+                time
+            ),
+            time
+        );
+        builder.Services.AddSingleton<ITrackWarpRequests>(
+            new TrackWarpRequests(
+                new RowWarpPlans(
+                    new StemWarpReader(written, new TransientOrigins(), new LiveAnalyses()),
+                    warpEditor,
+                    new Crateside.Core.SourceOffsets.SourceOffsetStore(),
+                    new CratesidePaths()
+                ),
+                warpEditor,
+                _ => AfterWarpPlanned?.Invoke()
             )
         );
         var exclusionsReader = new MeasuringExclusionsReader(_tracks, exclusions);

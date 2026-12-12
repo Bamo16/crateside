@@ -75,6 +75,27 @@ public static class CratesideApi
                 "Rename a song as the song page's rename button does, recorded under who asked; dryRun=true returns the plan and changes nothing."
             );
 
+        tracks
+            .MapPost("/{trackKey}/warp", ApplyWarpAsync)
+            .WithName("ApplyTrackWarp")
+            .WithSummary(
+                "Save a marker list over the track's warp as the warp view's Save does: the same stems, copies, backups and records. Returns a save id for undo."
+            )
+            .Produces<WarpSavedResult>()
+            .Produces<WarpRefusal>(StatusCodes.Status400BadRequest)
+            .Produces<WarpRefusal>(StatusCodes.Status409Conflict)
+            .Produces<WarpRefusal>(StatusCodes.Status412PreconditionFailed)
+            .Produces<WarpRefusal>(StatusCodes.Status422UnprocessableEntity);
+        tracks
+            .MapPost("/{trackKey}/warp/undo", UndoWarpAsync)
+            .WithName("UndoTrackWarp")
+            .WithSummary(
+                "Put back every sidecar a warp save wrote, as the warp view's Undo does; the save is remembered until the app restarts."
+            )
+            .Produces<WarpUndone>()
+            .Produces<WarpRefusal>(StatusCodes.Status404NotFound)
+            .Produces<WarpRefusal>(StatusCodes.Status412PreconditionFailed);
+
         tracks.MapMerge();
 
         tracks
@@ -204,6 +225,87 @@ public static class CratesideApi
                 throw new UnreachableException();
         }
     }
+
+    private static async Task<IResult> ApplyWarpAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        [FromBody] WarpRequest request,
+        ITrackWarpRequests warps,
+        TracksService tracks,
+        CancellationToken ct
+    )
+    {
+        if (await FindAsync(trackKey, tracks, ct) is not { } found)
+            return UnknownTrack(trackKey);
+
+        var outcome = await warps.ApplyAsync(found, request, ct);
+
+        if (outcome is WarpApiOutcome.Saved)
+            await tracks.RefreshAsync(ct);
+
+        return WarpResult(outcome);
+    }
+
+    private static async Task<IResult> UndoWarpAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        [FromBody] WarpUndoRequest request,
+        ITrackWarpRequests warps,
+        TracksService tracks,
+        CancellationToken ct
+    )
+    {
+        if (await FindAsync(trackKey, tracks, ct) is not { } found)
+            return UnknownTrack(trackKey);
+
+        var outcome = warps.Undo(found, request);
+
+        if (outcome is WarpApiOutcome.Undone)
+            await tracks.RefreshAsync(ct);
+
+        return WarpResult(outcome);
+    }
+
+    private static async Task<TrackRow?> FindAsync(
+        string trackKey,
+        TracksService tracks,
+        CancellationToken ct
+    )
+    {
+        await tracks.EnsureFreshAsync(Freshness, ct);
+
+        return tracks.Current?.Rows.FirstOrDefault(row =>
+            row.TrackKey.Equals(trackKey, StringComparison.Ordinal)
+        );
+    }
+
+    private static IResult UnknownTrack(string trackKey) =>
+        TypedResults.Json(
+            new WarpRefusal
+            {
+                Status = StatusCodes.Status404NotFound,
+                Outcome = "UnknownTrack",
+                Title = $"crateside has no track for {trackKey}",
+            },
+            statusCode: StatusCodes.Status404NotFound
+        );
+
+    private static IResult WarpResult(WarpApiOutcome outcome) =>
+        outcome switch
+        {
+            WarpApiOutcome.Saved(var result) => TypedResults.Ok(result),
+            WarpApiOutcome.Undone => TypedResults.Ok(new WarpUndone()),
+            WarpApiOutcome.Refused refused => TypedResults.Json(
+                new WarpRefusal
+                {
+                    Status = refused.Status,
+                    Outcome = refused.Outcome,
+                    Title = refused.Why,
+                    Stems = refused.Stems,
+                    Stem = refused.Stem,
+                },
+                statusCode: refused.Status
+            ),
+            _ => throw new UnreachableException(),
+        };
 
     private static Task<
         Results<Ok<MarkChanged>, NotFound<ProblemDetails>, ProblemHttpResult>
@@ -431,4 +533,9 @@ public static class CratesideApi
 [JsonSerializable(typeof(Crateside.Core.Orchestration.Edits.MergeReview))]
 [JsonSerializable(typeof(MergeRequest))]
 [JsonSerializable(typeof(MergeResult))]
+[JsonSerializable(typeof(WarpRequest))]
+[JsonSerializable(typeof(WarpUndoRequest))]
+[JsonSerializable(typeof(WarpSavedResult))]
+[JsonSerializable(typeof(WarpRefusal))]
+[JsonSerializable(typeof(WarpUndone))]
 internal sealed partial class ApiJsonContext : JsonSerializerContext { }

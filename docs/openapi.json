@@ -251,6 +251,150 @@
         }
       }
     },
+    "/api/tracks/{trackKey}/warp": {
+      "post": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Save a marker list over the track's warp as the warp view's Save does: the same stems, copies, backups and records. Returns a save id for undo.",
+        "operationId": "ApplyTrackWarp",
+        "parameters": [
+          {
+            "name": "trackKey",
+            "in": "path",
+            "description": "The track key, as in /song/{trackKey}.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarpSavedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarpRefusal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarpRefusal"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarpRefusal"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarpRefusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tracks/{trackKey}/warp/undo": {
+      "post": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Put back every sidecar a warp save wrote, as the warp view's Undo does; the save is remembered until the app restarts.",
+        "operationId": "UndoTrackWarp",
+        "parameters": [
+          {
+            "name": "trackKey",
+            "in": "path",
+            "description": "The track key, as in /song/{trackKey}.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarpUndoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarpUndone"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarpRefusal"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarpRefusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tracks/{trackKey}/merge": {
       "get": {
         "tags": [
@@ -6681,6 +6825,109 @@
         },
         "description": "A warp the user saved in Live."
       },
+      "WarpRefusal": {
+        "required": [
+          "status",
+          "outcome",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "outcome": {
+            "type": "string",
+            "description": "BadMarkers, NoWarp, Disagree, Changed, Failed or UnknownSave."
+          },
+          "title": {
+            "type": "string"
+          },
+          "stems": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "For Disagree: the stems holding different warps."
+          },
+          "stem": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For Changed: the sidecar that was saved over."
+          }
+        },
+        "description": "Why a warp action wrote nothing (or, for `Failed`, put back what it had written)."
+      },
+      "WarpRequest": {
+        "type": "object",
+        "properties": {
+          "markers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "The markers Live shows, each `[seconds, beat]`; at least two, both columns strictly increasing."
+          }
+        }
+      },
+      "WarpSavedResult": {
+        "required": [
+          "save",
+          "stems",
+          "lent",
+          "shifted"
+        ],
+        "type": "object",
+        "properties": {
+          "save": {
+            "type": "string",
+            "description": "Names this save for undo, until the app restarts."
+          },
+          "stems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The stems whose sidecars took the markers."
+          },
+          "lent": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The copies crateside lent the warp to, written again from the stems."
+          },
+          "shifted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The added sources whose warps were derived from the new one."
+          }
+        },
+        "description": "What a warp action wrote."
+      },
       "WarpTempo": {
         "required": [
           "bpm",
@@ -6789,6 +7036,26 @@
           }
         },
         "description": "The tempo a finished warp holds, read bar by bar across its default clip (ADR 0038, 0116)."
+      },
+      "WarpUndone": {
+        "type": "object",
+        "properties": {
+          "undone": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WarpUndoRequest": {
+        "type": "object",
+        "properties": {
+          "save": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The `save` a warp action returned."
+          }
+        }
       },
       "WindowAsker": {
         "enum": [

@@ -691,6 +691,29 @@ asked; it is recorded in the song's activity and `actions.jsonl` (`by`) as `Rena
 - What the page refuses is a 409 and nothing changes: a file already holding the new name, an open
   Ableton set that uses the files, a file Live has open. An unknown track is a 404.
 
+## `POST /api/tracks/{trackKey}/warp` and `/warp/undo`
+
+Applies a marker list to the track's warp as the warp view's Save does (#271), through `WarpEditor`:
+the same stems, lending to copies, sidecar backups and records, and the default clip moved with the
+markers. It changes real sidecars, so an agent applies one only on the maintainer's word and never
+against the running app on its own.
+
+```json
+{ "markers": [[0.5, 0], [2.5, 4], [4.5, 8]] }
+```
+
+- **`markers`** are the pairs Live shows, `[seconds, beat]`: at least two, finite, both columns strictly
+  increasing. The hidden last marker is derived. Anything else is a 400.
+- **200** `{ "save": "<id>", "stems": [...], "lent": [...], "shifted": [...] }`: the files written.
+- Nothing is written for: **422** `NoWarp` (no stem holds a warp), **409** `Disagree` (`stems` hold
+  different warps), **412** `Changed` (`stem` was saved over in Live since the plan). **500** `Failed`
+  puts back what it had written. An unknown track is a 404.
+
+`POST .../warp/undo` with `{ "save": "<id>" }` puts every sidecar the save wrote back as it was: 200
+`{ "undone": true }`, or 412 `Changed` (`stem`; nothing touched) when Live saved over one since. An
+unknown save, or one made for another track, is a 404. A save stays undoable until the app restarts;
+after a restart Undo answers 404, and the backups the save made stay in the warp backups folder.
+
 ## `GET` and `POST /api/tracks/{trackKey}/merge`
 
 The merged instrumental (ADR 0125, #39), as the song page's *Merge instrumental* panel does it. It needs

@@ -583,6 +583,8 @@ public static class ServiceRegistration
         services.AddSingleton<RetypedWarps>();
         services.AddSingleton<SavedWarps>();
         services.AddSingleton<WarpEditor>();
+        services.AddSingleton<RowWarpPlans>();
+        services.AddSingleton<ITrackWarpRequests, TrackWarpRequests>();
         services.AddSingleton<SidecarBackups>();
         services.AddSingleton<WarpRecords>();
         services.AddSingleton<RenameRecordRepair>();

@@ -28,6 +28,7 @@
 @inject IOptions<WarpOptions> WarpOptions
 @inject IJSRuntime Js
 @inject WarpEditor Editor
+@inject RowWarpPlans RowPlans
 @inject NavigationManager Nav
 
 <NavigationLock OnBeforeInternalNavigation="OnLeavingAsync" ConfirmExternalNavigation="IsDirty" />
@@ -1370,21 +1371,7 @@
             return undoMoved;
 
         _stamp = stamp;
-        var stems = paths.Select(Reader.Read).ToList();
-
-        _mixLane = null;
-
-        if (
-            stems.All(stem => !stem.IsWarped)
-            && WarpEditor.MixLaneOf(AddedFiles(), Offsets) is { } lane
-            && Reader.MixLaneOf(lane) is { } mix
-        )
-        {
-            _mixLane = lane;
-            stems.Insert(0, mix);
-        }
-
-        _group = WarpGroup.Of(stems);
+        (_group, _mixLane) = RowPlans.GroupOf(Row);
         _added = AddedLanesNow();
         _offGrid = _group.Lender is { } lender ? WarpTrueUp.Check(lender) : null;
 
