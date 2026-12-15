@@ -1,0 +1,21 @@
+frame:1722 pts:1763328 pts_time:39.984762
+lavfi.beatdetect.bpm=119.99554
+lavfi.beatdetect.confidence=0.705
+lavfi.beatdetect.beat_interval_ms=500.0186
+lavfi.beatdetect.beat_offset_ms=489.20
+lavfi.beatdetect.candidate0=40.005:0.306:973.7
+lavfi.beatdetect.candidate1=119.954:0.913:467.8
+lavfi.beatdetect.candidate2=60.005:0.441:977.6
+lavfi.beatdetect.candidate3=80.009:0.108:223.8
+lavfi.beatdetect.candidate4=47.994:0.093:726.2
+lavfi.beatdetect.phase_noise_ms=0.11
+lavfi.beatdetect.phase_bpm=119.99974
+lavfi.beatdetect.tempo_segment0=0:39975:119.99554
+lavfi.beatdetect.tempo_wander=0.003
+lavfi.beatdetect.beats_grid_ms=0.8
+lavfi.beatdetect.beats_grid_share=1.000
+lavfi.beatdetect.downbeat_offset_ms=489.20
+lavfi.beatdetect.beats_per_bar=4
+lavfi.beatdetect.downbeat_confidence=0.379
+lavfi.beatdetect.final=1
+lavfi.beatdetect.version=1.9.0
