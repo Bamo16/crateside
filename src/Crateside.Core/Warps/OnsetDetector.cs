@@ -14,7 +14,7 @@ public sealed class OnsetDetector(OnsetSettings? settings = null) : ITransientDe
     private readonly OnsetSettings _settings = settings ?? new OnsetSettings();
 
     /// <summary>Raise it whenever a change moves what the detector finds.</summary>
-    public string Version => "onsets 2";
+    public string Version => "onsets 3";
 
     public IReadOnlyList<Transient> Detect(DecodedAudio audio)
     {
@@ -254,9 +254,15 @@ public sealed class OnsetDetector(OnsetSettings? settings = null) : ITransientDe
 
         // Halfway up the rise in decibels, which is where Live puts a transient on a soft attack
         // as on a sharp one.
+        // The floor counts no lower than FloorCapDb under the peak: a stem split from a mix is
+        // near-silent before a hit, and the halfway point would then sit far before the attack.
+        var peakLevel = MathF.Log10(envelope[peak] + Silence);
         var floorLevel = MathF.Log10(envelope[floor] + Silence);
-        var level =
-            floorLevel + s.AttackFraction * (MathF.Log10(envelope[peak] + Silence) - floorLevel);
+
+        if (s.FloorCapDb is { } cap)
+            floorLevel = MathF.Max(floorLevel, peakLevel - cap / 20);
+
+        var level = floorLevel + s.AttackFraction * (peakLevel - floorLevel);
         var start = peak;
 
         while (start > floor && MathF.Log10(envelope[start - 1] + Silence) > level)
@@ -306,6 +312,9 @@ public sealed record OnsetSettings
 
     /// <summary>Where on the attack's rise, in decibels from its floor (0) to its peak (1), the transient goes.</summary>
     public float AttackFraction { get; init; } = 0.5f;
+
+    /// <summary>The most decibels under its peak an attack's floor may count as; null takes the floor as found (onsets 2).</summary>
+    public float? FloorCapDb { get; init; } = 40;
 }
 
 /// <summary>An in-place radix-2 FFT; the length must be a power of two.</summary>

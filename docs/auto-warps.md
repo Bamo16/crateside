@@ -88,7 +88,8 @@ replaces a lent warp or the user's own.
    (ADR 0048).
 4. **Get the reference stem's transients.** Live's, when that stem has a Live analysis, else
    crateside's own onset detector (`SidecarWriter.TransientsFor`), which marks nothing whose
-   attack never reaches −50 dBFS, so a silent stem has none and gets no beat.
+   attack never reaches −50 dBFS, so a silent stem has none and gets no beat. It places each transient halfway up its attack's rise in decibels, with the floor of the
+   rise no lower than 40 dB under the peak (`onsets 3`, [note](notes/2026-12-16-onsets-3-floor-cap.md)).
 5. **Refine the tempo** on the louder half of those transients: the tempo within ±0.06 BPM of the
    reading, in steps of 0.0005, that best fits them to a 16th-note grid (`GridCheck.Refine`). This
    needs 32 or more transients; with fewer, the reading's tempo is used.
