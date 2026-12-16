@@ -19,6 +19,8 @@ public sealed class VerdictRunnerTests : IDisposable
     private const string TrackKey = "dQw4w9WgXcQ";
     private const string ThinPage =
         "https://www.hooktheory.com/theorytab/view/yes/owner-of-a-lonely-heart-intro";
+    private const string DissentingPage =
+        "https://www.musicnotes.com/sheetmusic/yes/owner-of-a-lonely-heart";
     private const string SwappedTo = "-cuAnMUSN50";
 
     private const string Verdict = """
@@ -462,6 +464,23 @@ public sealed class VerdictRunnerTests : IDisposable
         );
         Assert.Contains(evidence.Lookups[0].Pages, page => page.Url == ThinPage);
         Assert.Equal("timed out", evidence.Lookups[2].Error);
+    }
+
+    [Fact]
+    public async Task A_page_the_verdict_does_not_cite_and_that_states_another_key_is_kept_with_the_run()
+    {
+        GiveEvidence();
+        Pages.WithDissentingPage = true;
+        Session(Verdict);
+
+        await RunAsync();
+
+        var evidence = Ledger.EvidenceFor("yes - owner of a lonely heart")!;
+        var kept = Assert.Single(evidence.Lookups[1].Pages);
+
+        Assert.Equal(DissentingPage, kept.Url);
+        Assert.Equal("F# minor", Assert.Single(kept.Keys).Key);
+        Assert.DoesNotContain(evidence.Sources, source => source.Url == DissentingPage);
     }
 
     [Fact]
@@ -1328,6 +1347,9 @@ public sealed class VerdictRunnerTests : IDisposable
         /// <summary>A second TheoryTab, by one contributor over one section, stating C major.</summary>
         public bool WithThinPage { get; set; }
 
+        /// <summary>A Musicnotes page stating a key other than the verdict's.</summary>
+        public bool WithDissentingPage { get; set; }
+
         /// <summary>The tab parsed at the page the verdict cites.</summary>
         public HooktheoryTab? Tab { get; set; }
 
@@ -1371,7 +1393,20 @@ public sealed class VerdictRunnerTests : IDisposable
                             : Array.Empty<FetchedPage>(),
                     ]
                 ),
-                new("Musicnotes", LookupStatus.NotFound, []),
+                WithDissentingPage
+                    ? new(
+                        "Musicnotes",
+                        LookupStatus.Found,
+                        [
+                            new FetchedPage
+                            {
+                                Site = "Musicnotes",
+                                Url = DissentingPage,
+                                Keys = [new PageKey("F# minor", null, null)],
+                            },
+                        ]
+                    )
+                    : new("Musicnotes", LookupStatus.NotFound, []),
                 new("Ultimate Guitar", LookupStatus.Unreachable, []) { Error = "timed out" },
             ]);
         }
