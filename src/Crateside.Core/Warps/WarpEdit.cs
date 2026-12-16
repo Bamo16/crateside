@@ -77,13 +77,16 @@ public static class WarpEdit
         var edited = file.Warp with
         {
             Markers = draft.Markers is { Count: > 1 } replacing
-                ? WithHiddenLast(replacing)
+                ? Keeping(markers, WithHiddenLast(replacing))
                 :
                 [
-                    .. markers.Select(marker => new WarpMarker(
-                        marker.Seconds + draft.NudgeMs / 1000,
-                        Beat(marker.Beat, draft)
-                    )),
+                    .. markers.Select(marker =>
+                        marker with
+                        {
+                            Seconds = marker.Seconds + draft.NudgeMs / 1000,
+                            Beat = Beat(marker.Beat, draft),
+                        }
+                    ),
                 ],
         };
         var start = ClipStartBeat(file, draft);
@@ -105,6 +108,32 @@ public static class WarpEdit
             },
         };
     }
+
+    /// <summary>Whether two marker lists sit at the same seconds and beats, whatever Live's ids on them.</summary>
+    internal static bool SamePositions(
+        IReadOnlyList<WarpMarker> left,
+        IReadOnlyList<WarpMarker> right
+    ) =>
+        left.Count == right.Count
+        && left.Zip(right).All(pair => pair.First.SamePositionAs(pair.Second));
+
+    /// <summary>
+    /// The edited markers, each one that is where a marker of the file already was taken from the file
+    /// itself, so that Live's id on it survives; a marker the edit made has no id and is numbered on writing.
+    /// </summary>
+    private static List<WarpMarker> Keeping(
+        IReadOnlyList<WarpMarker> original,
+        List<WarpMarker> edited
+    ) =>
+        [
+            .. edited.Select(marker =>
+                original
+                    .Where(was => was.SamePositionAs(marker))
+                    .Cast<WarpMarker?>()
+                    .FirstOrDefault()
+                ?? marker
+            ),
+        ];
 
     /// <summary>The markers Live shows with the one it hides after them: 1/32 beat on, at the last stretch's tempo.</summary>
     private static List<WarpMarker> WithHiddenLast(IReadOnlyList<WarpMarker> shown)

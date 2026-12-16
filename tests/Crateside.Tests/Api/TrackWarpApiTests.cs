@@ -65,7 +65,7 @@ public sealed class TrackWarpApiTests : IAsyncLifetime
             var written = AnalysisFile.Read(sidecar).Warp.Markers;
 
             Assert.Equal(4, written.Count);
-            Assert.Equal(new WarpMarker(4.5, 8), written[2]);
+            Assert.Equal(new WarpMarker(4.5, 8), written[2], MarkerPositions.Comparer);
             Assert.Equal(8.03125, written[3].Beat, 9);
             Assert.Equal(4.515625, written[3].Seconds, 9);
         }

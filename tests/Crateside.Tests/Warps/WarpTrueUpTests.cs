@@ -83,7 +83,11 @@ public sealed class WarpTrueUpTests : IDisposable
 
         await Truer().ApplyAsync(plan, siblings, TestContext.Current.CancellationToken);
 
-        Assert.Equal(Users, AnalysisFile.Read($"{HandWarpedVocal}.asd").Warp.Markers);
+        Assert.Equal(
+            Users,
+            AnalysisFile.Read($"{HandWarpedVocal}.asd").Warp.Markers,
+            MarkerPositions.Comparer
+        );
     }
 
     [Fact]
@@ -264,7 +268,7 @@ public sealed class WarpTrueUpTests : IDisposable
 
         var written = AnalysisFile.Read($"{Instrumental}.asd").Warp;
         Assert.Equal(4.85884350024975, written.SecondsAt(6) ?? 0, 0.005);
-        Assert.Equal(WithoutMe.Markers[..7], written.Markers.Take(7));
+        Assert.Equal(WithoutMe.Markers[..7], written.Markers.Take(7), MarkerPositions.Comparer);
         Assert.Equal(
             WithoutMe.Warp.SecondsAt(WithoutMe.ClipStart) ?? 0,
             written.SecondsAt(WithoutMe.ClipStart) ?? 0,

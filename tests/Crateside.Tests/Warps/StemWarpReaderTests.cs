@@ -109,7 +109,7 @@ public sealed class StemWarpReaderTests : IDisposable
     {
         var stem = Reader().Read(Sibling);
 
-        Assert.Equal(Lent[..^1], stem.Markers);
+        Assert.Equal(Lent[..^1], stem.Markers, MarkerPositions.Comparer);
         Assert.Equal(4, stem.Seconds);
     }
 

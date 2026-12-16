@@ -73,7 +73,7 @@ public sealed class WarpActionsTests : IDisposable
 
         var restored = AnalysisFile.Read($"{Target}.asd");
         Assert.True(restored.IsDefaultClipSaved);
-        Assert.Equal(Lent, restored.Warp.Markers);
+        Assert.Equal(Lent, restored.Warp.Markers, MarkerPositions.Comparer);
         Assert.Equal(LiveFound, restored.Audio.Transients);
         Assert.Equal(Sibling, _written.BorrowedFrom(Target));
         Assert.Null(_waiting.Of(Target));
@@ -99,7 +99,11 @@ public sealed class WarpActionsTests : IDisposable
         Analysis(saved: true, Users).Write($"{Target}.asd");
 
         Assert.Empty(actions.PutBack());
-        Assert.Equal(Users, AnalysisFile.Read($"{Target}.asd").Warp.Markers);
+        Assert.Equal(
+            Users,
+            AnalysisFile.Read($"{Target}.asd").Warp.Markers,
+            MarkerPositions.Comparer
+        );
         Assert.Null(_waiting.Of(Target));
     }
 
@@ -112,7 +116,11 @@ public sealed class WarpActionsTests : IDisposable
             .ReapplyAsync(Target, [Sibling], [], TestContext.Current.CancellationToken);
 
         Assert.IsType<WarpOutcome.Written>(outcome);
-        Assert.Equal(Lent, AnalysisFile.Read($"{Target}.asd").Warp.Markers);
+        Assert.Equal(
+            Lent,
+            AnalysisFile.Read($"{Target}.asd").Warp.Markers,
+            MarkerPositions.Comparer
+        );
         Assert.Equal(
             Users,
             AnalysisFile.Read(Assert.Single(Directory.GetFiles(Backups))).Warp.Markers
@@ -128,7 +136,11 @@ public sealed class WarpActionsTests : IDisposable
             .BorrowAsync(Target, [Sibling], [], TestContext.Current.CancellationToken);
 
         Assert.IsType<WarpOutcome.AlreadyWarped>(outcome);
-        Assert.Equal(Users, AnalysisFile.Read($"{Target}.asd").Warp.Markers);
+        Assert.Equal(
+            Users,
+            AnalysisFile.Read($"{Target}.asd").Warp.Markers,
+            MarkerPositions.Comparer
+        );
     }
 
     private WarpActions Actions() =>

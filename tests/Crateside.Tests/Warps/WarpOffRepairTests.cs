@@ -53,7 +53,11 @@ public sealed class WarpOffRepairTests : IDisposable
 
         foreach (var path in repaired)
         {
-            Assert.Equal(Warp.Off(0).Markers, AnalysisFile.Read($"{path}.asd").Warp.Markers);
+            Assert.Equal(
+                Warp.Off(0).Markers,
+                AnalysisFile.Read($"{path}.asd").Warp.Markers,
+                MarkerPositions.Comparer
+            );
 
             // Every other byte is the original's: the same file with only the pair in its marker list.
             Assert.Equal(
@@ -136,7 +140,11 @@ public sealed class WarpOffRepairTests : IDisposable
         _sets.Open = OpenSet.NotRunning;
 
         Assert.Equal([inUse], repair.Run().Repaired);
-        Assert.Equal(Warp.Off(0).Markers, AnalysisFile.Read($"{inUse}.asd").Warp.Markers);
+        Assert.Equal(
+            Warp.Off(0).Markers,
+            AnalysisFile.Read($"{inUse}.asd").Warp.Markers,
+            MarkerPositions.Comparer
+        );
         Assert.True(repair.IsDone);
     }
 

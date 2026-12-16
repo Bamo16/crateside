@@ -52,7 +52,8 @@ public sealed class WarpEditor(
             var markers = authorities.First(stem => stem.Cut == reference).Analysis!.Warp.Markers;
             var sharing = holders
                 .Where(stem =>
-                    stem.Cut.IsAuthority || stem.Analysis!.Warp.Markers.SequenceEqual(markers)
+                    stem.Cut.IsAuthority
+                    || WarpEdit.SamePositions(stem.Analysis!.Warp.Markers, markers)
                 )
                 .Select(stem => stem.Cut.Path)
                 .ToArray();
@@ -355,7 +356,7 @@ public sealed class WarpEditor(
 
     private static bool SameWarp(AnalysisFile left, AnalysisFile right) =>
         left.DefaultClip == right.DefaultClip
-        && left.Warp.Markers.SequenceEqual(right.Warp.Markers);
+        && WarpEdit.SamePositions(left.Warp.Markers, right.Warp.Markers);
 }
 
 public abstract record WarpSavePlan

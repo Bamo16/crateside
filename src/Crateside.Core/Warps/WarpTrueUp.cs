@@ -58,7 +58,7 @@ public sealed class WarpTrueUp(
                     !cut.IsAuthority
                     && !written.IsCratesides(cut.Path)
                     && Saved(cut.Path) is { } other
-                    && other.Warp.Markers.SequenceEqual(analysis.Warp.Markers)
+                    && WarpEdit.SamePositions(other.Warp.Markers, analysis.Warp.Markers)
                 )
                 .Select(cut => cut.Path);
 
@@ -264,7 +264,7 @@ public sealed class WarpTrueUp(
 
     private static bool SameWarp(AnalysisFile left, AnalysisFile right) =>
         left.DefaultClip == right.DefaultClip
-        && left.Warp.Markers.SequenceEqual(right.Warp.Markers);
+        && WarpEdit.SamePositions(left.Warp.Markers, right.Warp.Markers);
 }
 
 /// <summary>A sidecar as it was when the plan read it.</summary>

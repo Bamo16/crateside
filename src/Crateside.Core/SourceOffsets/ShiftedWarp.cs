@@ -77,10 +77,12 @@ public static class ShiftedWarp
             {
                 Markers =
                 [
-                    .. source.Warp.Markers.Select(marker => new WarpMarker(
-                        marker.Seconds + shift,
-                        marker.Beat
-                    )),
+                    .. source.Warp.Markers.Select(marker =>
+                        marker with
+                        {
+                            Seconds = marker.Seconds + shift,
+                        }
+                    ),
                 ],
             },
         };
@@ -109,7 +111,7 @@ public static class ShiftedWarp
         List<WarpMarker> kept =
         [
             .. markers
-                .Select(marker => new WarpMarker(marker.Seconds - shift, marker.Beat))
+                .Select(marker => marker with { Seconds = marker.Seconds - shift })
                 .Where(marker => marker.Seconds >= 0 && marker.Seconds <= sourceSeconds),
         ];
         var droppedFront = markers.Any(marker => marker.Seconds - shift < 0);

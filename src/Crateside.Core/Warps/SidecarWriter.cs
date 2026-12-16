@@ -200,7 +200,7 @@ public sealed class SidecarWriter(
 
             if (
                 own is { IsAutoWarp: true, Analysis: { Clip.LoopStart: 0 } kept }
-                && kept.Warp.Markers.SequenceEqual(warp.Markers)
+                && WarpEdit.SamePositions(kept.Warp.Markers, warp.Markers)
             )
                 return Refuse(new WarpOutcome.AlreadyWarped());
 
@@ -727,7 +727,7 @@ public sealed class SidecarWriter(
 
     private static bool SameWarp(AnalysisFile left, AnalysisFile right) =>
         left.DefaultClip == right.DefaultClip
-        && left.Warp.Markers.SequenceEqual(right.Warp.Markers);
+        && WarpEdit.SamePositions(left.Warp.Markers, right.Warp.Markers);
 
     private static bool Same(string left, string right) =>
         string.Equals(

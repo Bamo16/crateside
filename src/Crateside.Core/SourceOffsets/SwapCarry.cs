@@ -99,7 +99,7 @@ public static class SwapCarry
 
             if (MovePoint(reading, marker.Seconds) is { } to)
             {
-                moves.Add(new WarpMarker(to, marker.Beat));
+                moves.Add(marker with { Seconds = to });
 
                 continue;
             }

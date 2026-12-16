@@ -49,7 +49,7 @@ public sealed class SidecarWriterTests : IDisposable
         var written = AnalysisFile.Read($"{Target}.asd");
 
         Assert.True(written.IsDefaultClipSaved);
-        Assert.Equal(Markers, written.Warp.Markers);
+        Assert.Equal(Markers, written.Warp.Markers, MarkerPositions.Comparer);
         Assert.Equal(0.75f, written.Audio.Overview.PeakBetween(0, Frames), 2);
         Assert.Equal(Sibling, _written.BorrowedFrom(Target));
     }
@@ -171,7 +171,11 @@ public sealed class SidecarWriterTests : IDisposable
             .BorrowAsync(Target, [Sibling], [earlier], TestContext.Current.CancellationToken);
 
         Assert.Equal(earlier, Assert.IsType<WarpOutcome.Written>(outcome).From);
-        Assert.Equal(shifted, AnalysisFile.Read($"{Target}.asd").Warp.Markers);
+        Assert.Equal(
+            shifted,
+            AnalysisFile.Read($"{Target}.asd").Warp.Markers,
+            MarkerPositions.Comparer
+        );
     }
 
     [Fact]
@@ -187,7 +191,11 @@ public sealed class SidecarWriterTests : IDisposable
             .BorrowAsync(Target, [Sibling], [earlier], TestContext.Current.CancellationToken);
 
         Assert.Equal(Sibling, Assert.IsType<WarpOutcome.Written>(outcome).From);
-        Assert.Equal(Markers, AnalysisFile.Read($"{Target}.asd").Warp.Markers);
+        Assert.Equal(
+            Markers,
+            AnalysisFile.Read($"{Target}.asd").Warp.Markers,
+            MarkerPositions.Comparer
+        );
     }
 
     [Fact]
@@ -279,7 +287,11 @@ public sealed class SidecarWriterTests : IDisposable
 
         Assert.Equal(new WarpOutcome.Unwarped(null, "no beat to put a marker on"), outcome);
         Assert.False(_written.IsAutoWarp(Target));
-        Assert.Equal(Warp.Off(0).Markers, AnalysisFile.Read($"{Target}.asd").Warp.Markers);
+        Assert.Equal(
+            Warp.Off(0).Markers,
+            AnalysisFile.Read($"{Target}.asd").Warp.Markers,
+            MarkerPositions.Comparer
+        );
     }
 
     [Fact]
@@ -590,7 +602,11 @@ public sealed class SidecarWriterTests : IDisposable
             .BorrowAsync(Target, [Sibling], [], TestContext.Current.CancellationToken);
 
         Assert.IsType<WarpOutcome.Written>(outcome);
-        Assert.Equal(Markers, AnalysisFile.Read($"{Target}.asd").Warp.Markers);
+        Assert.Equal(
+            Markers,
+            AnalysisFile.Read($"{Target}.asd").Warp.Markers,
+            MarkerPositions.Comparer
+        );
         Assert.False(_written.IsAutoWarp(Target));
     }
 
@@ -667,7 +683,7 @@ public sealed class SidecarWriterTests : IDisposable
         var written = AnalysisFile.Read($"{Target}.asd");
         Assert.True(written.IsDefaultClipSaved);
         Assert.False(written.Warp.IsWarped);
-        Assert.Equal(Warp.Off(0).Markers, written.Warp.Markers);
+        Assert.Equal(Warp.Off(0).Markers, written.Warp.Markers, MarkerPositions.Comparer);
         Assert.Equal(
             (0.0, 1.0, 1.0, false),
             (
@@ -755,7 +771,7 @@ public sealed class SidecarWriterTests : IDisposable
         );
         var written = AnalysisFile.Read($"{Target}.asd");
         Assert.False(written.Warp.IsWarped);
-        Assert.Equal(Warp.Off(0, 120).Markers, written.Warp.Markers);
+        Assert.Equal(Warp.Off(0, 120).Markers, written.Warp.Markers, MarkerPositions.Comparer);
         Assert.True(_written.Of(Target) is { IsUnwarped: true });
     }
 
@@ -772,7 +788,11 @@ public sealed class SidecarWriterTests : IDisposable
                 ct: TestContext.Current.CancellationToken
             );
 
-        Assert.Equal(Warp.Off(0, 150).Markers, AnalysisFile.Read($"{Target}.asd").Warp.Markers);
+        Assert.Equal(
+            Warp.Off(0, 150).Markers,
+            AnalysisFile.Read($"{Target}.asd").Warp.Markers,
+            MarkerPositions.Comparer
+        );
     }
 
     [Fact]
@@ -853,7 +873,7 @@ public sealed class SidecarWriterTests : IDisposable
         var written = AnalysisFile.Read($"{Target}.asd");
         Assert.Equal(-17.5f, written.Clip.PitchFine);
         Assert.Equal(1, written.Clip.LoopStart);
-        Assert.Equal(Markers, written.Warp.Markers);
+        Assert.Equal(Markers, written.Warp.Markers, MarkerPositions.Comparer);
     }
 
     [Fact]

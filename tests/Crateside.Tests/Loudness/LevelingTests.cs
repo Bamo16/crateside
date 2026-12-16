@@ -54,7 +54,7 @@ public sealed class LevelingTests : IDisposable
 
         var sidecar = AnalysisFile.Read($"{stem}.asd");
         Assert.Equal(Plus6Db, sidecar.Clip.SampleVolume, 4);
-        Assert.Equal(Markers, sidecar.Warp.Markers);
+        Assert.Equal(Markers, sidecar.Warp.Markers, MarkerPositions.Comparer);
         Assert.False(_written.IsCratesides(stem));
     }
 

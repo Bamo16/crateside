@@ -287,7 +287,7 @@ nor a verdict for the video ID:
   the job lines.
 - **`stems`**: each sample on disk, with the keywords and Collections Live holds for it (`tags`,
   null when it holds none) and its parsed sidecar (`warp`): whose warp it is (`owner.kind`), the
-  markers in seconds and beats, the tempo read bar by bar, the default clip and loop in seconds,
+  markers in seconds and beats (with Live's `id` for each, null on a marker crateside made), the tempo read bar by bar, the default clip and loop in seconds,
   and whether Warp is on. Beside that, crateside's own records about the warp: the one it wrote that
   the sidecar still holds (`written`), the one it last wrote even if saved over (`lastWritten`),
   a retype to a truer tempo (`retyped`), and, on `owner` when `kind` is `yours`, the save made from the
@@ -473,11 +473,13 @@ shows no genre.
         "markers": [
           {
             "seconds": 0.5,
-            "beat": 0
+            "beat": 0,
+            "id": 0
           },
           {
             "seconds": 2.5,
-            "beat": 4
+            "beat": 4,
+            "id": 1
           }
         ],
         "tempo": {
