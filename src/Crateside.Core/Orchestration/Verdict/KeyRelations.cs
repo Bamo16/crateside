@@ -7,7 +7,7 @@ namespace Crateside.Core.Orchestration.Verdict;
 internal static class KeyRelations
 {
     private const int MostKeys = 6;
-    private const int ScaleNotes = 7;
+    internal const int ScaleNotes = 7;
 
     private static readonly int[] MajorSteps = [0, 2, 4, 5, 7, 9, 11];
     private static readonly int[] MinorSteps = [0, 2, 3, 5, 7, 8, 10];
@@ -44,7 +44,7 @@ internal static class KeyRelations
     private static IEnumerable<(MusicKey, MusicKey)> Pairs(List<MusicKey> keys) =>
         keys.SelectMany((first, index) => keys.Skip(index + 1).Select(second => (first, second)));
 
-    private static HashSet<int> Notes(MusicKey key) =>
+    internal static HashSet<int> Notes(MusicKey key) =>
         [
             .. (key.Mode is Mode.Major ? MajorSteps : MinorSteps).Select(step =>
                 (key.Chromatic + step) % 12
