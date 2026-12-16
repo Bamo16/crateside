@@ -113,8 +113,11 @@ public sealed class QuotaReader(
 
     private async Task<QuotaSnapshot> Fetch(SharedReading shared, CancellationToken ct)
     {
-        if (ReadAccessToken() is not { Length: > 0 } token)
+        if (ReadCredential() is not { Token.Length: > 0 } credential)
             return shared.Snapshot;
+
+        if (credential.ExpiresAt is { } expires && expires <= Clock.GetUtcNow())
+            return Stale(shared, "token expired");
 
         string? error;
         JsonObject? limits = null;
@@ -122,23 +125,24 @@ public sealed class QuotaReader(
 
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, UsagePath);
+            var response = await Send(credential.Token, ct);
 
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            request.Headers.Add("anthropic-beta", BetaHeader);
+            // Claude Code refreshes the file on its own: read it again once before giving up.
+            if (
+                response.Status == 401
+                && ReadCredential() is { Token.Length: > 0 } renewed
+                && renewed.Token != credential.Token
+            )
+                response = await Send(renewed.Token, ct);
 
-            using var response = await clients.CreateClient(ClientName).SendAsync(request, ct);
-
-            if (!response.IsSuccessStatusCode)
+            if (response.Status is < 200 or > 299)
             {
-                error = $"usage http {(int)response.StatusCode}";
+                error = $"usage http {response.Status}";
             }
             else
             {
-                var payload = await response.Content.ReadAsStringAsync(ct);
-
-                read = Parse(payload);
-                limits = JsonNode.Parse(payload) as JsonObject;
+                read = Parse(response.Payload);
+                limits = JsonNode.Parse(response.Payload) as JsonObject;
                 error = read.IsKnown ? null : "usage unreadable";
             }
         }
@@ -171,6 +175,38 @@ public sealed class QuotaReader(
 
         Save(shared.WithFailure(error ?? "usage unreadable", now));
         Log?.LogWarning("Claude usage fetch refused: {Error}", error);
+
+        return shared.Snapshot with
+        {
+            FailedAt = now,
+            Error = error,
+        };
+    }
+
+    private async Task<(int Status, string Payload)> Send(string token, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, UsagePath);
+
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Add("anthropic-beta", BetaHeader);
+
+        using var response = await clients.CreateClient(ClientName).SendAsync(request, ct);
+
+        return (
+            (int)response.StatusCode,
+            response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(ct) : ""
+        );
+    }
+
+    /// <summary>The last known windows as stale, logging a reason only when it is a new one.</summary>
+    private QuotaSnapshot Stale(SharedReading shared, string error)
+    {
+        var now = Clock.GetUtcNow();
+
+        Save(shared.WithFailure(error, now));
+
+        if (shared.Snapshot.Error != error)
+            Log?.LogWarning("Claude usage not fetched: {Error}", error);
 
         return shared.Snapshot with
         {
@@ -301,9 +337,10 @@ public sealed class QuotaReader(
             : null;
 
     /// <summary>
-    /// The OAuth access token from the Claude Code credentials file. Plaintext on Windows.
+    /// The OAuth access token and its expiry from the Claude Code credentials file, which is only
+    /// ever read. Plaintext on Windows.
     /// </summary>
-    private string? ReadAccessToken()
+    private Credential? ReadCredential()
     {
         try
         {
@@ -312,11 +349,21 @@ public sealed class QuotaReader(
 
             using var document = JsonDocument.Parse(File.ReadAllText(CredentialsPath));
 
-            return
-                document.RootElement.TryGetProperty("claudeAiOauth", out var oauth)
-                && oauth.TryGetProperty("accessToken", out var token)
-                ? token.GetString()
-                : null;
+            if (
+                !document.RootElement.TryGetProperty("claudeAiOauth", out var oauth)
+                || !oauth.TryGetProperty("accessToken", out var token)
+                || token.GetString() is not { } text
+            )
+                return null;
+
+            DateTimeOffset? expires =
+                oauth.TryGetProperty("expiresAt", out var at)
+                && at.ValueKind is JsonValueKind.Number
+                && at.TryGetInt64(out var millis)
+                    ? DateTimeOffset.FromUnixTimeMilliseconds(millis)
+                    : null;
+
+            return new Credential(text, expires);
         }
         catch (Exception ex)
             when (ex is IOException or JsonException or UnauthorizedAccessException)
@@ -324,6 +371,8 @@ public sealed class QuotaReader(
             return null;
         }
     }
+
+    private sealed record Credential(string Token, DateTimeOffset? ExpiresAt);
 }
 
 /// <summary>

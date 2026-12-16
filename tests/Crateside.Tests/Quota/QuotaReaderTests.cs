@@ -184,6 +184,150 @@ public sealed class QuotaReaderTests : IDisposable
         Assert.Null(handler.Sent);
     }
 
+    private QuotaReader ReaderOver(
+        HttpMessageHandler handler,
+        string credentials,
+        TimeProvider? clock = null,
+        Microsoft.Extensions.Logging.ILogger? log = null
+    ) =>
+        new(
+            new FixedHttpClientFactory(
+                new HttpClient(handler) { BaseAddress = new Uri("https://api.anthropic.com") }
+            ),
+            new CratesidePaths()
+        )
+        {
+            CredentialsPath = credentials,
+            StatePath = Path.Combine(_root, "usage-state.json"),
+            Clock = clock ?? TimeProvider.System,
+            Log = log,
+        };
+
+    [Fact]
+    public async Task A_401_reads_the_credentials_again_and_retries_once_with_the_renewed_token()
+    {
+        var path = CredentialsWith("old-token");
+        var handler = new SequenceHandler(request =>
+        {
+            if (request.Headers.Authorization!.Parameter == "old-token")
+            {
+                CredentialsWith("new-token");
+
+                return new HttpResponseMessage(HttpStatusCode.Unauthorized);
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(RealisticPayload),
+            };
+        });
+
+        var quota = await ReaderOver(handler, path)
+            .ReadAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(quota.IsKnown);
+        Assert.Equal(["old-token", "new-token"], handler.Tokens);
+    }
+
+    [Fact]
+    public async Task A_401_with_an_unchanged_file_is_not_retried()
+    {
+        var handler = new SequenceHandler(_ => new HttpResponseMessage(
+            HttpStatusCode.Unauthorized
+        ));
+
+        var quota = await ReaderOver(handler, CredentialsWith("same-token"))
+            .ReadAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(quota.IsKnown);
+        Assert.Equal("usage http 401", quota.Error);
+        Assert.Single(handler.Tokens);
+    }
+
+    [Fact]
+    public async Task An_expired_token_on_disk_sends_no_request_and_is_logged_once()
+    {
+        var path = Path.Combine(_root, ".credentials.json");
+        var clock = new MovableClock(
+            DateTimeOffset.Parse("2026-12-14T06:00:00Z", CultureInfo.InvariantCulture)
+        );
+
+        File.WriteAllText(
+            path,
+            JsonSerializer.Serialize(
+                new
+                {
+                    claudeAiOauth = new
+                    {
+                        accessToken = "stale-token",
+                        expiresAt = clock.GetUtcNow().AddMinutes(-5).ToUnixTimeMilliseconds(),
+                    },
+                }
+            )
+        );
+
+        var handler = new SequenceHandler(_ => new HttpResponseMessage(HttpStatusCode.OK));
+        var log = new CountingLogger();
+        var reader = ReaderOver(handler, path, clock, log);
+
+        var first = await reader.ReadAsync(TestContext.Current.CancellationToken);
+
+        clock.Advance(QuotaReader.BackOff + TimeSpan.FromMinutes(1));
+
+        var second = await reader.ReadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Empty(handler.Tokens);
+        Assert.True(first.Refused);
+        Assert.True(second.Refused);
+        Assert.Equal("token expired", second.Error);
+        Assert.Equal(1, log.Warnings);
+    }
+
+    private sealed class MovableClock(DateTimeOffset now) : TimeProvider
+    {
+        public void Advance(TimeSpan by) => now += by;
+
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class CountingLogger : Microsoft.Extensions.Logging.ILogger
+    {
+        public int Warnings { get; private set; }
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            Microsoft.Extensions.Logging.LogLevel logLevel,
+            Microsoft.Extensions.Logging.EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter
+        )
+        {
+            if (logLevel == Microsoft.Extensions.Logging.LogLevel.Warning)
+                Warnings++;
+        }
+    }
+
+    private sealed class SequenceHandler(Func<HttpRequestMessage, HttpResponseMessage> respond)
+        : HttpMessageHandler
+    {
+        public List<string?> Tokens { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken ct
+        )
+        {
+            Tokens.Add(request.Headers.Authorization?.Parameter);
+
+            return Task.FromResult(respond(request));
+        }
+    }
+
     private QuotaReader Reader(HttpStatusCode status, string payload, out CapturingHandler handler)
     {
         handler = new CapturingHandler(status, payload);
