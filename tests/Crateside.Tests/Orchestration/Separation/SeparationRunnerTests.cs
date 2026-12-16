@@ -319,6 +319,7 @@ public sealed class SeparationRunnerTests : IDisposable
         var arguments = File.ReadAllText(argumentsFile);
 
         Assert.Contains(audio, arguments);
+        Assert.Contains("--metadata-language en", arguments);
         Assert.DoesNotContain("youtube.com", arguments);
     }
 
@@ -336,6 +337,7 @@ public sealed class SeparationRunnerTests : IDisposable
 
         Assert.DoesNotContain(audio, arguments);
         Assert.Contains($"watch?v={TrackKey}", arguments);
+        Assert.Contains("--metadata-language en", arguments);
     }
 
     [Fact]
@@ -466,6 +468,7 @@ public sealed class SeparationRunnerTests : IDisposable
         Assert.Equal(SeparationOutcome.Succeeded, result.Outcome);
         Assert.Contains(added, run);
         Assert.Contains("--extract-drums", run);
+        Assert.Contains("--metadata-language en", run);
         Assert.DoesNotContain("youtube.com", run);
         Assert.Single(result.OutputFiles);
     }

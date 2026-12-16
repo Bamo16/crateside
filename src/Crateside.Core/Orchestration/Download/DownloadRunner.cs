@@ -9,6 +9,12 @@ namespace Crateside.Core.Orchestration.Download;
 /// </summary>
 public sealed class DownloadRunner(IProcessRunner processes, string stemforge = "stemforge-cli")
 {
+    /// <summary>
+    /// Names a YouTube track by YouTube Music's English title where it has one, whatever StemForge's saved
+    /// setting says, so that every file crateside asks for is named the same way (StemForge 0.7.0).
+    /// </summary>
+    internal static readonly string[] EnglishNames = ["--metadata-language", "en"];
+
     /// <param name="into">
     /// Where the file lands: the working set for a detection source, the stems output for an
     /// added one.
@@ -27,7 +33,16 @@ public sealed class DownloadRunner(IProcessRunner processes, string stemforge = 
             outcome = await processes.RunAsync(
                 new ProcessRequest(
                     stemforge,
-                    ["download", url, "--json", "--format", format, "--output", into]
+                    [
+                        "download",
+                        url,
+                        "--json",
+                        "--format",
+                        format,
+                        "--output",
+                        into,
+                        .. EnglishNames,
+                    ]
                 ),
                 ct
             );

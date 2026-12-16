@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using CliWrap;
 using CliWrap.Buffered;
+using Crateside.Core.Orchestration.Download;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Plans;
 using Crateside.Core.Samples;
@@ -261,6 +262,7 @@ public sealed class SeparationRunner(
                     .Add("--output")
                     .Add(paths.DestinationFor(order.Destination))
                     .Add("--json")
+                    .Add(DownloadRunner.EnglishNames)
             )
             .WithValidation(CommandResultValidation.None)
             .ExecuteBufferedAsync(Encoding.UTF8);
@@ -289,6 +291,7 @@ public sealed class SeparationRunner(
                 args.Add("--format").Add(order.Recipe.Format);
                 args.Add("--output").Add(paths.DestinationFor(order.Destination));
                 args.Add("--json");
+                args.Add(DownloadRunner.EnglishNames);
             })
             .WithValidation(CommandResultValidation.None)
             .ExecuteBufferedAsync(Encoding.UTF8);

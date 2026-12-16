@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Crateside.Core.Orchestration;
+using Crateside.Core.Orchestration.Download;
 using Crateside.Core.Orchestration.Loop;
 
 namespace Crateside.Core.Naming;
@@ -21,7 +22,16 @@ public sealed class NameResolver(IProcessRunner processes, string stemforge = "s
         try
         {
             outcome = await processes.RunAsync(
-                new ProcessRequest(stemforge, ["download", sourceUrl, "--list-formats", "--json"])
+                new ProcessRequest(
+                    stemforge,
+                    [
+                        "download",
+                        sourceUrl,
+                        "--list-formats",
+                        "--json",
+                        .. DownloadRunner.EnglishNames,
+                    ]
+                )
                 {
                     Timeout = ProcessRequest.QueryTimeout,
                 },

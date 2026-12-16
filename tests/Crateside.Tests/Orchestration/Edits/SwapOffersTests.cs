@@ -184,7 +184,7 @@ public sealed class SwapOffersTests : IDisposable
                 throw;
             }
 
-            var into = request.Arguments[^1];
+            var into = request.Arguments[request.Arguments.ToList().IndexOf("--output") + 1];
             var file = Path.Combine(into, "new.flac");
             File.WriteAllText(file, "new");
 

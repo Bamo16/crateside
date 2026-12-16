@@ -123,7 +123,8 @@ public sealed class WarpActionsTests : IDisposable
         );
         Assert.Equal(
             Users,
-            AnalysisFile.Read(Assert.Single(Directory.GetFiles(Backups))).Warp.Markers
+            AnalysisFile.Read(Assert.Single(Directory.GetFiles(Backups))).Warp.Markers,
+            MarkerPositions.Comparer
         );
     }
 
