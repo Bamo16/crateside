@@ -1,6 +1,8 @@
 # 0119 — A verdict shows what it rests on, and its confidence is calculated from that
 
-- Status: Accepted
+- Status: Accepted; amended by [ADR 0127](0127-a-call-of-the-users-opens-the-gate-and-says-how-sure-they-are.md) on
+  2026-12-15: row 1 is a sure call only, a not-sure call is graded by the rows below it, and a call of the
+  user's opens the tag gate whatever its confidence
 - Date: 2026-12-04
 - For [#214](https://github.com/Bamo16/crateside/issues/214) (a verdict shows what it rests on, and its
   confidence is calculated from that). Design: `docs/design/briefs/31-verdict-basis.md`, whose three calls

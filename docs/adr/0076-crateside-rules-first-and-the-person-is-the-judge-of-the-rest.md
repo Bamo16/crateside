@@ -1,6 +1,8 @@
 # 0076 - crateside rules on a key first, and the person is the judge of the rest
 
-- Status: Accepted; amended by [ADR 0119](0119-a-verdict-shows-what-it-rests-on-and-its-confidence-is-calculated-from-that.md) on 2026-12-04: one calculated confidence for the rules, the judge and the person
+- Status: Accepted; amended by [ADR 0119](0119-a-verdict-shows-what-it-rests-on-and-its-confidence-is-calculated-from-that.md) on 2026-12-04: one calculated confidence for the rules, the judge and the person; and by
+  [ADR 0127](0127-a-call-of-the-users-opens-the-gate-and-says-how-sure-they-are.md) on 2026-12-15: the person's call is
+  HIGH only when the user is sure of it, and opens the tag gate whatever its confidence
 - Date: 2026-11-03
 - For [#164](https://github.com/Bamo16/crateside/issues/164). Amends
   [ADR 0055](0055-crateside-owns-the-key-judge-and-its-ledger.md) (the judge is no longer the only
