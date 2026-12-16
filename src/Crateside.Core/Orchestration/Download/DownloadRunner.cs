@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Crateside.Core.Naming;
 using Crateside.Core.Orchestration.Loop;
 
 namespace Crateside.Core.Orchestration.Download;
@@ -7,13 +8,28 @@ namespace Crateside.Core.Orchestration.Download;
 /// Fetches one source through <c>stemforge-cli download</c>, which writes the provenance every
 /// reader joins on (ADR 0005 §4).
 /// </summary>
-public sealed class DownloadRunner(IProcessRunner processes, string stemforge = "stemforge-cli")
+public sealed class DownloadRunner(
+    IProcessRunner processes,
+    string stemforge = "stemforge-cli",
+    ResolvedNameStore? names = null
+)
 {
     /// <summary>
     /// Names a YouTube track by YouTube Music's English title where it has one, whatever StemForge's saved
     /// setting says, so that every file crateside asks for is named the same way (StemForge 0.7.0).
     /// </summary>
     internal static readonly string[] EnglishNames = ["--metadata-language", "en"];
+
+    /// <summary>
+    /// The language arguments for a track: a track already named by StemForge's own setting keeps asking
+    /// that setting, so a file fetched again is named like the ones it joins.
+    /// </summary>
+    internal static string[] NamingFor(ResolvedNameStore? names, string? trackKey) =>
+        trackKey is not null
+        && names?.Read().TryGetValue(trackKey, out var recorded) is true
+        && recorded.Language is null
+            ? []
+            : EnglishNames;
 
     /// <param name="into">
     /// Where the file lands: the working set for a detection source, the stems output for an
@@ -41,7 +57,7 @@ public sealed class DownloadRunner(IProcessRunner processes, string stemforge = 
                         format,
                         "--output",
                         into,
-                        .. EnglishNames,
+                        .. NamingFor(names, YouTubeUrl.TryGetVideoId(url, out var id) ? id : null),
                     ]
                 ),
                 ct

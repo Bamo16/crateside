@@ -1,4 +1,5 @@
 using Crateside.Core;
+using Crateside.Core.Naming;
 using Crateside.Core.Orchestration;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Separation;
@@ -267,7 +268,10 @@ public sealed class SeparationRunnerTests : IDisposable
     }
 
     /// <summary>A stand-in that writes its own argument list out for inspection.</summary>
-    private SeparationRunner RunnerEchoingArguments(out string argumentsFile)
+    private SeparationRunner RunnerEchoingArguments(
+        out string argumentsFile,
+        ResolvedNameStore? names = null
+    )
     {
         argumentsFile = Path.Combine(_directory, "arguments.txt");
 
@@ -285,7 +289,7 @@ public sealed class SeparationRunnerTests : IDisposable
             """
         );
 
-        return new SeparationRunner(Interlock, Set, Paths, script);
+        return new SeparationRunner(Interlock, Set, Paths, script, names);
     }
 
     /// <summary>A retained download as stemforge-cli leaves it, its provenance naming the video when asked.</summary>
@@ -338,6 +342,43 @@ public sealed class SeparationRunnerTests : IDisposable
         Assert.DoesNotContain(audio, arguments);
         Assert.Contains($"watch?v={TrackKey}", arguments);
         Assert.Contains("--metadata-language en", arguments);
+    }
+
+    [Fact]
+    public async Task A_track_named_by_StemForges_own_setting_keeps_asking_it_when_fetched_again()
+    {
+        var names = new ResolvedNameStore(Path.Combine(_directory, "names.json"));
+        names.Save(TrackKey, new ResolvedName { DisplayTitle = "Original", BaseName = "Original" });
+
+        var runner = RunnerEchoingArguments(out var argumentsFile, names);
+
+        await runner.RunAsync(Order(), TestContext.Current.CancellationToken);
+
+        var arguments = File.ReadAllText(argumentsFile);
+
+        Assert.Contains($"watch?v={TrackKey}", arguments);
+        Assert.DoesNotContain("--metadata-language", arguments);
+    }
+
+    [Fact]
+    public async Task A_track_named_in_English_is_fetched_again_in_English()
+    {
+        var names = new ResolvedNameStore(Path.Combine(_directory, "names.json"));
+        names.Save(
+            TrackKey,
+            new ResolvedName
+            {
+                DisplayTitle = "English",
+                BaseName = "English",
+                Language = "en",
+            }
+        );
+
+        var runner = RunnerEchoingArguments(out var argumentsFile, names);
+
+        await runner.RunAsync(Order(), TestContext.Current.CancellationToken);
+
+        Assert.Contains("--metadata-language en", File.ReadAllText(argumentsFile));
     }
 
     [Fact]

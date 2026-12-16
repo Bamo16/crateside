@@ -3619,6 +3619,13 @@
           "baseName": {
             "type": "string",
             "description": "The filename the source is given, without extension."
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The `--metadata-language` the name was asked for in; none for a name StemForge's own setting chose."
           }
         },
         "description": "What StemForge will call one track's files."

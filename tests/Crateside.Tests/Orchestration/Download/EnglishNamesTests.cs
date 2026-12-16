@@ -57,6 +57,36 @@ public sealed class EnglishNamesTests
     }
 
     [Fact]
+    public async Task A_track_named_by_StemForges_own_setting_is_fetched_again_without_forcing_English()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.json");
+
+        try
+        {
+            var names = new ResolvedNameStore(file);
+            names.Save(
+                "abcdefghijk",
+                new ResolvedName { DisplayTitle = "Original", BaseName = "Original" }
+            );
+
+            var runner = new Recording();
+
+            await new DownloadRunner(runner, names: names).RunAsync(
+                Url,
+                "out",
+                "flac",
+                TestContext.Current.CancellationToken
+            );
+
+            Assert.DoesNotContain("--metadata-language", Assert.Single(runner.Calls));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public async Task The_probe_and_the_name_lookup_ask_for_it_too_so_they_predict_the_file()
     {
         var probe = new Recording();

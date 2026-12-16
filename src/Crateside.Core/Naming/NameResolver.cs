@@ -52,6 +52,7 @@ public sealed class NameResolver(IProcessRunner processes, string stemforge = "s
             {
                 DisplayTitle = display,
                 BaseName = row.BaseName is { Length: > 0 } file ? file : display,
+                Language = DownloadRunner.EnglishNames[1],
             }
             : null;
     }
@@ -87,6 +88,9 @@ public sealed record ResolvedName
     /// The filename the source is given, without extension.
     /// </summary>
     public required string BaseName { get; init; }
+
+    /// <summary>The <c>--metadata-language</c> the name was asked for in; none for a name StemForge's own setting chose.</summary>
+    public string? Language { get; init; }
 }
 
 /// <summary>One element of <c>download --list-formats --json</c>.</summary>

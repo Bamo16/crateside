@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using CliWrap;
 using CliWrap.Buffered;
+using Crateside.Core.Naming;
 using Crateside.Core.Orchestration.Download;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Plans;
@@ -18,7 +19,8 @@ public sealed class SeparationRunner(
     SeparationInterlock interlock,
     WorkingSet workingSet,
     CratesidePaths paths,
-    string fileName = "stemforge-cli"
+    string fileName = "stemforge-cli",
+    ResolvedNameStore? names = null
 )
 {
     /// <summary>
@@ -262,7 +264,7 @@ public sealed class SeparationRunner(
                     .Add("--output")
                     .Add(paths.DestinationFor(order.Destination))
                     .Add("--json")
-                    .Add(DownloadRunner.EnglishNames)
+                    .Add(DownloadRunner.NamingFor(names, order.TrackKey))
             )
             .WithValidation(CommandResultValidation.None)
             .ExecuteBufferedAsync(Encoding.UTF8);
@@ -291,7 +293,7 @@ public sealed class SeparationRunner(
                 args.Add("--format").Add(order.Recipe.Format);
                 args.Add("--output").Add(paths.DestinationFor(order.Destination));
                 args.Add("--json");
-                args.Add(DownloadRunner.EnglishNames);
+                args.Add(DownloadRunner.NamingFor(names, order.TrackKey));
             })
             .WithValidation(CommandResultValidation.None)
             .ExecuteBufferedAsync(Encoding.UTF8);
