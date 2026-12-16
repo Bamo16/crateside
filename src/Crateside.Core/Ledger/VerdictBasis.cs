@@ -39,10 +39,18 @@ public sealed record BasisReading(
     string Name,
     DetectorStance Stance,
     string? Key,
-    double? Confidence
+    double? Confidence,
+    bool? AllCountsAgree = null
 )
 {
     public const double ConfidentMadmom = 0.80;
+
+    /// <summary>
+    /// Whether keydetect's reading is firm enough for one backer to settle a key (ADR 0076, amended 2026-12-16): all four key
+    /// profiles and all three third-readings agree when the evidence holds the counts (keydetect 1.9.0 on), else
+    /// <c>r</c> of 0.80 as before.
+    /// </summary>
+    public bool IsFirm => AllCountsAgree ?? (Confidence ?? 0) >= VerdictBasis.KeydetectFirm;
 
     /// <summary>madmom dissenting at 0.80 or more, the one dissent worth stopping for (ADR 0076).</summary>
     public bool IsConfidentDissent =>
@@ -131,7 +139,8 @@ public sealed record VerdictBasis
                         reading.Name,
                         reading.Key == key ? DetectorStance.Agrees : DetectorStance.Dissents,
                         reading.Key.LedgerName,
-                        reading.Confidence
+                        reading.Confidence,
+                        reading.AllCountsAgree
                     )
             )
             .ToList();
@@ -291,7 +300,7 @@ public sealed record VerdictBasis
             keydetect.Stance is DetectorStance.Agrees
             && (madmom.Stance is DetectorStance.Agrees || essentia.Stance is DetectorStance.Agrees)
         )
-            return madmom.IsConfidentDissent || (keydetect.Confidence ?? 0) < KeydetectFirm
+            return madmom.IsConfidentDissent || !keydetect.IsFirm
                 ? (11, KeyConfidence.Low)
                 : (10, KeyConfidence.Medium);
 
@@ -300,7 +309,7 @@ public sealed record VerdictBasis
             : (13, KeyConfidence.Low);
     }
 
-    /// <summary>keydetect's r from which it and one backer, with no page, tag the key (ADR 0119).</summary>
+    /// <summary>keydetect's r from which it and one backer, with no page, tag the key, for evidence without the 1.9.0 counts (ADR 0119).</summary>
     public const double KeydetectFirm = 0.80;
 
     private static CorpusConfidence? CorpusOf(List<BasisPage> pages)
@@ -436,7 +445,12 @@ public sealed record VerdictBasis
 }
 
 /// <summary>A reading as the run stored it: a key as a detector spelled it, or none.</summary>
-internal sealed record BasisReadingInput(string Name, MusicKey? Key, double? Confidence);
+internal sealed record BasisReadingInput(
+    string Name,
+    MusicKey? Key,
+    double? Confidence,
+    bool? AllCountsAgree = null
+);
 
 /// <summary>A page as found in a run's sources, lookups and the person's choices, before it is ranked.</summary>
 internal sealed record BasisPageInput(

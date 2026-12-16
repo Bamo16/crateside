@@ -28,12 +28,16 @@ LOCAL = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local" / "share")) /
 LEDGER = LOCAL / "ledger.db"
 SOURCE_INDEX = LOCAL / "source-index.json"
 R_CUTOFF = 0.80
+MADMOM_DISSENT = 0.80  # madmom naming another key at this confidence or more stops a keydetect-and-backer ruling
+ALL_PROFILES, ALL_THIRDS = 4, 3  # keydetect 1.9.0's key_agree_profiles and key_agree_thirds at their maximum
 
 SHARP = {"Db": "C#", "Eb": "D#", "Gb": "F#", "Ab": "G#", "Bb": "A#"}
 # The judge's modes, collapsed to the third they have.
 MINOR_MODES = {"Aeolian", "Dorian", "Phrygian", "Locrian"}
 FINAL_KEY = re.compile(r"lavfi\.keydetect\.key=(?P<key>[A-G][#b]?m?)\s*$", re.MULTILINE)
 CONFIDENCE = re.compile(r"lavfi\.keydetect\.key_confidence=(?P<r>[0-9.+-]+)")
+AGREE_PROFILES = re.compile(r"lavfi\.keydetect\.key_agree_profiles=(?P<n>[0-9]+)")
+AGREE_THIRDS = re.compile(r"lavfi\.keydetect\.key_agree_thirds=(?P<n>[0-9]+)")
 
 
 def key_of(tonic: str, minor: bool):
@@ -98,7 +102,8 @@ def load_songs():
                 "mm": from_text(mm["key"]),
                 "ed": from_text(ed["key"]),
                 "stored_sha": stored,
-                "stored_kd": (from_text(kd["key"]), kd.get("r") or 0.0),
+                "mm_confidence": mm.get("confidence") or 0.0,
+                "stored_kd": (from_text(kd["key"]), kd.get("r") or 0.0, kd.get("key_agree_profiles"), kd.get("key_agree_thirds")),
             }
         )
 
@@ -116,8 +121,14 @@ def read_fresh(ffmpeg: Path, audio: str):
     if not keys:
         return None
     rs = CONFIDENCE.findall(stderr)
+    profiles, thirds = AGREE_PROFILES.findall(stderr), AGREE_THIRDS.findall(stderr)
 
-    return from_token(keys[-1]), float(rs[-1]) if rs else 0.0
+    return (
+        from_token(keys[-1]),
+        float(rs[-1]) if rs else 0.0,
+        int(profiles[-1]) if profiles else None,
+        int(thirds[-1]) if thirds else None,
+    )
 
 
 def readings_for(ffmpeg: Path, songs, fresh: bool, jobs: int):
@@ -143,8 +154,17 @@ def rules(song, reading):
     """Each rule's key where it fires, else None."""
     if reading is None:
         return {}
-    kd, r = reading
+    kd, r, profiles, thirds = reading
     mm, ed = song["mm"], song["ed"]
+    # As VerdictRules decides: madmom naming another key at 0.80 or more stops a keydetect-and-backer ruling.
+    dissent = mm is not None and mm != kd and song["mm_confidence"] >= MADMOM_DISSENT
+    # The counts when the evidence holds both (keydetect 1.9.0 on), else r as before: r plays no part with the counts.
+    trusted_before = r >= R_CUTOFF
+    trusted_now = (
+        profiles == ALL_PROFILES and thirds == ALL_THIRDS
+        if profiles is not None and thirds is not None
+        else r >= R_CUTOFF
+    )
     fires = {}
     if kd == mm == ed:
         fires["all three agree"] = kd
@@ -154,6 +174,13 @@ def rules(song, reading):
         fires["keydetect and one backer"] = kd
         if r >= R_CUTOFF:
             fires["keydetect and one backer, r >= 0.80"] = kd
+    # What settles a song with no page (VerdictRules.DetectorsAlone), the madmom dissent included.
+    all_three = kd == mm == ed
+    backed = kd in (mm, ed) and not dissent
+    if all_three or (backed and trusted_before):
+        fires["settled, rule before the counts (all three, or a backer with r >= 0.80, no madmom dissent)"] = kd
+    if all_three or (backed and trusted_now):
+        fires["settled, rule now (all three, or a backer with 4 of 4 profiles and 3 of 3 thirds, no madmom dissent; r when the counts are absent)"] = kd
     if kd == mm or kd == ed or mm == ed:
         fires["any two agree"] = kd if kd in (mm, ed) else mm
     if mm == ed != kd:
@@ -169,6 +196,8 @@ RULE_ORDER = [
     "keydetect and one backer, r >= 0.80",
     "any two agree",
     "madmom and Essentia against keydetect",
+    "settled, rule before the counts (all three, or a backer with r >= 0.80, no madmom dissent)",
+    "settled, rule now (all three, or a backer with 4 of 4 profiles and 3 of 3 thirds, no madmom dissent; r when the counts are absent)",
 ]
 
 
@@ -211,6 +240,7 @@ def main():
         print(f"| {rule} | {cell(old_fires, old_agrees, len(songs))} | {cell(new_fires, new_agrees, len(songs))} |")
 
     right = lambda readings: sum(1 for s, r in zip(songs, readings) if r and r[0] == s["verdict"])
+    print("\nA row's wrong songs are its fires minus its agrees.")
     print(f"\nkeydetect alone right: {right(old)} on {args.old.name}, {right(new)} on {args.new.name}")
 
 

@@ -22,7 +22,7 @@
             else
             {
                 <span class="key">@if (algorithm.Key is { } key) { <ProseText Text="@key" Inline="true" Mono="true" /> } else { <text>—</text> }</span>
-                <span class="score" title="@(algorithm.TuningCents is { } cents ? $"Tuning {cents:+0.#;−0.#;0} ¢ from A = 440" : null)">@algorithm.Confidence?.ToString("F3")</span>
+                <span class="score" title="@ScoreTitle(algorithm)">@algorithm.Confidence?.ToString("F3")</span>
                 <span>
                     @if (algorithm.FlagChip is { } chip)
                     {
@@ -47,6 +47,18 @@
 
     [Parameter]
     public bool Heads { get; set; }
+
+    private static string? ScoreTitle(AlgorithmResult algorithm)
+    {
+        string?[] parts =
+        [
+            algorithm.KeyAgreeProfiles is { } profiles ? $"{profiles} of 4 key profiles name this key" : null,
+            algorithm.KeyAgreeThirds is { } thirds ? $"{thirds} of 3 readings agree on its third (major or minor)" : null,
+            algorithm.TuningCents is { } cents ? $"Tuning {cents:+0.#;−0.#;0} ¢ from A = 440" : null,
+        ];
+
+        return parts.OfType<string>().ToList() is [_, ..] shown ? string.Join("; ", shown) : null;
+    }
 
     private static string? Runner(AlgorithmResult algorithm) =>
         algorithm.Reranked is true ? "How close second place was. The chord rerank changed keydetect's answer." : "How close second place was.";

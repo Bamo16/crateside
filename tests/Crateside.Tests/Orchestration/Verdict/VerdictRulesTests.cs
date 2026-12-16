@@ -11,12 +11,14 @@ public sealed class VerdictRulesTests
         string? madmom,
         string? essentia,
         double r = 0.9,
-        double? madmomConfidence = null
+        double? madmomConfidence = null,
+        int? profiles = null,
+        int? thirds = null
     ) =>
         $$"""
             {
               "algorithms": {
-                "ffmpeg_keydetect": {{Reading(keydetect, r)}},
+                "ffmpeg_keydetect": {{Reading(keydetect, r, profiles, thirds)}},
                 "madmom": {{(
                 madmom is not null && madmomConfidence is { } confidence
                     ? $$"""{ "key": "{{madmom}}", "confidence": {{confidence.ToString(CultureInfo.InvariantCulture)}} }"""
@@ -28,12 +30,17 @@ public sealed class VerdictRulesTests
             }
             """;
 
-    private static string Reading(string? key, double? r = null) =>
+    private static string Reading(
+        string? key,
+        double? r = null,
+        int? profiles = null,
+        int? thirds = null
+    ) =>
         (key, r) switch
         {
             (null, _) => """{ "error": "no reading" }""",
             (_, { } value) =>
-                $$"""{ "key": "{{key}}", "r": {{value.ToString(CultureInfo.InvariantCulture)}} }""",
+                $$"""{ "key": "{{key}}", "r": {{value.ToString(CultureInfo.InvariantCulture)}}{{(profiles is { } p && thirds is { } t ? $$""", "key_agree_profiles": {{p}}, "key_agree_thirds": {{t}}""" : null)}} }""",
             _ => $$"""{ "key": "{{key}}" }""",
         };
 
@@ -333,6 +340,78 @@ public sealed class VerdictRulesTests
             "C major from keydetect and Essentia; C minor from madmom. Keydetect (r 0.82) and Essentia name C major, but madmom dissents: C minor at 0.81, so the judge decides.",
             WhyOpen(evidence)
         );
+    }
+
+    [Fact]
+    public void Keydetect_and_one_backer_rule_when_all_four_profiles_and_all_three_thirds_agree_whatever_r_is()
+    {
+        var ruling = Rule(
+            Evidence("A minor", "A minor", "C major", r: 0.55, profiles: 4, thirds: 3)
+        );
+
+        Assert.NotNull(ruling);
+        Assert.Equal(KeyConfidence.Medium, ruling.Confidence);
+        Assert.Equal(
+            "keydetect (all 4 key profiles and all 3 third-readings agree) and madmom name A minor; no Hooktheory or Musicnotes page states a key.",
+            ruling.Reasoning
+        );
+    }
+
+    [Theory]
+    [InlineData(4, 2)]
+    [InlineData(3, 3)]
+    [InlineData(0, 0)]
+    public void Keydetect_and_one_backer_wait_when_a_count_falls_short_even_with_r_over_point_eight(
+        int profiles,
+        int thirds
+    )
+    {
+        var evidence = Evidence(
+            "A minor",
+            "A minor",
+            "C major",
+            r: 0.95,
+            profiles: profiles,
+            thirds: thirds
+        );
+
+        Assert.Null(Rule(evidence));
+        Assert.Equal(
+            $"A minor from keydetect and madmom; C major from Essentia. No Hooktheory or Musicnotes page states a key. Without one, all three detectors must name one key, or keydetect and one more with all 4 key profiles and all 3 third-readings in agreement (here {profiles} of 4 and {thirds} of 3).",
+            WhyOpen(evidence)
+        );
+    }
+
+    [Fact]
+    public void A_confident_madmom_dissent_stops_a_ruling_on_the_counts_too()
+    {
+        var evidence = Evidence(
+            "C major",
+            "C minor",
+            "C major",
+            r: 0.5,
+            madmomConfidence: 0.81,
+            profiles: 4,
+            thirds: 3
+        );
+
+        Assert.Null(Rule(evidence));
+        Assert.Equal(
+            "C major from keydetect and Essentia; C minor from madmom. Keydetect (all 4 key profiles and all 3 third-readings agree) and Essentia name C major, but madmom dissents: C minor at 0.81, so the judge decides.",
+            WhyOpen(evidence)
+        );
+    }
+
+    [Fact]
+    public void Evidence_with_only_one_count_follows_r_as_an_older_build_does()
+    {
+        var evidence = """
+            { "algorithms": {
+                "ffmpeg_keydetect": { "key": "A minor", "r": 0.9, "key_agree_profiles": 2 },
+                "madmom": { "key": "A minor" }, "essentia_edma": { "key": "C major" } } }
+            """;
+
+        Assert.NotNull(Rule(evidence));
     }
 
     [Fact]

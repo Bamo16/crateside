@@ -928,6 +928,26 @@
             "description": "How far keydetect heard this window from A = 440, in cents.",
             "format": "double"
           },
+          "keyAgreeProfiles": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "How many of keydetect's four key profiles name its key (0 to 4); null on a run read by a build before 1.9.0.",
+            "format": "int32"
+          },
+          "keyAgreeThirds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "How many of keydetect's three third-readings agree with its key's third (0 to 3); null on a run read by a build before 1.9.0.",
+            "format": "int32"
+          },
           "error": {
             "type": [
               "null",
@@ -1192,6 +1212,16 @@
               "string"
             ],
             "format": "double"
+          },
+          "allCountsAgree": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "isFirm": {
+            "type": "boolean",
+            "description": "Whether keydetect's reading is firm enough for one backer to settle a key (ADR 0076, amended 2026-12-16): all four key\r\nprofiles and all three third-readings agree when the evidence holds the counts (keydetect 1.9.0 on), else\r\n`r` of 0.80 as before."
           },
           "isConfidentDissent": {
             "type": "boolean",

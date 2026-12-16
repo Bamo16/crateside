@@ -17,7 +17,10 @@ running no session:
   and Musicnotes pages state is that key, and at least one page states it. A key a TheoryTab's
   section changes to inside itself counts as one the page states ([ADR 0104](adr/0104-a-key-change-inside-a-hooktheory-section-is-a-key-the-page-states.md)).
 - **MEDIUM**: no Hooktheory or Musicnotes page states a key, and either all three detectors agree
-  or keydetect and one of madmom and Essentia agree with keydetect's `r` at least 0.80.
+  or keydetect and one of madmom and Essentia agree, keydetect having all four key profiles and
+  all three third-readings agreeing with its key (`key_agree_profiles` 4, `key_agree_thirds` 3);
+  evidence read by a build before keydetect 1.9.0 has neither count and keeps `r` at least 0.80.
+  Madmom naming another key at 0.80 or more stops the second way.
 - **No ruling** otherwise, and also when Hooktheory or Musicnotes could not be reached.
 
 Keys are compared as major or minor (a page's `B dorian` is B minor); Ultimate Guitar is never

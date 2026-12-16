@@ -14,8 +14,9 @@ public sealed class VerdictBasisTests
     private static BasisReadingInput Reading(
         string name,
         MusicKey? key,
-        double? confidence = 0.9
-    ) => new(name, key, key is null ? null : confidence);
+        double? confidence = 0.9,
+        bool? allCountsAgree = null
+    ) => new(name, key, key is null ? null : confidence, allCountsAgree);
 
     private static BasisPageInput Page(
         string site,
@@ -32,7 +33,8 @@ public sealed class VerdictBasisTests
         MusicKey? essentia = null,
         double keydetectR = 0.9,
         double madmomConfidence = 0.7,
-        BasisPageInput[]? pages = null
+        BasisPageInput[]? pages = null,
+        bool? allCountsAgree = null
     ) =>
         VerdictBasis.Derive(
             new(
@@ -40,7 +42,7 @@ public sealed class VerdictBasisTests
                 false,
                 by,
                 [
-                    Reading("keydetect", keydetect, keydetectR),
+                    Reading("keydetect", keydetect, keydetectR, allCountsAgree),
                     Reading("madmom", madmom, madmomConfidence),
                     Reading("Essentia", essentia),
                 ],
@@ -164,6 +166,26 @@ public sealed class VerdictBasisTests
     )
     {
         var basis = Derive(keydetect: Home, madmom: Home, keydetectR: r);
+
+        Assert.Equal((row, confidence), (basis.Row, basis.Confidence));
+    }
+
+    [Theory]
+    [InlineData(0.55, true, 10, KeyConfidence.Medium)]
+    [InlineData(0.95, false, 11, KeyConfidence.Low)]
+    public void Keydetect_and_one_backer_with_the_counts_follow_them_and_not_r(
+        double r,
+        bool allCountsAgree,
+        int row,
+        KeyConfidence confidence
+    )
+    {
+        var basis = Derive(
+            keydetect: Home,
+            madmom: Home,
+            keydetectR: r,
+            allCountsAgree: allCountsAgree
+        );
 
         Assert.Equal((row, confidence), (basis.Row, basis.Confidence));
     }

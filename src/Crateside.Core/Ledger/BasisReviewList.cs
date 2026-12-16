@@ -26,8 +26,8 @@ public static class BasisReviewList
             .AppendLine(
                 "**Your call**: write the key you hear, \"ok\" to let it park, or \"keep\" to keep today's key tagged. "
                     + "**Row** is the calculation row that gave LOW (6: one silver page alone; 8: a page states another "
-                    + "key; 11: keydetect and one backer with madmom dissenting at 0.80 or more, or keydetect's r below "
-                    + "0.80; 12: madmom and Essentia against keydetect; 13: one detector or none)."
+                    + "key; 11: keydetect and one backer with madmom dissenting at 0.80 or more, or keydetect not firm "
+                    + "(its 1.9.0 key-profile and third counts short of the maximum, or r below 0.80 on older evidence); 12: madmom and Essentia against keydetect; 13: one detector or none)."
             );
         text.AppendLine().AppendLine($"{held.Count} verdicts.").AppendLine();
         text.AppendLine("| track | videoId | today | row | basis | your call |");

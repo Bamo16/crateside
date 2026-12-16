@@ -247,7 +247,11 @@ internal static class VerdictBasisReader
                     ? new BasisReadingInput(
                         read.Label,
                         RecordTimeCheck.KeyOf(read.Key),
-                        read.Confidence
+                        read.Confidence,
+                        read is { KeyAgreeProfiles: { } profiles, KeyAgreeThirds: { } thirds }
+                            ? profiles == VerdictRules.AllProfiles
+                                && thirds == VerdictRules.AllThirds
+                            : null
                     )
                     : new BasisReadingInput(AlgorithmResult.LabelOf(name), null, null)
             ),

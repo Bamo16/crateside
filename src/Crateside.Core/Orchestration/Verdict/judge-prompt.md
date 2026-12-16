@@ -14,6 +14,8 @@ A wrong key is worse than no key: the maintainer picks mashup partners by it. Wi
   | ≥ 0.80 | 95% | 82% | 10% |
   | < 0.80 | 90% | 65% | 32% |
 
+  From keydetect 1.9.0 the evidence also holds `key_agree_profiles` (how many of its four key profiles name its key) and `key_agree_thirds` (how many of three readings agree on its third, major or minor). Both at their maximum, 4 and 3, keydetect was right on 116 of 123 songs; with 2 or fewer profiles or 1 or fewer thirds, on 45 of 80 (a song with no such fields was read by an older build).
+
   When keydetect is wrong, madmom names the right key a little over half the time, and when madmom and Essentia agree on another key they are right about three times in four: a dissent is a candidate, not only doubt. When a backer names keydetect's runner-up (`key_alt`), that runner-up is the first candidate: it was right 27 of 33 times when keydetect was wrong.
 - A detector's confidence never corroborates its own answer. A relative swap (C major ↔ A minor, the same notes) is a confident wrong answer, and breaking it takes evidence of another kind: a cadence, or a human source.
 - Detectors and a human source that differ only by a relative swap agree on the notes and differ on the tonic, where key profiles are weakest. Go with a trustworthy human source (a whole-song Hooktheory page, Musicnotes' Original Published Key, a theory analysis) unless the chords make a convincing case for the other tonic: what resolves, how the song starts and ends, its cadences. A thin or section-only page counts for less.

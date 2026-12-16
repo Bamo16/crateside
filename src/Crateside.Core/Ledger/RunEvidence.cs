@@ -574,6 +574,12 @@ public sealed record AlgorithmResult
     /// <summary>How far keydetect heard this window from A = 440, in cents.</summary>
     public double? TuningCents { get; init; }
 
+    /// <summary>How many of keydetect's four key profiles name its key (0 to 4); null on a run read by a build before 1.9.0.</summary>
+    public int? KeyAgreeProfiles { get; init; }
+
+    /// <summary>How many of keydetect's three third-readings agree with its key's third (0 to 3); null on a run read by a build before 1.9.0.</summary>
+    public int? KeyAgreeThirds { get; init; }
+
     public string? Error { get; init; }
 
     /// <summary>The detectors a run recorded: keydetect, CREMA and librosa before the port (#113), keydetect, madmom and edma after.</summary>
@@ -614,6 +620,8 @@ public sealed record AlgorithmResult
                             RunnerUpConfidence = keydetect.KeyAltConfidence,
                             Reranked = keydetect.KeyReranked,
                             TuningCents = keydetect.TuningCents,
+                            KeyAgreeProfiles = keydetect.KeyAgreeProfiles,
+                            KeyAgreeThirds = keydetect.KeyAgreeThirds,
                             Error = keydetect.Error,
                         }
                         : null,
@@ -812,6 +820,12 @@ internal sealed record AlgorithmsDto
 
         /// <summary>Cents from A = 440; absent on a run made before the reading was kept.</summary>
         public double? TuningCents { get; init; }
+
+        /// <summary>Of keydetect's four key profiles, how many name its key; absent on a run read before build 1.9.0.</summary>
+        public int? KeyAgreeProfiles { get; init; }
+
+        /// <summary>Of keydetect's three third-readings, how many agree with its key's third; absent on a run read before build 1.9.0.</summary>
+        public int? KeyAgreeThirds { get; init; }
 
         public string? Error { get; init; }
     }

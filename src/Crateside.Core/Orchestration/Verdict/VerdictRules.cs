@@ -9,8 +9,17 @@ namespace Crateside.Core.Orchestration.Verdict;
 /// <summary>What crateside rules on a key by itself, from the detectors and the pages the lookup found (ADR 0076).</summary>
 internal static class VerdictRules
 {
-    /// <summary>keydetect's correlation from which one backer is enough for a ruling.</summary>
+    /// <summary>
+    /// keydetect's correlation from which one backer is enough for a ruling, for evidence read by a
+    /// build before 1.9.0 that holds no agreement counts (ADR 0076, amended).
+    /// </summary>
     public const double ConfidentKeydetect = 0.80;
+
+    /// <summary>The key profiles keydetect 1.9.0 counts as naming its key, all of them (ADR 0076, amended).</summary>
+    public const int AllProfiles = 4;
+
+    /// <summary>The third-readings keydetect 1.9.0 counts as agreeing with its key's third, all of them (ADR 0076, amended).</summary>
+    public const int AllThirds = 3;
 
     /// <summary>madmom's confidence from which a different key stops a keydetect-and-backer ruling (ADR 0076).</summary>
     public const double ConfidentMadmom = 0.80;
@@ -106,15 +115,16 @@ internal static class VerdictRules
 
         var tail =
             stated is []
-            && Dissent(root, readings) is var (dissentKey, dissentR, backers, madmom, confidence)
+            && Dissent(root, readings)
+                is var (dissentKey, dissentTrust, backers, madmom, confidence)
                 ? string.Create(
                     CultureInfo.InvariantCulture,
-                    $"Keydetect (r {dissentR:0.00}) and {Named(backers)} name {dissentKey.LedgerName}, but madmom dissents: {madmom.LedgerName} at {confidence:0.00}, so the judge decides."
+                    $"Keydetect ({dissentTrust}) and {Named(backers)} name {dissentKey.LedgerName}, but madmom dissents: {madmom.LedgerName} at {confidence:0.00}, so the judge decides."
                 )
             : stated is []
                 ? string.Create(
                     CultureInfo.InvariantCulture,
-                    $"No Hooktheory or Musicnotes page states a key. Without one, all three detectors must name one key, or keydetect and one more with r of at least {ConfidentKeydetect:0.00}{(Correlation(root) is { } r ? $" (here {r:0.00})" : null)}."
+                    $"No Hooktheory or Musicnotes page states a key. Without one, all three detectors must name one key, or keydetect and one more with {NeededOf(root)}."
                 )
             : "Tier A needs two detectors and the pages on one key.";
 
@@ -132,7 +142,7 @@ internal static class VerdictRules
                 $"{Named(readings.Select(reading => reading.Detector))} name {key.LedgerName}; {NoPageLine}"
             ),
             [{ Detector: Keydetect, Key: var key }, .. var rest]
-                when Correlation(root) is >= ConfidentKeydetect and var correlation
+                when TrustedKeydetect(root) is { } trust
                     && rest.FirstOrDefault(reading => reading.Key == key) is { } backer
                     && MadmomDissent(root, key) is null => Rule(
                 key,
@@ -141,7 +151,7 @@ internal static class VerdictRules
                 [],
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"{Keydetect} (r {correlation:0.00}) and {backer.Detector} name {key.LedgerName}; {NoPageLine}"
+                    $"{Keydetect} ({trust}) and {backer.Detector} name {key.LedgerName}; {NoPageLine}"
                 )
             ),
             _ => null,
@@ -162,20 +172,55 @@ internal static class VerdictRules
             ? (named, confidence)
             : null;
 
+    /// <summary>
+    /// What makes keydetect's key one a single backer may settle, in words, else null. A build from 1.9.0
+    /// prints how many of its key profiles and third-readings agree: all four and all three settle it
+    /// and <c>r</c> plays no part. Evidence from an older build has neither count, so <c>r</c> of 0.80
+    /// still decides it there, until the song is read again.
+    /// </summary>
+    private static string? TrustedKeydetect(JsonObject root) =>
+        Agreement(root) is var (profiles, thirds)
+            ? profiles is AllProfiles && thirds is AllThirds
+                ? $"all {AllProfiles} key profiles and all {AllThirds} third-readings agree"
+                : null
+            : Correlation(root) is >= ConfidentKeydetect and var r
+                ? string.Create(CultureInfo.InvariantCulture, $"r {r:0.00}")
+                : null;
+
+    /// <summary>What a person reads for the trust the rule asks of keydetect, and where the song stands.</summary>
+    private static string NeededOf(JsonObject root) =>
+        Agreement(root) is var (profiles, thirds)
+            ? $"all {AllProfiles} key profiles and all {AllThirds} third-readings in agreement (here {profiles} of {AllProfiles} and {thirds} of {AllThirds})"
+            : string.Create(
+                CultureInfo.InvariantCulture,
+                $"r of at least {ConfidentKeydetect:0.00}{(Correlation(root) is { } r ? $" (here {r:0.00})" : null)}"
+            );
+
+    /// <summary>keydetect's agreement counts, both or neither: evidence from a build before 1.9.0 has none.</summary>
+    private static (int Profiles, int Thirds)? Agreement(JsonObject root) =>
+        root["algorithms"]?["ffmpeg_keydetect"] is JsonObject keydetect
+        && Count(keydetect, "key_agree_profiles") is { } profiles
+        && Count(keydetect, "key_agree_thirds") is { } thirds
+            ? (profiles, thirds)
+            : null;
+
+    private static int? Count(JsonObject keydetect, string name) =>
+        keydetect[name] is JsonValue value && value.TryGetValue<int>(out var count) ? count : null;
+
     /// <summary>The keydetect-and-backer reading a confident madmom dissent stopped, else null.</summary>
     private static (
         MusicKey Key,
-        double R,
+        string Trust,
         List<string> Backers,
         MusicKey Madmom,
         double Confidence
     )? Dissent(JsonObject root, List<Reading> readings) =>
         readings is [{ Detector: Keydetect, Key: var key }, .. var rest]
-        && Correlation(root) is >= ConfidentKeydetect and var r
+        && TrustedKeydetect(root) is { } trust
         && rest.Where(reading => reading.Key == key).Select(reading => reading.Detector).ToList()
             is [_, ..] backers
         && MadmomDissent(root, key) is var (madmom, confidence)
-            ? (key, r, backers, madmom, confidence)
+            ? (key, trust, backers, madmom, confidence)
             : null;
 
     private static Ruling BackedByPages(MusicKey key, List<Reading> readings, List<Stated> stated)

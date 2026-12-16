@@ -2,7 +2,8 @@
 
 - Status: Accepted; amended by [ADR 0119](0119-a-verdict-shows-what-it-rests-on-and-its-confidence-is-calculated-from-that.md) on 2026-12-04: one calculated confidence for the rules, the judge and the person; and by
   [ADR 0127](0127-a-call-of-the-users-opens-the-gate-and-says-how-sure-they-are.md) on 2026-12-15: the person's call is
-  HIGH only when the user is sure of it, and opens the tag gate whatever its confidence
+  HIGH only when the user is sure of it, and opens the tag gate whatever its confidence; and on 2026-12-16 (below): keydetect's
+  trust in tier B is its two agreement counts, not `r`
 - Date: 2026-11-03
 - For [#164](https://github.com/Bamo16/crateside/issues/164). Amends
   [ADR 0055](0055-crateside-owns-the-key-judge-and-its-ledger.md) (the judge is no longer the only
@@ -53,7 +54,8 @@ never counted: it moved songs from tier B to the person without catching a miss.
 - **Tier A, recorded HIGH:** at least two of the three detectors name one key, and every key the
   Hooktheory and Musicnotes pages state is that key, at least one page stating it.
 - **Tier B, recorded MEDIUM:** no Hooktheory or Musicnotes page states a key, and either all three
-  detectors agree, or keydetect and one backer agree with `r` ≥ 0.80.
+  detectors agree, or keydetect and one backer agree with `r` ≥ 0.80 (from 2026-12-16 the second
+  way rests on keydetect's agreement counts instead, for evidence that has them: see the end).
 - **Anything else, no ruling:** a page names another key, pages disagree with each other, or the
   detectors do not meet tier B.
 
@@ -212,3 +214,25 @@ It rests on a measurement of the rules against 179 tracks with a trusted key:
 
 The cells are small, most under 5. The 0.80 threshold and the choice of madmom alone are to be
 revisited when the trusted set grows.
+
+## Tier B's keydetect trust is the two agreement counts, 2026-12-16
+
+keydetect 1.9.0 prints `key_agree_profiles` (how many of its four key profiles name its key) and
+`key_agree_thirds` (how many of three readings agree on its third). Tier B's second way now needs both at
+their maximum, 4 and 3, **in place of** `r` ≥ 0.80: keydetect and one backer name one key, both counts are at
+their maximum, and madmom does not name another key at 0.80 or more (the dissent above is unchanged). All three
+detectors agreeing is unchanged. When the counts are present `r` plays no part in the rule.
+
+Evidence read by a build before 1.9.0 holds neither count, and for it alone the test stays `r` ≥ 0.80, so no song
+changes until it is read again on 1.9.0 (evidence with only one of the two counts counts as having neither).
+
+It rests on [keydetect-harness report 25](https://github.com/Bamo16/keydetect-harness/blob/main/docs/25_keydetect_1.9.0_agreement_counts_2026-12-16.md)
+(variant B, against the judge's verdict, which saw keydetect's reading, so every precision there is flattered). On
+the 570 songs of the rules check, with the madmom dissent on both sides, the rule as coded went from 392 settled at
+97.4% (10 wrong) to 375 at 98.7% (5 wrong); outside the harness's two sets, 236 at 97.5% to 225 at 98.7%. It stops
+settling 25 right songs and gains 13. A song not yet decided that the rules no longer settle goes to the judge, as
+any song they leave open does. The counts are measured at their maximum values only, and the thirds count moves on about one song in
+seven under small cuts, so a song or two will flip between builds. The 0.80 madmom threshold is as before.
+
+A verdict already decided by this rule keeps what ADR 0108's amendment of 2026-12-05 says: when a re-read on 1.9.0
+means the rules no longer settle it, the earlier ruling stands, and nothing sends it to the judge.

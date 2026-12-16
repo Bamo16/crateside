@@ -238,6 +238,8 @@ public sealed class DetectorSet(
                 KeyAltConfidence = read.RunnerUpR,
                 KeyReranked = read.Reranked,
                 TuningCents = read.TuningCents,
+                KeyAgreeProfiles = read.AgreeProfiles,
+                KeyAgreeThirds = read.AgreeThirds,
             },
             KeydetectReading.Failed(var error) => new() { Error = error },
             _ => throw new UnreachableException(),

@@ -56,6 +56,35 @@ public sealed class KeydetectFilterTests : IDisposable
     }
 
     [Fact]
+    public void The_two_agreement_counts_of_a_1_9_0_line_are_read()
+    {
+        // Lines as 1.9.0 printed them for a real track (key_profiles shortened to its counts' neighbours).
+        const string Stderr = """
+            [Parsed_keydetect_0 @ 0000026821115680] lavfi.keydetect.key=G#m
+            [Parsed_keydetect_0 @ 0000026821115680] lavfi.keydetect.key_confidence=0.802
+            [Parsed_keydetect_0 @ 0000026821115680] lavfi.keydetect.key_profiles=krumhansl:D#m:0.712,temperley:D#m:0.760,shaath:G#m:0.763,edma:D#m:0.803
+            [Parsed_keydetect_0 @ 0000026821115680] lavfi.keydetect.key_agree_profiles=4
+            [Parsed_keydetect_0 @ 0000026821115680] lavfi.keydetect.key_agree_thirds=3
+            """;
+
+        var read = Assert.IsType<KeydetectReading.Read>(KeydetectFilter.Parse(Stderr));
+
+        Assert.Equal(4, read.AgreeProfiles);
+        Assert.Equal(3, read.AgreeThirds);
+    }
+
+    [Fact]
+    public void A_build_before_1_9_0_prints_no_agreement_counts()
+    {
+        var read = Assert.IsType<KeydetectReading.Read>(
+            KeydetectFilter.Parse("[Parsed_keydetect_0 @ 0] lavfi.keydetect.key=F")
+        );
+
+        Assert.Null(read.AgreeProfiles);
+        Assert.Null(read.AgreeThirds);
+    }
+
+    [Fact]
     public void Each_chord_keeps_the_start_the_filter_printed_for_it()
     {
         const string Stderr = """

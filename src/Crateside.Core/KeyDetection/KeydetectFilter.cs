@@ -214,7 +214,13 @@ public sealed partial class KeydetectFilter(IProcessRunner runner, Func<string> 
                         match.Groups["Chord"].Value,
                         double.Parse(match.Groups["Start"].Value, CultureInfo.InvariantCulture)
                     )),
-            ]
+            ],
+            AgreeProfiles.Matches(stderr) is [.., var profiles]
+                ? int.Parse(profiles.Groups["N"].Value, CultureInfo.InvariantCulture)
+                : null,
+            AgreeThirds.Matches(stderr) is [.., var thirds]
+                ? int.Parse(thirds.Groups["N"].Value, CultureInfo.InvariantCulture)
+                : null
         );
     }
 
@@ -257,6 +263,12 @@ public sealed partial class KeydetectFilter(IProcessRunner runner, Func<string> 
     [GeneratedRegex(@"lavfi\.keydetect\.key_reranked=(?<Flag>[01])")]
     private static partial Regex Reranks { get; }
 
+    [GeneratedRegex(@"lavfi\.keydetect\.key_agree_profiles=(?<N>[0-9]+)")]
+    private static partial Regex AgreeProfiles { get; }
+
+    [GeneratedRegex(@"lavfi\.keydetect\.key_agree_thirds=(?<N>[0-9]+)")]
+    private static partial Regex AgreeThirds { get; }
+
     [GeneratedRegex(@"lavfi\.keydetect\.chords=(?<Chords>[A-Gb#mN-]+)")]
     private static partial Regex FinalChords { get; }
 
@@ -280,6 +292,8 @@ public abstract record KeydetectReading
     /// <param name="TuningCents">How far the audio sits from A = 440, in cents within ±50 (<c>tuning_cents</c>); null when the build prints none.</param>
     /// <param name="ChordTimeline">Every chord event the filter printed with its start, however many the summary kept; empty when the build prints none.</param>
     /// <param name="ChordStarts">Where each of <paramref name="Chords"/> starts, in seconds (<c>start=</c>, v1.1.0 on); empty when the build prints none.</param>
+    /// <param name="AgreeProfiles">How many of the four key profiles name the key, 0 to 4 (<c>key_agree_profiles</c>, v1.9.0 on); null when the build prints none.</param>
+    /// <param name="AgreeThirds">How many of the three third-readings agree with the key's third, 0 to 3 (<c>key_agree_thirds</c>, v1.9.0 on); null when the build prints none.</param>
     public sealed record Read(
         MusicKey Key,
         double R,
@@ -290,7 +304,9 @@ public abstract record KeydetectReading
         bool? Reranked = null,
         IReadOnlyList<double>? ChordStarts = null,
         double? TuningCents = null,
-        IReadOnlyList<ChordTime>? ChordTimeline = null
+        IReadOnlyList<ChordTime>? ChordTimeline = null,
+        int? AgreeProfiles = null,
+        int? AgreeThirds = null
     ) : KeydetectReading;
 
     public sealed record Failed(string Error) : KeydetectReading;
