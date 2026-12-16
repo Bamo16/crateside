@@ -52,5 +52,6 @@ public static class BrowserCollections
         verdict
             is { IsCollapsed: true }
                 or { Confidence: KeyConfidence.Low or KeyConfidence.Withheld }
+                or { NotSure: true }
         || verdict is { Sections: var sections } && sections.Any(section => section.IsConfirmed);
 }

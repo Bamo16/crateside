@@ -82,6 +82,12 @@ public sealed record VerdictBasis
     /// <summary>The person set the key.</summary>
     public bool YourCall { get; init; }
 
+    /// <summary>The person set the key without being sure, so the rest of the basis grades it (ADR 0127).</summary>
+    public bool NotSure { get; init; }
+
+    /// <summary>For a call that is not sure: what later evidence names another key, or null (ADR 0127).</summary>
+    public string? NewEvidenceAgainst { get; init; }
+
     /// <summary>What the person said they hear, where it was sent with bars and counts for nothing here.</summary>
     public string? YourEar { get; init; }
 
@@ -107,6 +113,7 @@ public sealed record VerdictBasis
     /// <summary>The Tracks page's word for the basis; null when the verdict is withheld.</summary>
     public string? Word =>
         Confidence is KeyConfidence.Withheld ? null
+        : NotSure ? "your call, not sure"
         : YourCall ? "your call"
         : OverDissent ? "over a dissent"
         : CountedPages.Any(page => page.Stance is PageStance.Agrees) ? "page-backed"
@@ -146,7 +153,15 @@ public sealed record VerdictBasis
             Readings = readings,
             Pages = pages,
             YourCall = input.By is DecidedBy.Person && confidence is not KeyConfidence.Withheld,
-            YourEar = input.EarKey,
+            YourEar = input.NotSure ? null : input.EarKey,
+            NotSure =
+                input.By is DecidedBy.Person
+                && input.NotSure
+                && confidence is not KeyConfidence.Withheld,
+            NewEvidenceAgainst =
+                input.By is DecidedBy.Person && input.NotSure
+                    ? NewEvidenceOf(input, readings, counted)
+                    : null,
             OverDissent = over,
             PlacedSecondCentre =
                 input.By is DecidedBy.Judge
@@ -159,6 +174,40 @@ public sealed record VerdictBasis
         {
             Line = LineOf(basis),
         };
+    }
+
+    /// <summary>What found after the call names another key: a counted page a later lookup found, or two or more detectors, once read again, naming one other key (ADR 0127).</summary>
+    private static string? NewEvidenceOf(
+        BasisInput input,
+        List<BasisReading> readings,
+        List<BasisPage> counted
+    )
+    {
+        var late = input
+            .Pages.Where(page => page.Late)
+            .Select(page => VerdictBasisReader.Normal(page.Url))
+            .ToHashSet();
+
+        if (
+            counted.FirstOrDefault(page =>
+                page.Stance is PageStance.StatesAnother
+                && late.Contains(VerdictBasisReader.Normal(page.Url))
+            ) is
+            { } found
+        )
+            return $"{found.Site} states {found.StatedKey}, found after your call";
+
+        if (!input.ReadAfterVerdict)
+            return null;
+
+        return
+            readings
+                .Where(reading => reading is { Stance: DetectorStance.Dissents, Key: not null })
+                .GroupBy(reading => reading.Key)
+                .FirstOrDefault(group => group.Count() >= 2)
+                is { } agreeing
+            ? $"{string.Join(" and ", agreeing.Select(reading => reading.Name))} now read {agreeing.Key}"
+            : null;
     }
 
     private static List<BasisPage> PagesOf(IReadOnlyList<BasisPageInput> raw, MusicKey key) =>
@@ -202,7 +251,7 @@ public sealed record VerdictBasis
         if (input.Withheld || input.Key is null)
             return (0, KeyConfidence.Withheld);
 
-        if (input.By is DecidedBy.Person)
+        if (input.By is DecidedBy.Person && !input.NotSure)
             return (1, KeyConfidence.High);
 
         var counted = pages.Where(page => page.IsCounted).ToList();
@@ -280,6 +329,18 @@ public sealed record VerdictBasis
         var against = basis
             .Readings.Where(reading => reading.Stance is DetectorStance.Dissents)
             .ToList();
+
+        if (basis.NotSure)
+            return (
+                    against.Count is 0
+                        ? "your call, not sure"
+                        : $"your call, not sure, against {Plural(against.Count, "detector")} ({string.Join(", ", against.Select(reading => reading.Key).Distinct())})"
+                )
+                + string.Concat(
+                    basis
+                        .CountedPages.Where(page => page.Stance is PageStance.StatesAnother)
+                        .Select(page => $", {page.Site} states {page.StatedKey}")
+                );
 
         if (basis.YourCall)
             return against.Count is 0
@@ -384,7 +445,8 @@ internal sealed record BasisPageInput(
     SourceKind? Kind,
     IReadOnlyList<string> Keys,
     int? Contributors,
-    bool PublishedKey
+    bool PublishedKey,
+    bool Late = false
 );
 
 /// <summary>Everything the calculation reads of a verdict.</summary>
@@ -395,5 +457,7 @@ internal sealed record BasisInput(
     IReadOnlyList<BasisReadingInput> Readings,
     IReadOnlyList<BasisPageInput> Pages,
     bool PlacedSecond,
-    string? EarKey
+    string? EarKey,
+    bool NotSure = false,
+    bool ReadAfterVerdict = false
 );

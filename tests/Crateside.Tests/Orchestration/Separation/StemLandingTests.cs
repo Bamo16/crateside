@@ -200,6 +200,31 @@ public sealed class StemLandingTests : IDisposable
     }
 
     [Fact]
+    public void A_parked_file_whose_song_the_user_called_without_being_sure_is_released_though_the_grade_is_low()
+    {
+        var parked = ParkedSource();
+
+        using var store = TestLedger.Store();
+
+        store.Record(
+            new RunRecord
+            {
+                RecordedAt = DateTimeOffset.Parse("2026-12-15T10:00:00+00:00"),
+                Song = "high contrast, boy matthews - questions",
+                SourceUrl = $"https://music.youtube.com/watch?v={Video}",
+                DecidedBy = DecidedBy.Person,
+                Confidence = KeyConfidence.Unknown,
+                Center = new TonalCenter("A#", DiatonicMode.Aeolian),
+            }
+        );
+
+        Assert.True(store.Read().TryGetLatestByTrackKey(Video, out var run));
+        Assert.Equal(KeyConfidence.Low, run.Confidence);
+        Assert.Equal(1, StemLanding.ReleaseParked(Paths, store.Read(), Jobs));
+        Assert.False(File.Exists(parked));
+    }
+
+    [Fact]
     public void A_parked_file_whose_verdict_is_still_withheld_stays()
     {
         var parked = ParkedSource();

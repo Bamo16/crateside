@@ -2615,9 +2615,13 @@
             "description": "When this is a restatement: the time of the run whose verdict it carries over.",
             "format": "date-time"
           },
+          "notSure": {
+            "type": "boolean",
+            "description": "The user chose this key without being sure: recorded as `Unknown`, graded by the rest of the basis (ADR 0127)."
+          },
           "hasTaggableKey": {
             "type": "boolean",
-            "description": "Whether this run produced a key the user would actually tag with. A LOW verdict may\r\ncarry candidates, but only HIGH and MEDIUM count as an answer."
+            "description": "Whether this run produced a key the user would actually tag with: a call of the user's, sure\r\nor not, or a calculated HIGH or MEDIUM. A LOW verdict may carry candidates, but is no answer (ADR 0127)."
           }
         },
         "description": "One recorded verdict for a song, or a restatement carrying one over to another upload."
@@ -5364,6 +5368,7 @@
           "RuledVerdict",
           "PersonsVerdict",
           "NoVerdict",
+          "NotSure",
           "All"
         ],
         "description": "How the one list is narrowed."
@@ -5695,6 +5700,17 @@
               "string"
             ],
             "description": "What the verdict rests on, as the song page's one line."
+          },
+          "notSure": {
+            "type": "boolean",
+            "description": "The key is the user's call and they are not sure of it (ADR 0127)."
+          },
+          "notSureEvidence": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For a call that is not sure: the later evidence that names another key, which puts the row among those that need attention (ADR 0127)."
           },
           "decidedBy": {
             "oneOf": [
@@ -6463,6 +6479,17 @@
           "yourCall": {
             "type": "boolean",
             "description": "The person set the key."
+          },
+          "notSure": {
+            "type": "boolean",
+            "description": "The person set the key without being sure, so the rest of the basis grades it (ADR 0127)."
+          },
+          "newEvidenceAgainst": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For a call that is not sure: what later evidence names another key, or null (ADR 0127)."
           },
           "yourEar": {
             "type": [

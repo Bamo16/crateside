@@ -314,6 +314,78 @@ public sealed class PersonsKeyTests : IDisposable
     }
 
     [Fact]
+    public void A_choice_made_without_being_sure_is_recorded_Unknown_and_still_tags_the_key()
+    {
+        HoldEvidenceAndPages();
+        _jobs.Record(TrackKey, JobStage.Verdict, JobStatus.AwaitingPerson);
+
+        Assert.IsType<RecordOutcome.Recorded>(
+            _person.Choose(Order, MusicKey.FromString("A minor")!, sure: false)
+        );
+
+        var run = Assert.Single(_store.Read().Runs);
+
+        Assert.Equal(DecidedBy.Person, run.DecidedBy);
+        Assert.Equal(KeyConfidence.Unknown, run.RecordedConfidence);
+        Assert.True(run.NotSure);
+        Assert.True(run.HasTaggableKey);
+        Assert.Equal("A minor", run.Key);
+        Assert.Contains("not sure", run.Basis!.Line);
+        Assert.True(_jobs.TryGet(TrackKey, JobStage.Verdict, out var job));
+        Assert.Equal(JobStatus.Succeeded, job.Status);
+    }
+
+    [Fact]
+    public void Changing_only_the_sureness_records_a_new_run_on_the_same_key_and_the_latest_wins()
+    {
+        HoldEvidenceAndPages();
+
+        var key = MusicKey.FromString("A minor")!;
+
+        _person.Choose(Order, key, sure: false);
+        _time.Advance(TimeSpan.FromMinutes(1));
+        _person.Choose(Order, key);
+
+        Assert.True(_store.Read().TryGetLatestByTrackKey(TrackKey, out var sure));
+        Assert.False(sure.NotSure);
+        Assert.Equal(KeyConfidence.High, sure.Confidence);
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        _person.Choose(Order, key, sure: false);
+
+        Assert.True(_store.Read().TryGetLatestByTrackKey(TrackKey, out var again));
+        Assert.True(again.NotSure);
+        Assert.Equal(3, _store.Read().Runs.Count);
+        Assert.All(_store.Read().Runs, run => Assert.Equal("A minor", run.Key));
+    }
+
+    [Fact]
+    public void A_not_sure_call_is_never_sent_to_the_judge_on_its_own()
+    {
+        HoldEvidenceAndPages();
+
+        var item = new WorkItem { TrackKey = TrackKey, Title = "Artist - Song" };
+        var view = new WorkListsView
+        {
+            Items = [item],
+            Outstanding = [item],
+            FullyProcessed = [],
+            AwaitingKey = [],
+            AwaitingSeparation = [],
+        };
+        var selector = new VerdictSelector(
+            _jobs,
+            _set,
+            judge: Options.Create(new JudgeOptions { Kind = JudgeKind.ClaudeCode })
+        );
+
+        _person.Choose(Order, MusicKey.FromString("A minor")!, sure: false);
+
+        Assert.False(selector.TryPickNext(view, _store.Read(), out _));
+        Assert.False(selector.TryPick(view, _store.Read(), TrackKey, out _));
+    }
+
+    [Fact]
     public void A_choice_of_a_flat_minor_key_is_stored_on_the_sharp_tonic()
     {
         HoldEvidenceAndPages();

@@ -145,7 +145,7 @@
             }
         </div>
         <span class="break" aria-hidden="true"></span>
-        @foreach (var filter in Enum.GetValues<TrackFilter>().Where(filter => (filter is not TrackFilter.ClipOffBarLine || Warps.Value.FlagClipOffBarLine) && (!filter.IsVerdictSource() || filter == Viewing)))
+        @foreach (var filter in Enum.GetValues<TrackFilter>().Where(filter => (filter is not TrackFilter.ClipOffBarLine || Warps.Value.FlagClipOffBarLine) && ((!filter.IsVerdictSource() && filter is not TrackFilter.NotSure) || filter == Viewing)))
         {
             <button class="pill @(filter == Viewing ? "on " + Tone(filter) : "off")"
                     @onclick="() => ShowFilter(filter)">

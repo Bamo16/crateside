@@ -111,8 +111,8 @@ internal static class VerdictBasisReader
                         Merge(pages, From(chosen));
                 }
 
-                foreach (var page in refreshed.GetValueOrDefault(trackKey) ?? [])
-                    Merge(pages, From(page));
+                foreach (var (at, page) in refreshed.GetValueOrDefault(trackKey) ?? [])
+                    Merge(pages, From(page) with { Late = at > held.Timestamp });
             }
 
             var rejected = trackKey is null
@@ -139,7 +139,7 @@ internal static class VerdictBasisReader
 
             var ear = run.Sources.FirstOrDefault(source => source.Kind is SourceKind.Ear);
 
-            if (earCounts && ear is { StatesKey: { Length: > 0 } stated })
+            if (!held.NotSure && earCounts && ear is { StatesKey: { Length: > 0 } stated })
                 inputs.Add(new(string.Empty, EarSite, null, [stated], null, false));
 
             var input = new BasisInput(
@@ -149,7 +149,9 @@ internal static class VerdictBasisReader
                 Readings(run.Evidence),
                 inputs,
                 held.Sections.Any(section => section.IsConfirmed),
-                ear?.StatesKey ?? ear?.States
+                ear?.StatesKey ?? ear?.States,
+                held.NotSure,
+                held.NotSure && run.Evidence is { Length: > 0 } json && LateReading.IsStamped(json)
             );
             var basis = VerdictBasis.Derive(input);
 
@@ -210,6 +212,7 @@ internal static class VerdictBasisReader
                     : held.Contributors ?? page.Contributors,
             Keys = [.. held.Keys, .. page.Keys.Where(key => !held.Keys.Contains(key))],
             PublishedKey = held.PublishedKey || page.PublishedKey,
+            Late = held.Late && page.Late,
         };
     }
 
@@ -282,20 +285,24 @@ internal static class VerdictBasisReader
         }
     }
 
-    private static Dictionary<string, List<FetchedPage>> Refreshed(LedgerContext context)
+    private static Dictionary<string, List<(DateTimeOffset At, FetchedPage Page)>> Refreshed(
+        LedgerContext context
+    )
     {
-        var result = new Dictionary<string, List<FetchedPage>>();
+        var result = new Dictionary<string, List<(DateTimeOffset, FetchedPage)>>();
 
         foreach (var row in context.RefreshedPages.AsNoTracking().AsEnumerable())
         {
-            var pages = ReadLookups(row.Lookups).SelectMany(Found).ToList();
-
-            pages.AddRange(
-                JsonSerializer.Deserialize(
-                    row.Cited,
-                    SiteLookupJsonContext.Default.IReadOnlyListFetchedPage
-                ) ?? []
-            );
+            var pages = ReadLookups(row.Lookups)
+                .SelectMany(Found)
+                .Concat(
+                    JsonSerializer.Deserialize(
+                        row.Cited,
+                        SiteLookupJsonContext.Default.IReadOnlyListFetchedPage
+                    ) ?? []
+                )
+                .Select(page => (row.Origin is "refresh" ? row.At : DateTimeOffset.MinValue, page))
+                .ToList();
 
             if (!result.TryAdd(row.TrackKey, pages))
                 result[row.TrackKey].AddRange(pages);

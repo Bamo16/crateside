@@ -27,7 +27,7 @@ start. Enums are stored by name (`Dorian`, `ChordRecognizer`); times as round-tr
   (one of the seven diatonic modes), both null only when withheld. `DecidedBy` is who made the verdict:
   `Judge` (an agent session; every run recorded before the column, the imported history
   included), `Rules` (crateside's rules, which rule only on what the evidence and the pages agree on)
-  or `Person` (the key chosen on the song page); ADR 0076. `Confidence` (`High`, `Medium`, `Low`, `Withheld`, or `Unknown` where the judge wrote none) is what
+  or `Person` (the key chosen on the song page, recorded `High` when the user is sure of it and `Unknown` when not, ADR 0127); ADR 0076. `Confidence` (`High`, `Medium`, `Low`, `Withheld`, or `Unknown` where the judge wrote none) is what
   the decider wrote: history that nothing acts on. The confidence in use is calculated when a run is
   read, from its basis (ADR 0119), and never stored. `Mixed` marks two modes on
   one tonic, the center being the harmony's. `SourceUrl` is the upload the audio came from,

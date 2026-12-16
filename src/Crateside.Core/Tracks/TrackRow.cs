@@ -218,6 +218,12 @@ public sealed record TrackRow
     /// <summary>What the verdict rests on, as the song page's one line.</summary>
     public string? BasisLine => Verdict?.Basis?.Line;
 
+    /// <summary>The key is the user's call and they are not sure of it (ADR 0127).</summary>
+    public bool NotSure => Verdict is { NotSure: true };
+
+    /// <summary>For a call that is not sure: the later evidence that names another key, which puts the row among those that need attention (ADR 0127).</summary>
+    public string? NotSureEvidence => Verdict?.Basis?.NewEvidenceAgainst;
+
     /// <summary>Who made the current verdict; null when there is none (ADR 0076).</summary>
     public DecidedBy? DecidedBy => Verdict?.DecidedBy;
 
@@ -577,6 +583,13 @@ public sealed record TrackRow
             { Verdict: null, WaitingForJudge: true, Judge: JudgeStanding.Paused } =>
                 "No ruling yet, and judging is paused: the judge or you can decide its key.",
             { Verdict: null } => "Never judged.",
+            { Verdict.DecidedBy: Ledger.DecidedBy.Person, NotSure: true, Key: { } key } =>
+                $"Your call, not sure: {key}."
+                    + (
+                        NotSureEvidence is { } evidence
+                            ? $" New evidence: {evidence}."
+                            : string.Empty
+                    ),
             { Verdict.DecidedBy: Ledger.DecidedBy.Person, Key: { } key } => $"Your call: {key}.",
             { Verdict.DecidedBy: Ledger.DecidedBy.Rules, Key: { } key } =>
                 $"Ruled {key} by crateside, {Spoken(Confidence)} confidence.",

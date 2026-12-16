@@ -43,6 +43,9 @@ public enum TrackFilter
     /// <summary>No key yet: never judged, or the verdict was withheld.</summary>
     NoVerdict,
 
+    /// <summary>A key the user chose without being sure (ADR 0127).</summary>
+    NotSure,
+
     /// <summary>
     /// Every row there is, the finished library included. Answers "do I have this track in any
     /// shape or form", which is a search question.
@@ -87,6 +90,7 @@ public static class TrackFilters
                 || row.AuditNote is not null
                 || row.Lookalike is not null
                 || row.WaitingForPerson
+                || row.NotSureEvidence is not null
                 || row.AwaitingRename > 0,
             TrackFilter.TempoDrifts => row.TempoDrifts,
             TrackFilter.OffItsTempo => row.OffItsTempo,
@@ -95,6 +99,7 @@ public static class TrackFilters
             TrackFilter.RuledVerdict => row.KeyedBy is Ledger.DecidedBy.Rules,
             TrackFilter.PersonsVerdict => row.KeyedBy is Ledger.DecidedBy.Person,
             TrackFilter.NoVerdict => row.KeyedBy is null,
+            TrackFilter.NotSure => row.NotSure,
             TrackFilter.All => true,
             _ => false,
         };

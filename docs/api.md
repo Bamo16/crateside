@@ -33,7 +33,7 @@ The Tracks page's rows, narrowed by the page's own filters:
 
 | query | means |
 |---|---|
-| `filter` | `Unfinished` (when not given), `InStaging`, `AutoWarp`, `InFlight`, `NeedsAttention`, `TempoDrifts`, `OffItsTempo`, `ClipOffBarLine` or `All`, spelled exactly so; any other value is a 400 |
+| `filter` | `Unfinished` (when not given), `InStaging`, `AutoWarp`, `InFlight`, `NeedsAttention`, `TempoDrifts`, `OffItsTempo`, `ClipOffBarLine`, `NotSure` or `All`, spelled exactly so; any other value is a 400 |
 | `search` | names or a video ID; like the page's search, it looks through every track and ignores `filter` and `familiarity`. Case, accents and punctuation do not matter (`jay z` finds JAŸ-Z), spaces do not matter between words (`poplock`), and words match in any order across a track's names (`huey lock`). A video ID or a pasted YouTube link puts that track first, and a name holding the whole search as words in order comes before one with the words scattered. A key is not searched |
 | `familiarity` | only rows whose familiarity is tagged as this |
 
@@ -45,6 +45,13 @@ and for any request without a `search`.
 what the decider wrote, `Unknown` where the judge wrote none. A track's detail carries `basis` on its
 verdict (readings with their stance, pages with tier and stance, `yourCall`, `overDissent`,
 `placedSecondCentre`, `corpus`, `line`), and each row carries `basisWord` and `basisLine`.
+
+A key the user chose without being sure is `notSure` on the verdict, on the basis (with `newEvidenceAgainst`,
+the reason a later page or reading names another key, else null) and on each row (with `notSureEvidence`)
+(ADR 0127). Its `recordedConfidence` is `Unknown` and its `confidence` is calculated from the rest of the
+basis, so it can read LOW while its key is tagged: any call of the user's, sure or not, releases and tags
+the stems, and a not-sure one puts them in the Key caveat Collection. `basisWord` reads `your call, not sure`.
+The `NotSure` filter lists these rows; one with `notSureEvidence` is also in `NeedsAttention`.
 
 `decidedBy` says who made a row's verdict: `Judge`, `Rules` (crateside's own rules) or `Person`
 (chosen on the song page); `waitingForPerson` is true for a track the rules left open while no judge

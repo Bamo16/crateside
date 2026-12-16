@@ -90,12 +90,22 @@ public sealed record LedgerRun
     /// <summary>When this is a restatement: the time of the run whose verdict it carries over.</summary>
     public DateTimeOffset? Restates { get; init; }
 
+    /// <summary>The user chose this key without being sure: recorded as `Unknown`, graded by the rest of the basis (ADR 0127).</summary>
+    public bool NotSure =>
+        DecidedBy is DecidedBy.Person
+        && RecordedConfidence is KeyConfidence.Unknown
+        && Center is not null;
+
     /// <summary>
-    /// Whether this run produced a key the user would actually tag with. A LOW verdict may
-    /// carry candidates, but only HIGH and MEDIUM count as an answer.
+    /// Whether this run produced a key the user would actually tag with: a call of the user's, sure
+    /// or not, or a calculated HIGH or MEDIUM. A LOW verdict may carry candidates, but is no answer (ADR 0127).
     /// </summary>
     public bool HasTaggableKey =>
-        Key is not null && Confidence is KeyConfidence.High or KeyConfidence.Medium;
+        Key is not null
+        && (
+            DecidedBy is DecidedBy.Person
+            || Confidence is KeyConfidence.High or KeyConfidence.Medium
+        );
 
     internal static KeyConfidence ParseConfidence(string? value) =>
         value?.Trim().ToUpperInvariant() switch

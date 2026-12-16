@@ -83,8 +83,13 @@ public sealed class PersonsKey(
         ];
     }
 
-    /// <summary>Records the key as the person's call, HIGH, and lets the track go on if it was waiting; a <paramref name="mode"/> is kept on the center and the tag follows its major or minor.</summary>
-    public RecordOutcome Choose(WorkOrder order, MusicKey key, DiatonicMode? mode = null)
+    /// <summary>Records the key as the person's call and lets the track go on if it was waiting; sure is HIGH, not sure is recorded `Unknown` and graded by the rest of the basis (ADR 0127). A <paramref name="mode"/> is kept on the center and the tag follows its major or minor.</summary>
+    public RecordOutcome Choose(
+        WorkOrder order,
+        MusicKey key,
+        DiatonicMode? mode = null,
+        bool sure = true
+    )
     {
         var held = lookups.HeldRun(order);
         var basis = held is null ? null : store.LatestRecord(held.Song);
@@ -114,7 +119,7 @@ public sealed class PersonsKey(
                 InputPath = audio,
                 InputKind = basis?.InputKind ?? (audio is null ? null : "full_mix"),
                 HasVocals = basis?.HasVocals,
-                Confidence = KeyConfidence.High,
+                Confidence = sure ? KeyConfidence.High : KeyConfidence.Unknown,
                 DecidedBy = DecidedBy.Person,
                 Center = center,
                 Windows = basis?.Windows ?? [],
@@ -132,7 +137,7 @@ public sealed class PersonsKey(
                 ],
                 Reasoning = string.Create(
                     CultureInfo.InvariantCulture,
-                    $"You chose {center.Name} on the song page."
+                    $"You chose {center.Name} on the song page{(sure ? string.Empty : ", not sure")}."
                 ),
                 Evidence =
                     basis?.Evidence
@@ -159,7 +164,7 @@ public sealed class PersonsKey(
                 order.TrackKey,
                 JobStage.Verdict,
                 JobStatus.Succeeded,
-                summary: $"{center.Name}, your call"
+                summary: $"{center.Name}, your call{(sure ? string.Empty : ", not sure")}"
             );
 
         return outcome;
