@@ -340,6 +340,28 @@
     --since-column: 1fr;
 }
 
+/* Below 1000px the table cannot hold its fixed columns and still leave the song a title: the genre
+   column goes (the opened row's side stack keeps the genres) and the notes column narrows, its
+   flags ellipsizing with the full text on hover. At 760px with the notes column the State column
+   ran 150px past the window. */
+@media (max-width: 999.98px) {
+    .heads,
+    .row {
+        grid-template-columns:
+            24px minmax(0, 1fr) var(--notes-column) 112px 100px 84px 190px
+            var(--since-column);
+    }
+
+    .heads.notes,
+    .row.notes {
+        --notes-column: 96px;
+    }
+
+    .genre-cell {
+        display: none;
+    }
+}
+
 .wide-cell {
     display: none;
 }
