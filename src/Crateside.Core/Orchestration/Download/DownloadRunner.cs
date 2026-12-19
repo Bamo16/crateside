@@ -119,6 +119,10 @@ public sealed class DownloadRunner(
                 Path.GetExtension(path).TrimStart('.'),
                 row.BitrateKbps is { } kbps ? $"{kbps:0} kbps" : null,
                 row.FormatId is { Length: > 0 } format ? $"(format {format})" : null,
+                Acquisition.StatusFrom(row.PremiumStatus) is PremiumStatus.AccountNotPremium
+                    ? "— NOT PREMIUM: this track has premium audio, but the signed-in browser "
+                        + "profile's account was not offered it. Check the profile StemForge reads cookies from."
+                    : null,
             }.Where(part => part is { Length: > 0 })
         );
 

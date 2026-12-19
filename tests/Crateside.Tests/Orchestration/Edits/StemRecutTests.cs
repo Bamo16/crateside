@@ -495,7 +495,7 @@ public sealed class StemRecutTests : IDisposable
     [Fact]
     public void A_track_whose_audio_has_gone_is_re_cut_by_fetching_it_again()
     {
-        Stage();
+        Stage("Vocal - Full");
 
         var recut = new StemRecut(
             Settings(),
@@ -842,6 +842,54 @@ public sealed class StemRecutTests : IDisposable
         var plan = Recut().PlanFor(Video, wanted, Catalog);
 
         Assert.Contains(plan.Removing, stem => stem.File.Path == mix);
+    }
+
+    [Fact]
+    public void Dropping_a_kept_source_from_the_library_puts_it_back_to_cut_from_rather_than_fetching()
+    {
+        // The janitor swept the working copy once the library held the audio, so the kept
+        // source in the library is the only premium download left (#235).
+        var kept = Path.Combine(_root, "Library", "Furious Angels.flac");
+
+        Directory.CreateDirectory(Path.GetDirectoryName(kept)!);
+        File.WriteAllText(kept, "premium download");
+
+        var working = new WorkingSet(_working);
+        var known = StemInventory.Of(
+            [
+                new StemOnDisk
+                {
+                    Path = kept,
+                    Root = Path.GetDirectoryName(kept)!,
+                    IsPremium = true,
+                },
+                new StemOnDisk
+                {
+                    Path = "M:/Instrumental - Full.flac",
+                    Root = "M:/",
+                    Preset = "Instrumental - Full",
+                },
+            ],
+            Catalog
+        );
+
+        var recut = new StemRecut(
+            Settings(),
+            working,
+            Staged(),
+            TimeProvider.System,
+            deletions: DeletionLog.None
+        );
+        var wanted = new StemPlan { Presets = ["instrumental_clean"], KeepSource = false };
+
+        Assert.False(recut.PlanFor(Video, wanted, Catalog, known).WillRefetch);
+
+        var outcome = recut.Apply(Video, wanted, Catalog, known);
+
+        Assert.Null(outcome.Problem);
+        Assert.True(working.TryGetSource(Video, out var source));
+        Assert.Equal("premium download", File.ReadAllText(source));
+        Assert.True(working.AcquisitionFor(Video)!.IsPremium);
     }
 }
 

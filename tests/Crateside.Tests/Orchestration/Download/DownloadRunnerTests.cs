@@ -63,6 +63,17 @@ public sealed class DownloadRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task A_download_the_account_was_not_offered_premium_for_says_so_in_its_summary()
+    {
+        var result = await RunAsync(
+            """[{"succeeded":true,"path":"C:\\working\\t.flac","formatId":"251","bitrateKbps":150,"premiumStatus":"AccountNotPremium"}]"""
+        );
+
+        Assert.StartsWith("downloaded flac 150 kbps (format 251)", result.Summary);
+        Assert.Contains("NOT PREMIUM", result.Summary);
+    }
+
+    [Fact]
     public async Task A_download_that_reports_no_format_summarizes_only_its_container()
     {
         var result = await RunAsync(Says(@"C:\working\track.flac"));

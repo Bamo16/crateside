@@ -80,7 +80,8 @@ public sealed class StemRecut(
             Removing = removing,
             Sets = SetsUsing(removing, staging),
             InLibrary = removing.Count(stem => !staging.Contains(stem.File.Path)),
-            WillRefetch = !workingSet.TryGetSource(trackKey, out _),
+            WillRefetch =
+                !workingSet.TryGetSource(trackKey, out _) && !removing.Any(IsKeptDownload),
             CutsGuideForAddedSources =
                 recipe.ExtractDrums
                 && wanted is { Presets.Count: 0, KeepSource: false, AddedSources.Count: > 0 },
@@ -113,6 +114,9 @@ public sealed class StemRecut(
             return new RecutOutcome { Problem = refusal };
 
         List<StemOnDisk> recycled = [];
+
+        if (RestoreSourceFrom(trackKey, plan.Removing) is { } restoreProblem)
+            return new RecutOutcome { Problem = restoreProblem };
 
         // Kept before anything is recycled, so a restart during the cut cannot lose the warp.
         foreach (var stem in plan.Removing)
@@ -155,6 +159,51 @@ public sealed class StemRecut(
             Recipe = plan.Recipe,
             Note = tagsLeft,
         };
+    }
+
+    private static bool IsKeptDownload(ClassifiedStem stem) =>
+        stem.File.IsVerbatimSource && File.Exists(stem.File.Path);
+
+    /// <summary>
+    /// A kept source in the library is the download, once the working set's copy has been swept
+    /// (it is, as soon as the library holds the audio). When the plan drops it and the working set
+    /// has none, the file goes back there first, so the cut reads the original instead of
+    /// fetching a track again, possibly at a lesser format.
+    /// </summary>
+    private string? RestoreSourceFrom(string trackKey, IReadOnlyList<ClassifiedStem> removing)
+    {
+        if (
+            workingSet.TryGetSource(trackKey, out _)
+            || removing.FirstOrDefault(IsKeptDownload)?.File is not { } kept
+        )
+            return null;
+
+        try
+        {
+            var folder = workingSet.Prepare(trackKey);
+
+            File.Copy(kept.Path, Path.Combine(folder, Path.GetFileName(kept.Path)), true);
+
+            // Taken from the library, so the person has already accepted what it is.
+            workingSet.SaveAcquisition(
+                trackKey,
+                new Download.Acquisition
+                {
+                    PremiumStatus = kept.IsPremium is true
+                        ? Download.PremiumStatus.Premium
+                        : Download.PremiumStatus.Unreported,
+                    IsPremium = kept.IsPremium is true,
+                    IsAccepted = true,
+                }
+            );
+
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return $"The kept source could not be copied back to cut from ({ex.Message}); "
+                + "nothing was removed.";
+        }
     }
 
     /// <summary>
