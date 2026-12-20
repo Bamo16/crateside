@@ -47,7 +47,8 @@ public sealed class StemRecut(
         StemInventory? known = null
     )
     {
-        var files = staged.Of(trackKey);
+        // After a swap the stems' tags name the swapped upload, not the playlist's key (#268).
+        var files = instructions.CutFromKeys(trackKey).SelectMany(key => staged.Of(key)).ToList();
         var stagedInventory = StemInventory.Of(
             files.Select(AsOnDisk),
             catalog,

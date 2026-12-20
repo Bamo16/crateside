@@ -21,6 +21,25 @@ public sealed class TrackInstructionStore(LedgerStore ledger)
     }
 
     /// <summary>
+    /// The uploads this track's own stems were cut from: its playlist key, then the upload a swap
+    /// cut them from, whose tags name it rather than the playlist's key (#268).
+    /// </summary>
+    public IReadOnlyList<string> CutFromKeys(string trackKey)
+    {
+        TrackInstruction? track;
+
+        lock (_gate)
+            (_cached ??= Load()).TryGetValue(trackKey, out track);
+
+        return
+            track?.SourceUrl is { } url
+            && YouTubeUrl.TryGetVideoId(url, out var swapped)
+            && swapped != trackKey
+            ? [trackKey, swapped]
+            : [trackKey];
+    }
+
+    /// <summary>
     /// Records which files the user wants made for a track. Null clears the choice, putting the
     /// track back on <see cref="StemPlan.Default"/>.
     /// </summary>

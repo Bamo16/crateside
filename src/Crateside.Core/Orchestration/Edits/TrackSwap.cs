@@ -53,9 +53,9 @@ public sealed class TrackSwap(
             {
                 NewTrackKey = newTrackKey,
                 Url = $"https://music.youtube.com/watch?v={newTrackKey}",
-                Removing = staged.Of(trackKey),
-                LibraryFiles = library?.Of(trackKey) ?? [],
-                Sets = SetsUsing(library?.Of(trackKey) ?? []),
+                Removing = [.. CutFrom(trackKey).SelectMany(key => staged.Of(key))],
+                LibraryFiles = LibraryFilesOf(trackKey),
+                Sets = SetsUsing(LibraryFilesOf(trackKey)),
                 CarriesVerdict = judged,
             },
         };
@@ -212,6 +212,12 @@ public sealed class TrackSwap(
     /// </summary>
     private string? Restate(string trackKey, string url, KeyLedger ledger) =>
         ledger.HasRunFor(trackKey) ? store.Restate(trackKey, url).Refusal : null;
+
+    /// <summary>The uploads the track's stems were cut from: after an earlier swap their tags name the swapped upload, not the playlist's key (#268).</summary>
+    private IReadOnlyList<string> CutFrom(string trackKey) => instructions.CutFromKeys(trackKey);
+
+    private IReadOnlyList<string> LibraryFilesOf(string trackKey) =>
+        [.. CutFrom(trackKey).SelectMany(key => library?.Of(key) ?? [])];
 
     private IReadOnlyList<string> SetsUsing(IReadOnlyList<string> files) =>
         files is [] || setLinks is null ? [] : setLinks.Using([.. files]);

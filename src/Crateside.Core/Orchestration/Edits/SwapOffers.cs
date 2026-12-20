@@ -4,6 +4,7 @@ using Crateside.Core.Orchestration.Download;
 using Crateside.Core.SourceOffsets;
 using Crateside.Core.Staging;
 using Crateside.Core.Warps;
+using Crateside.Core.WorkLists;
 using Microsoft.Extensions.Logging;
 
 namespace Crateside.Core.Orchestration.Edits;
@@ -68,7 +69,8 @@ public sealed class SwapOffers(
     StemWarpReader warps,
     TimeProvider clock,
     ILibraryFiles? library = null,
-    ILogger<SwapOffers>? log = null
+    ILogger<SwapOffers>? log = null,
+    TrackInstructionStore? instructions = null
 )
 {
     /// <summary>The most columns the new file's lane envelope is drawn from.</summary>
@@ -416,12 +418,16 @@ public sealed class SwapOffers(
     }
 
     /// <summary>The track's staged stems, then its library files: where the user's saved warp can sit.</summary>
-    public IEnumerable<string> StemsOf(string trackKey) =>
-        staged
-            .Of(trackKey)
-            .Select(file => file.Path)
-            .Concat(library?.Of(trackKey) ?? [])
+    public IEnumerable<string> StemsOf(string trackKey)
+    {
+        // After an earlier swap the stems' tags name the swapped upload, not the playlist's key (#268).
+        IReadOnlyList<string> keys = instructions?.CutFromKeys(trackKey) ?? [trackKey];
+
+        return keys.SelectMany(key =>
+                staged.Of(key).Select(file => file.Path).Concat(library?.Of(key) ?? [])
+            )
             .Where(File.Exists);
+    }
 
     private void DeleteFolder(string newTrackKey)
     {
