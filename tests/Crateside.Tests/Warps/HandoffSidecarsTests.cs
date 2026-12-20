@@ -77,4 +77,48 @@ public sealed class HandoffSidecarsTests : IDisposable
             _origins.Of(AnalysisFile.Read($"{staged}.asd").Audio.Transients, staged)?.Detector
         );
     }
+
+    [Fact]
+    public async Task A_warp_lent_to_a_stem_is_not_overwritten_when_its_lender_is_gone()
+    {
+        var target = Path.Combine(_root, "working", "Song (Vocal - Full).flac");
+        await File.WriteAllBytesAsync(target, [1, 2, 3], TestContext.Current.CancellationToken);
+        new AnalysisFile
+        {
+            Audio = AudioAnalysis.FromSamples(new float[88_200], 2, [], 3),
+            Warp = new Warp { Markers = [new(0.1, 0), new(0.4, 1)] },
+            Clip = new Clip
+            {
+                LoopStart = 0,
+                LoopEnd = 1,
+                LoopOn = false,
+            },
+            IsDefaultClipSaved = true,
+        }.Write($"{target}.asd");
+        _written.RecordBorrowed(target, Path.Combine(_root, "gone", "Song.flac"));
+        var before = await File.ReadAllBytesAsync(
+            $"{target}.asd",
+            TestContext.Current.CancellationToken
+        );
+        var writer = new SidecarWriter(
+            SteadyHits.Decoder,
+            SteadyHits.Detector(),
+            _written,
+            _origins
+        );
+
+        var plan = await writer.PrepareAutoWarpAsync(
+            target,
+            [],
+            new(120, null, null),
+            ct: TestContext.Current.CancellationToken
+        );
+
+        var refused = Assert.IsType<SidecarPlan.Refused>(plan);
+        Assert.IsType<WarpOutcome.AlreadyWarped>(refused.Outcome);
+        Assert.Equal(
+            before,
+            await File.ReadAllBytesAsync($"{target}.asd", TestContext.Current.CancellationToken)
+        );
+    }
 }

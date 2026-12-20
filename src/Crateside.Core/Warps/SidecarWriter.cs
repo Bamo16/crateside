@@ -176,7 +176,7 @@ public sealed class SidecarWriter(
         {
             var own = Own(target);
 
-            if (own is { IsUsers: true })
+            if (own is { IsUsers: true } || written.Of(target) is { IsAutoWarp: false })
                 return Refuse(new WarpOutcome.AlreadyWarped());
 
             if (await TimingAsync(timingFrom ?? target, grid, ct) is not { } timing)
