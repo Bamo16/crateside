@@ -133,6 +133,7 @@
             await _module.InvokeVoidAsync("fit", _root);
         }
         catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
     }
 
     public async ValueTask DisposeAsync()
@@ -147,6 +148,7 @@
         }
         // The circuit is already gone when the tab is closed.
         catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
     }
 
     private static string Took(TimeSpan? took, bool running) =>

@@ -57,5 +57,6 @@ else
             await _module.DisposeAsync();
         }
         catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
     }
 }

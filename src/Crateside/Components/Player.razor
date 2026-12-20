@@ -201,6 +201,7 @@
         }
         // The circuit is already gone when the page is closed.
         catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
 
         _self?.Dispose();
     }
@@ -239,6 +240,7 @@
             );
         }
         catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
     }
 
     [JSInvokable]

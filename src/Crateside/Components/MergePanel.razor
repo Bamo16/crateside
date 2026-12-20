@@ -258,6 +258,7 @@
             await engine.InvokeVoidAsync("selectFile", id, new { at = Math.Max(0, flag.Start - 2), play = true });
         }
         catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
     }
 
     private void Choose(MergeStretchView flag, string value) => _choices[flag.Start] = value is "source";

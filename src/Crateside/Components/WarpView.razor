@@ -1284,6 +1284,7 @@
         }
         // The circuit is already gone when the page is closed.
         catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -1346,6 +1347,7 @@
             }
         }
         catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
     }
 
     private void Poll()

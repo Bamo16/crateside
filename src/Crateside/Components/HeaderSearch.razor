@@ -76,5 +76,6 @@
         }
         // The circuit is already gone when the tab is closed.
         catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
     }
 }
