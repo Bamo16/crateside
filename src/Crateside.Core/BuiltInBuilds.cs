@@ -44,11 +44,11 @@ public static class BuiltInBuilds
         ),
         new(
             FfmpegFilter.Beatdetect,
-            "v1.9.0",
-            "ffmpeg-9.0-NoMercy-beatdetect-v1.9.0.zip",
-            "175fee1dd26cda2b3add749a938988efacc1685e65b7d0032f64f5060e581b7e",
+            "v1.10.0",
+            "ffmpeg-9.0-NoMercy-beatdetect-v1.10.0.zip",
+            "4824eead34834d787073af8066609ecc7282f7b37b9095b5847ca73cafc1c0b0",
             "ffmpeg-windows/ffmpeg.exe",
-            "282b61d4094917542a1381e52c74896e15a8ad41549f87c65b3b90f32f1e8148"
+            "a58310c2b5817bdf2372dc3e3c61ecc02127f7460547ad6a13e03aee03f0a09b"
         ),
     ];
 
@@ -64,11 +64,11 @@ public static class BuiltInBuilds
         ),
         new(
             FfmpegFilter.Beatdetect,
-            "v1.9.0",
-            "ffmpeg-9.0-NoMercy-beatdetect-v1.9.0.zip",
-            "175fee1dd26cda2b3add749a938988efacc1685e65b7d0032f64f5060e581b7e",
+            "v1.10.0",
+            "ffmpeg-9.0-NoMercy-beatdetect-v1.10.0.zip",
+            "4824eead34834d787073af8066609ecc7282f7b37b9095b5847ca73cafc1c0b0",
             "ffmpeg-linux/ffmpeg",
-            "2bd0ed3f76ce825e0a0dc8098cc356b5255537d84ab31c6c3f5949b87e2be861"
+            "2b549d8505b6b59b1ae4af6989aad0df4ab04e3b71bf473a1c189189835153bf"
         ),
     ];
 

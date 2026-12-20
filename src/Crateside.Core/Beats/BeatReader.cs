@@ -43,7 +43,13 @@ public sealed partial class BeatReader
     [GeneratedRegex(@"lavfi\.beatdetect\.(?<Key>[a-z_]+?)(?<Index>\d*)=(?<Value>\S+)")]
     private static partial Regex MetadataLine { get; }
 
-    // hpss matched an AI drum stem on the instrumental, measured 2026-09-30 (#83).
+    /// <summary>
+    /// The filter crateside runs. <c>hpss</c> matched an AI drum stem on the instrumental, measured
+    /// 2026-09-30 (#83). <c>tempo_prior=none</c> reads as 1.9.0 did: from 1.10.0 the default adds a
+    /// range prior no consumer here was calibrated on (ADR 0108); 1.9.0 and older accept the option.
+    /// </summary>
+    internal const string Filter = "beatdetect=hpss=1:tempo_prior=none";
+
     public BeatReader(
         IProcessRunner processes,
         CratesidePaths paths,
@@ -55,7 +61,7 @@ public sealed partial class BeatReader
             processes,
             paths.BeatCache,
             paths.BeatdetectFfmpeg,
-            "beatdetect=hpss=1",
+            Filter,
             builds,
             sources,
             () => warps.Value.Fold

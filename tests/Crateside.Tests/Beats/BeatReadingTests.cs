@@ -289,6 +289,89 @@ public sealed class BeatReadingTests
     }
 
     [Fact]
+    public void The_final_frame_printed_by_the_1_10_0_release_is_read_and_its_new_key_ignored()
+    {
+        var text = File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "beatdetect-1.10.0-final-frame.txt")
+        );
+        Assert.Contains("lavfi.beatdetect.octave_half=", text);
+
+        var detected = BeatReader.Parse(text);
+
+        Assert.Equal(119.99499, detected.Bpm);
+        Assert.Equal(0.705, detected.Confidence);
+        Assert.Equal(500.0209, detected.BeatIntervalMs);
+        Assert.Equal(488.02, detected.BeatOffsetMs);
+        Assert.Equal(488.02, detected.DownbeatOffsetMs);
+        Assert.Equal(0.374, detected.DownbeatConfidence);
+        Assert.Equal(4, detected.BeatsPerBar);
+        Assert.Equal(new BeatCandidate(119.947, 0.942, 466.1), detected.Candidates[1]);
+        Assert.Equal(5, detected.Candidates.Count);
+        Assert.Equal([new TempoSegment(0, 39975, 119.99499)], detected.Segments);
+    }
+
+    [Fact]
+    public void Keys_the_parser_does_not_know_are_ignored() =>
+        Assert.Equal(
+            120,
+            BeatReader
+                .Parse(
+                    "lavfi.beatdetect.bpm=120\nlavfi.beatdetect.octave_half=60:0.5:10:0.4\nlavfi.beatdetect.octave_double=240:0.2:5:0.1\nlavfi.beatdetect.some_future_key=1\n"
+                )
+                .Bpm
+        );
+
+    [Fact]
+    public async Task Readings_run_with_the_tempo_prior_off_so_a_1_10_build_reads_as_1_9_0_did()
+    {
+        Assert.Contains("tempo_prior=none", BeatReader.Filter);
+        var processes = new Recording();
+        var audio = Path.Combine(Path.GetTempPath(), $"crateside-{Guid.NewGuid():n}.flac");
+        File.WriteAllText(audio, "audio");
+
+        try
+        {
+            await new BeatReader(processes, filter: BeatReader.Filter).MeasureAsync(
+                audio,
+                TestContext.Current.CancellationToken
+            );
+        }
+        finally
+        {
+            File.Delete(audio);
+        }
+
+        Assert.All(
+            processes.Requests,
+            request =>
+                Assert.Contains(
+                    $"{BeatReader.Filter},ametadata=mode=print:file=-",
+                    request.Arguments
+                )
+        );
+        Assert.NotEmpty(processes.Requests);
+    }
+
+    private sealed class Recording : IProcessRunner
+    {
+        public List<ProcessRequest> Requests { get; } = [];
+
+        public Task<ProcessOutcome> RunAsync(ProcessRequest request, CancellationToken ct = default)
+        {
+            Requests.Add(request);
+
+            return Task.FromResult(
+                new ProcessOutcome
+                {
+                    ExitCode = 0,
+                    StandardOutput = "lavfi.beatdetect.bpm=120\n",
+                    StandardError = string.Empty,
+                }
+            );
+        }
+    }
+
+    [Fact]
     public void No_tempo_reported_reads_as_none() =>
         Assert.Null(BeatReader.Parse("lavfi.beatdetect.bpm=0.00").Bpm);
 
