@@ -84,7 +84,11 @@ public static class SwapCarry
         if (savedOver is not null && IsAutoWarpPlusClipStart(saved.Warp.Markers, savedOver))
             return new CarryPlan(CarryKind.ClipStartOnly, clipStartNew, [], notCarried, null);
 
-        if (reading.Verdict is not OffsetVerdict.Aligned)
+        // crateside's own /2 and ×2 on its auto warp is no hand work: its two markers move by their run
+        // like any, so it needs no single offset (#268).
+        var ownTransform = savedOver is not null && IsScaledAutoWarp(saved.Warp.Markers, savedOver);
+
+        if (reading.Verdict is not OffsetVerdict.Aligned && !ownTransform)
             return Refused(
                 clipStartNew,
                 notCarried,
@@ -184,6 +188,33 @@ public static class SwapCarry
                     Math.Abs(pair.First.Seconds - pair.Second.Seconds) <= 1.0 / sampleRate
                     && Math.Abs(pair.First.Beat - pair.Second.Beat) <= 1e-6
                 );
+    }
+
+    /// <summary>
+    /// Whether the markers are the auto warp's two, at its seconds, with the tempo halved or doubled
+    /// (once or twice) by the warp view's /2 and ×2: the beats between them are scaled, nothing is moved.
+    /// </summary>
+    public static bool IsScaledAutoWarp(
+        IReadOnlyList<WarpMarker> markers,
+        WrittenAutoWarp autoWarp,
+        int sampleRate = 44_100
+    )
+    {
+        if (markers.Count != 2)
+            return false;
+
+        var beatSeconds = 60 / autoWarp.Bpm;
+        var onSeconds =
+            Math.Abs(markers[0].Seconds - autoWarp.MarkerSeconds) <= 1.0 / sampleRate
+            && Math.Abs(
+                markers[1].Seconds - (autoWarp.MarkerSeconds + (HiddenMarkerBeats * beatSeconds))
+            )
+                <= 1.0 / sampleRate;
+        var ratio = (markers[1].Beat - markers[0].Beat) / HiddenMarkerBeats;
+
+        return onSeconds
+            && Math.Abs(ratio - 1) > 1e-6
+            && new[] { 0.25, 0.5, 2, 4 }.Any(factor => Math.Abs(ratio - factor) <= 1e-6);
     }
 
     private static CarryPlan Refused(

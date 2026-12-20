@@ -116,6 +116,10 @@ else if (Part is Parts.Source && HasSource(Row))
                     }
                     Nothing is removed or separated while it waits, and you can leave this page.
                 </p>
+                @if (SwapWording.Progress(Offers.ProgressOf(Row.TrackKey)) is { } progress)
+                {
+                    <p class="stack-status measuring-progress">@progress</p>
+                }
                 <div class="actions">
                     <button class="outline" @onclick="CancelOffer">Cancel</button>
                 </div>
@@ -133,12 +137,18 @@ else if (Part is Parts.Source && HasSource(Row))
                 <div class="actions">
                     @if (offer.CanCarry)
                     {
-                        <button disabled="@_working" @onclick="() => ConfirmSwap(true)">
+                        <button disabled="@_working" @onclick="() => ConfirmSwap(true, false)">
                             Align and carry
                         </button>
                     }
-                    <button class="danger" disabled="@_working" @onclick="() => ConfirmSwap(false)">
-                        Discard · @SwapScope(_swapPlan)
+                    @if (offer.CanCarryAtMainOffset)
+                    {
+                        <button disabled="@_working" @onclick="() => ConfirmSwap(true, true)">
+                            @SwapWording.LineUp(offer)
+                        </button>
+                    }
+                    <button class="danger" disabled="@_working" @onclick="() => ConfirmSwap(false, false)">
+                        @WithoutCarrying(_swapPlan)
                     </button>
                     @if (offer.CanRetryAtKnownSpeeds)
                     {
@@ -431,7 +441,7 @@ else if (Part is Parts.Source && HasSource(Row))
     {
         if (Offers.ProblemOf(Row.TrackKey) is not null)
         {
-            await ConfirmSwap(false);
+            await ConfirmSwap(false, false);
 
             return;
         }
@@ -467,7 +477,7 @@ else if (Part is Parts.Source && HasSource(Row))
         Editing.Close();
     }
 
-    private async Task ConfirmSwap(bool carry)
+    private async Task ConfirmSwap(bool carry, bool atMainOffset)
     {
         _working = true;
         _problem = null;
@@ -477,9 +487,9 @@ else if (Part is Parts.Source && HasSource(Row))
             // The held offer's own URL: this view may have opened after it was made.
             var url = Offers.Of(Row.TrackKey)?.Url ?? _draft;
 
-            Offers.Answered(Row.TrackKey, carry ? "align and carry" : "discard and swap");
+            Offers.Answered(Row.TrackKey, carry ? (atMainOffset ? "line up at the main offset and carry" : "align and carry") : "swap without carrying");
 
-            var outcome = Swap.Apply(Row.TrackKey, url, carry);
+            var outcome = Swap.Apply(Row.TrackKey, url, carry, atMainOffset);
 
             _problem = outcome.Problem;
 
@@ -498,6 +508,11 @@ else if (Part is Parts.Source && HasSource(Row))
             _working = false;
         }
     }
+
+    private static string WithoutCarrying(SwapPlan? plan) =>
+        plan is { } p && p.Removing.Count + p.LibraryFiles.Count is > 0 and var count
+            ? $"Swap without carrying (start the warp over) · remove {"file".ToQuantity(count)}"
+            : "Swap without carrying (start the warp over)";
 
     private static string SwapScope(SwapPlan? plan) =>
         plan is { } p && p.Removing.Count + p.LibraryFiles.Count is > 0 and var count

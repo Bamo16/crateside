@@ -74,22 +74,65 @@ public sealed class OffsetMeasurerTests
     }
 
     [Fact]
-    public void Two_runs_two_milliseconds_apart_are_one_offset_written_at_the_midpoint()
+    public void Two_runs_two_milliseconds_apart_are_one_offset_written_between_them()
     {
         var gap = Rate / 500;
         var reading = Measure([.. Mix[..(20 * Rate)], .. new float[gap], .. Mix[(20 * Rate)..]]);
 
         Assert.Equal(OffsetVerdict.Aligned, reading.Verdict);
-        Assert.Equal(-gap / 2, reading.Offset);
+        Assert.InRange(reading.Offset!.Value, -gap + 1, -1);
         Assert.Equal(2, reading.Runs.Count);
         Assert.Equal([0, -gap], reading.Runs.Select(run => run.Offset));
     }
 
     [Fact]
-    public void Runs_further_apart_than_five_milliseconds_stay_an_edit()
+    public void Runs_a_tenth_of_a_second_apart_stay_an_edit()
     {
-        var gap = Rate / 100;
+        var gap = Rate / 10;
         var reading = Measure([.. Mix[..(20 * Rate)], .. new float[gap], .. Mix[(20 * Rate)..]]);
+
+        Assert.Equal(OffsetVerdict.Edit, reading.Verdict);
+    }
+
+    [Fact]
+    public void Runs_at_a_quarter_second_and_ten_milliseconds_more_read_as_one_steady_offset()
+    {
+        const int rate = 44_100;
+        double[] seconds = [0.27, 0.28, 0.27, 0.28, 0.27, 0.28, 0.27, 0.28];
+        var rows = seconds
+            .Select(
+                (offset, i) =>
+                    new OffsetRow(i * 5.0)
+                    {
+                        Kind = RowKind.Near,
+                        Near = ((int)Math.Round(offset * rate), 40),
+                    }
+            )
+            .ToList();
+
+        var reading = OffsetVerdicts.Decide(rows, rate, 5, 40, 41);
+
+        Assert.Equal(OffsetVerdict.Aligned, reading.Verdict);
+        Assert.InRange(reading.Offset!.Value, (int)(0.275 * rate) - 1, (int)(0.275 * rate) + 1);
+    }
+
+    [Fact]
+    public void Runs_at_a_quarter_second_and_a_hundred_milliseconds_more_stay_an_edit()
+    {
+        const int rate = 44_100;
+        double[] seconds = [0.27, 0.27, 0.27, 0.27, 0.37, 0.37, 0.37, 0.37];
+        var rows = seconds
+            .Select(
+                (offset, i) =>
+                    new OffsetRow(i * 5.0)
+                    {
+                        Kind = RowKind.Near,
+                        Near = ((int)Math.Round(offset * rate), 40),
+                    }
+            )
+            .ToList();
+
+        var reading = OffsetVerdicts.Decide(rows, rate, 5, 40, 41);
 
         Assert.Equal(OffsetVerdict.Edit, reading.Verdict);
     }
@@ -110,6 +153,26 @@ public sealed class OffsetMeasurerTests
         Assert.Equal(0, reading.Offset);
         Assert.Contains(reading.OnlyInSource, span => span.From >= 29.9 && span.To >= 35.9);
         Assert.Empty(reading.Repeated);
+    }
+
+    [Fact]
+    public void Measuring_reports_the_windows_done_of_the_windows_total()
+    {
+        List<(int Done, int Total)> seen = [];
+
+        OffsetMeasurer.Measure(
+            Mix,
+            Mix[(3 * Rate)..],
+            Rate,
+            TestContext.Current.CancellationToken,
+            (done, total) => seen.Add((done, total))
+        );
+
+        Assert.NotEmpty(seen);
+        Assert.Equal(0, seen[0].Done);
+        Assert.All(seen, one => Assert.InRange(one.Done, 0, one.Total));
+        Assert.Equal(seen.OrderBy(one => one.Done), seen);
+        Assert.True(seen[^1].Done > 0);
     }
 
     [Fact]

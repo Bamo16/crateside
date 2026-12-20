@@ -27,6 +27,18 @@ public sealed record SwapOffer(
 )
 {
     /// <summary>
+    /// For a reading of <i>Edit</i>: the carry if the whole file were taken to sit on its main offset
+    /// (the one most of it is on), for the user who knows the file is the same cut (#268).
+    /// </summary>
+    public CarryPlan? MainOffsetPlan { get; init; }
+
+    /// <summary>The main offset <see cref="MainOffsetPlan"/> lines the file up at, in samples.</summary>
+    public int? MainOffset { get; init; }
+
+    /// <summary>Whether <i>Line up and carry</i> is offered: an edit with something to carry at its main offset.</summary>
+    public bool CanCarryAtMainOffset => MainOffsetPlan is { CarriesAnything: true };
+
+    /// <summary>
     /// Where the new file's first sample falls on the mix's time axis when it lines up with the mix,
     /// so the warp view and the player can place it as an aligned added source (ADR 0111, rule 22);
     /// null when it does not line up, in which case it is only to be listened to.
@@ -87,6 +99,9 @@ public sealed class SwapOffers(
     private readonly ConcurrentDictionary<string, string> _measuring = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, string> _problems = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, SwapPhase> _phases = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, (int Done, int Total)> _progress = new(
+        StringComparer.Ordinal
+    );
 
     // The run measuring each track, on its own token: only Discard or a new run ends it.
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _runs = new(
@@ -104,6 +119,10 @@ public sealed class SwapOffers(
     /// <summary>Which step the measurement of the track is at, or null when none runs.</summary>
     public SwapPhase? PhaseOf(string trackKey) =>
         _phases.TryGetValue(trackKey, out var phase) ? phase : null;
+
+    /// <summary>The windows of the new file correlated so far, of how many; null before the first or when none is measuring.</summary>
+    public (int Done, int Total)? ProgressOf(string trackKey) =>
+        _progress.TryGetValue(trackKey, out var progress) ? progress : null;
 
     /// <summary>Why the last measurement could not be made, for the page.</summary>
     public string? ProblemOf(string trackKey) => _problems.GetValueOrDefault(trackKey);
@@ -215,7 +234,8 @@ public sealed class SwapOffers(
                         SourceOffsetPass.Mono(mix),
                         SourceOffsetPass.Mono(source),
                         mix.SampleRate,
-                        ct
+                        ct,
+                        (done, total) => ReportProgress(trackKey, done, total)
                     ),
                 ct
             );
@@ -256,6 +276,22 @@ public sealed class SwapOffers(
         }
     }
 
+    private readonly ConcurrentDictionary<string, long> _reported = new(StringComparer.Ordinal);
+
+    /// <summary>Keeps the progress and tells the page, at most twice a second: a window takes about a second.</summary>
+    private void ReportProgress(string trackKey, int done, int total)
+    {
+        _progress[trackKey] = (done, total);
+
+        var now = Environment.TickCount64;
+
+        if (now - _reported.GetValueOrDefault(trackKey) < 500)
+            return;
+
+        _reported[trackKey] = now;
+        Changed?.Invoke(trackKey);
+    }
+
     /// <summary>Ends a run's claim on the track, unless a newer run already holds it.</summary>
     private void Finish(string trackKey, CancellationTokenSource run)
     {
@@ -265,6 +301,7 @@ public sealed class SwapOffers(
         _runs.TryRemove(new KeyValuePair<string, CancellationTokenSource>(trackKey, run));
         _measuring.TryRemove(trackKey, out _);
         _phases.TryRemove(trackKey, out _);
+        _progress.TryRemove(trackKey, out _);
         run.Dispose();
         Changed?.Invoke(trackKey);
     }
@@ -359,6 +396,7 @@ public sealed class SwapOffers(
 
             _measuring.TryRemove(trackKey, out _);
             _phases.TryRemove(trackKey, out _);
+            _progress.TryRemove(trackKey, out _);
         }
 
         if (_offers.TryRemove(trackKey, out var offer))
@@ -378,6 +416,7 @@ public sealed class SwapOffers(
         WavePeaks peaks
     )
     {
+        var main = MainOffsetOf(reading);
         var offer = new SwapOffer(
             trackKey,
             newTrackKey,
@@ -388,7 +427,22 @@ public sealed class SwapOffers(
             PlanFor(trackKey, reading, sourceSeconds),
             peaks,
             clock.GetUtcNow()
-        );
+        )
+        {
+            MainOffset = main,
+            MainOffsetPlan = main is { } offset
+                ? PlanFor(
+                    trackKey,
+                    reading with
+                    {
+                        Verdict = OffsetVerdict.Aligned,
+                        Offset = offset,
+                        Runs = [new OffsetRun(0, sourceSeconds, offset)],
+                    },
+                    sourceSeconds
+                )
+                : null,
+        };
 
         _offers[trackKey] = offer;
         log?.LogInformation(
@@ -401,6 +455,15 @@ public sealed class SwapOffers(
 
         return offer;
     }
+
+    /// <summary>The offset an edit's runs spend the longest on, in samples; null for any other reading.</summary>
+    private static int? MainOffsetOf(OffsetReading reading) =>
+        reading is { Verdict: OffsetVerdict.Edit, Runs.Count: > 0 }
+            ? reading
+                .Runs.GroupBy(run => run.Offset)
+                .MaxBy(group => group.Sum(run => run.To - run.From))
+                ?.Key
+            : null;
 
     /// <summary>The carry of the first stem of the track that holds a warp the user saved.</summary>
     private CarryPlan? PlanFor(string trackKey, OffsetReading reading, double sourceSeconds)

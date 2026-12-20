@@ -6,6 +6,19 @@ namespace Crateside.Core.Orchestration.Edits;
 /// <summary>What the swap prompt and the track say about what a swap carries (ADR 0126).</summary>
 public static class SwapWording
 {
+    /// <summary>The button that carries an edit at its main offset, with the offset said: "Line up at +0.275 s and carry".</summary>
+    public static string LineUp(SwapOffer offer) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"Line up at {(offer.MainOffset ?? 0) / (double)offer.Reading.SampleRate:+0.###;-0.###;0} s and carry"
+        );
+
+    /// <summary>The measuring's progress for the page, or null before the first window is done.</summary>
+    public static string? Progress((int Done, int Total)? progress) =>
+        progress is { Total: > 0 } p
+            ? string.Create(CultureInfo.InvariantCulture, $"{p.Done} of {p.Total} windows done.")
+            : null;
+
     /// <summary>What <i>Align and carry</i> would do, and what it cannot, one sentence each.</summary>
     public static IReadOnlyList<string> Lines(SwapOffer offer)
     {

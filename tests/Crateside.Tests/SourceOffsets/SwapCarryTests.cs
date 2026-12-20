@@ -1,4 +1,5 @@
 using AbleKit.Analysis;
+using Crateside.Core.Orchestration.Edits;
 using Crateside.Core.SourceOffsets;
 using Crateside.Core.Warps;
 
@@ -86,6 +87,84 @@ public sealed class SwapCarryTests
         Assert.Equal(CarryKind.ClipStartOnly, plan.Kind);
         Assert.Empty(plan.Markers);
         Assert.Equal(20.5 + (176.0 / 44_100), plan.ClipStartSeconds!.Value, precision: 9);
+    }
+
+    [Theory]
+    [InlineData(0.5)]
+    [InlineData(2)]
+    public void A_halved_or_doubled_auto_warp_carries_whole_even_when_the_file_is_not_on_one_offset(
+        double factor
+    )
+    {
+        var auto = new WrittenAutoWarp(
+            120,
+            120,
+            0.5,
+            0,
+            null,
+            null,
+            default,
+            AutoWarpGrid.DownbeatSureAt
+        );
+        var saved = Saved(
+            clipStartBeat: 8,
+            new WarpMarker(0.5, 0),
+            new WarpMarker(0.5 + (60.0 / 120 / 32), factor / 32)
+        );
+        var reading = Aligned(runs: [new(0, 40, 0)]) with { Verdict = OffsetVerdict.Edit };
+
+        var plan = SwapCarry.Plan(reading, saved, auto, sourceSeconds: 40);
+
+        Assert.Equal(CarryKind.HandWarp, plan.Kind);
+        Assert.Equal(2, plan.Markers.Count);
+        Assert.Equal(factor / 32, plan.Markers[1].Beat, precision: 9);
+        Assert.NotNull(plan.ClipStartSeconds);
+    }
+
+    [Fact]
+    public void An_edit_carried_at_its_main_offset_moves_each_point_by_that_offset()
+    {
+        var edit = Aligned(runs: [new(0, 30, 12_128), new(30, 40, 0)]) with
+        {
+            Verdict = OffsetVerdict.Edit,
+        };
+        var atMain = edit with
+        {
+            Verdict = OffsetVerdict.Aligned,
+            Offset = 12_128,
+            Runs = [new(0, 40, 12_128)],
+        };
+        var saved = HandWarped(clipStartBeat: 16, (8, 16), (14, 28), (32, 64));
+
+        Assert.Equal(CarryKind.Nothing, SwapCarry.Plan(edit, saved, null, 40).Kind);
+
+        var plan = SwapCarry.Plan(atMain, saved, null, 40);
+
+        Assert.Equal(CarryKind.HandWarp, plan.Kind);
+        Assert.Equal(8 - (12_128 / 44_100.0), plan.Markers[0].Seconds, precision: 9);
+    }
+
+    [Fact]
+    public void The_line_up_button_says_the_main_offset_in_seconds()
+    {
+        var offer = new SwapOffer(
+            "a",
+            "b",
+            "u",
+            "f",
+            "m",
+            Aligned(runs: []),
+            null,
+            WavePeaks.OfDecoded(new DecodedAudio([0.5f, 0.5f], 1, 44_100), 10),
+            DateTimeOffset.UtcNow
+        )
+        {
+            MainOffset = 12_128,
+        };
+
+        Assert.Equal("Line up at +0.275 s and carry", SwapWording.LineUp(offer));
+        Assert.Equal("3 of 12 windows done.", SwapWording.Progress((3, 12)));
+        Assert.Null(SwapWording.Progress(null));
     }
 
     [Fact]

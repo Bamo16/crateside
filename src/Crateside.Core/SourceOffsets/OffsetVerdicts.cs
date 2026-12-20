@@ -26,7 +26,7 @@ internal sealed class OffsetRow(double start)
     public int Offset => Kind is RowKind.Edit ? Far.Offset : Near.Offset;
 }
 
-/// <summary>Offsets taken as one: their windows, the midpoint written, and the offsets that made it.</summary>
+/// <summary>Offsets taken as one: their windows, the mean written (weighted by windows), and the offsets that made it.</summary>
 internal sealed record MergedOffset(
     int Offset,
     List<OffsetRow> Rows,
@@ -44,8 +44,14 @@ internal static class OffsetVerdicts
     public const double MinShare = 0.25;
     public const double AgreeMs = 0.5;
 
-    /// <summary>Runs this close to each other are one offset for the verdict (ADR 0126, amending rule 6).</summary>
-    public const double MergeMs = 5;
+    /// <summary>
+    /// Runs this close to each other are one offset for the verdict (ADR 0126, amending rule 6; widened
+    /// from 5 ms by #268). A choice, not a measured bound: a window is correlated to the sample, so the
+    /// spread between runs of a steady file (0.27 and 0.28 s on one track) is not the correlation's
+    /// resolution; 15 ms covers it, stays under one AAC frame (23 ms), and is far under the 100 ms or
+    /// more of a real edit.
+    /// </summary>
+    public const double MergeMs = 15;
     public const double SteadyShare = 0.9;
     public const int Run = 2;
     public const double DriftMs = 1;
@@ -208,7 +214,7 @@ internal static class OffsetVerdicts
 
     /// <summary>
     /// Offsets within <see cref="MergeMs"/> of each other are one (ADR 0126, rule 11): the verdict
-    /// counts them together, and the offset written is the midpoint of the extremes. Biggest first.
+    /// counts them together, and the offset written is their mean weighted by windows (every window is the same length, so by duration). Biggest first.
     /// </summary>
     public static List<MergedOffset> Merge(
         IReadOnlyList<(int Offset, List<OffsetRow> Rows)> groups,
@@ -232,7 +238,8 @@ internal static class OffsetVerdicts
                 .Select(chain => new MergedOffset(
                     (int)
                         Math.Round(
-                            (chain[0].Offset + chain[^1].Offset) / 2.0,
+                            chain.Sum(part => (double)part.Offset * part.Rows.Count)
+                                / chain.Sum(part => part.Rows.Count),
                             MidpointRounding.ToEven
                         ),
                     [.. chain.SelectMany(part => part.Rows).OrderBy(row => row.Start)],

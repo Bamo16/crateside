@@ -28,14 +28,15 @@ public static class OffsetMeasurer
         float[] mix,
         float[] source,
         int sampleRate,
-        CancellationToken ct = default
+        CancellationToken ct = default,
+        Action<int, int>? progress = null
     )
     {
         var window = (int)(WindowSeconds * sampleRate);
         var correlator = new MixCorrelator(mix, sampleRate, window);
         var coarse = new Coarse(mix, sampleRate, (int)(source.Length * 1.05) + CoarseStep);
 
-        return Read(correlator, coarse, source, sampleRate, ct);
+        return Read(correlator, coarse, source, sampleRate, ct, progress);
     }
 
     /// <summary>
@@ -97,7 +98,8 @@ public static class OffsetMeasurer
         Coarse coarse,
         float[] source,
         int rate,
-        CancellationToken ct
+        CancellationToken ct,
+        Action<int, int>? progress = null
     )
     {
         var size = (int)(WindowSeconds * rate);
@@ -114,10 +116,13 @@ public static class OffsetMeasurer
         }
 
         var far = new (int Lag, double Psr)[rows.Length];
+        var done = 0;
 
         foreach (var pair in awake.Chunk(2))
         {
             ct.ThrowIfCancellationRequested();
+            progress?.Invoke(done, awake.Count);
+            done += pair.Length;
 
             var (first, second) = correlator.Correlate(
                 Segment(source, starts[pair[0]], size),
@@ -148,9 +153,15 @@ public static class OffsetMeasurer
                 farAway.Add(i);
         }
 
+        // The windows far from the file's main offset are correlated a second time, so the total grows by them.
+        var total = awake.Count + farAway.Count;
+        done = awake.Count;
+
         foreach (var pair in farAway.Chunk(2))
         {
             ct.ThrowIfCancellationRequested();
+            progress?.Invoke(done, total);
+            done += pair.Length;
 
             var (first, second) = correlator.Correlate(
                 Segment(source, starts[pair[0]], size),

@@ -65,7 +65,13 @@ public sealed class TrackSwap(
     /// Records the new video as this song — first, or its stems resolve to nothing — then
     /// records the URL, throws away the old audio, and reopens separation.
     /// </summary>
-    public SwapOutcome Apply(string trackKey, string url, bool carry = false)
+    /// <param name="atMainOffset">Carry as if the whole file sat on the offset most of it does, for an edit the user knows is the same cut (#268).</param>
+    public SwapOutcome Apply(
+        string trackKey,
+        string url,
+        bool carry = false,
+        bool atMainOffset = false
+    )
     {
         var ledger = store.Read();
         var plan = PlanFor(trackKey, url, ledger);
@@ -79,8 +85,13 @@ public sealed class TrackSwap(
         instructions.SetSourceUrl(trackKey, plan.Url);
 
         // The user's warp is kept, moved onto the new file, before the old stems go (ADR 0126, rule 5).
-        if (carry && offers?.Of(trackKey) is { CanCarry: true } offer)
-            Carry(offer, plan);
+        if (carry && offers?.Of(trackKey) is { } offer)
+        {
+            if (atMainOffset && offer.MainOffsetPlan is { CarriesAnything: true } forced)
+                Carry(offer, plan, forced);
+            else if (!atMainOffset && offer.CanCarry)
+                Carry(offer, plan, offer.Plan!);
+        }
 
         offers?.Discard(trackKey);
 
@@ -147,9 +158,8 @@ public sealed class TrackSwap(
     /// Moves the saved warp onto the new file's timeline and keeps it under the new upload, where the
     /// handoff lends it to the new stems; a clip start alone waits for the new auto warp (ADR 0126).
     /// </summary>
-    private void Carry(SwapOffer offer, SwapPlan plan)
+    private void Carry(SwapOffer offer, SwapPlan plan, CarryPlan carry)
     {
-        var carry = offer.Plan!;
         var newKey = plan.NewTrackKey!;
         List<string> notes = [.. carry.NotCarried.Select(item => $"{item.What}: {item.Why}")];
 
