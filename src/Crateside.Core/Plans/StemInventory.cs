@@ -41,7 +41,7 @@ public sealed record StemInventory
             file.Kind is StemKind.Source && !plan.AddedSources.Any(added => IsFrom(file, added))
         );
 
-    /// <summary>A file of the track has reached the library, so its warping is done.</summary>
+    /// <summary>A file of the track has reached the library, or the action log says the app moved one there, so its warping is done.</summary>
     public bool IsFinished { get; init; }
 
     /// <summary>A warp guide is on disk, so a re-cut need not make another (ADR 0018).</summary>
@@ -169,7 +169,8 @@ public sealed record StemInventory
         IEnumerable<StemOnDisk> files,
         PresetCatalog catalog,
         string? finishedRoot = null,
-        Func<string, bool>? isRefused = null
+        Func<string, bool>? isRefused = null,
+        bool movedToLibrary = false
     )
     {
         var classified = files.Select(file => ClassifiedStem.Of(file, catalog)).ToList();
@@ -180,11 +181,14 @@ public sealed record StemInventory
             IsClassified = !catalog.IsEmpty,
             LibraryRoot = finishedRoot,
             IsRefused = isRefused,
+            // The action log's word counts too: files the user moved back out of the library by hand
+            // (added sources, say) are still a track whose warping is done (#219).
             IsFinished =
-                finishedRoot is not null
-                && classified.Any(file =>
-                    file.File.Root.Equals(finishedRoot, StringComparison.OrdinalIgnoreCase)
-                ),
+                movedToLibrary
+                || finishedRoot is not null
+                    && classified.Any(file =>
+                        file.File.Root.Equals(finishedRoot, StringComparison.OrdinalIgnoreCase)
+                    ),
         };
     }
 }

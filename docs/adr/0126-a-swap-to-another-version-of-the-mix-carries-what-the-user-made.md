@@ -112,3 +112,25 @@ Bamo's saved warp on this track is the auto warp with the clip start moved: the 
 - Rules 11 and 12 rest on one track. The other clean and explicit pairs in Bamo's library are the next
   evidence for it.
 - A refusal now reads in one measurement, not five.
+
+## Amendments (2026-12-19, #268, #235, #219)
+
+- **Rule 11 widened: runs within 15 ms of each other are one offset**, not 5 ms, and the offset
+  written is the mean of the runs' offsets weighted by their windows, not the midpoint of the
+  extremes. A file on +0.27 / +0.28 s all the way through had read *Edit*. The 15 ms is a choice,
+  not a measured bound: under one AAC frame (23 ms), over the 10 ms seen, far under the 100 ms or
+  more of a real edit, which stays *Edit*. The worst marker error is now up to the spread, not half of it.
+- **Rule 7 extended:** a saved warp whose two markers are the auto warp's own seconds with the
+  tempo halved or doubled by the warp view's /2 and ×2 is crateside's own transform, not hand work.
+  It carries whole (its two markers move by their runs), on a reading of *Edit* too.
+- **Rule 2 extended:** for a reading of *Edit* with something to carry, a third answer carries at
+  the main offset (the one most of the file sits on): "Line up at +0.275 s and carry". *Discard* is
+  worded "Swap without carrying (start the warp over)". The measuring shows the windows done of the
+  windows total (the total grows by the windows correlated a second time, away from the main offset).
+- **A swap, a re-cut and the swap prompt look for the track's stems under the playlist's key and
+  the upload an earlier swap cut them from**, whose tags the stems carry.
+- **A lent warp is never overwritten by an auto warp** when its lender is gone (#235), as
+  `PrepareUnwarpedAsync` already refused.
+- **ADR 0111 rule 24:** a track the action log says the app moved to the library counts as
+  finished even when its files were later moved back out by hand (#219), so added sources alone
+  owe no drum guide.

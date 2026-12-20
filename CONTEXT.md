@@ -544,8 +544,8 @@ it. The two run types below are named after which of **evidence** and **verdict*
   ([ADR 0126](docs/adr/0126-a-swap-to-another-version-of-the-mix-carries-what-the-user-made.md)).
 - **Run** — a stretch of a measured file that sits on one offset to the mix (windows grouped at
   0.5 ms). A carried point moves by the offset of the run covering it; a point in no run is not
-  carried. Runs within 5 ms of each other are one offset for the verdict, written at the midpoint
-  of their extremes ([ADR 0126](docs/adr/0126-a-swap-to-another-version-of-the-mix-carries-what-the-user-made.md)).
+  carried. Runs within 15 ms of each other are one offset for the verdict, written at their mean
+  weighted by windows ([ADR 0126](docs/adr/0126-a-swap-to-another-version-of-the-mix-carries-what-the-user-made.md)).
 - **Fold** — attaching, as an added source, an upload the ledger had judged as a song of
   its own. The upload then belongs to this track's song; the other song's runs stay in
   the ledger and decide nothing

@@ -141,6 +141,35 @@ public sealed class AdditiveRecipeTests
     }
 
     [Fact]
+    public void Added_sources_moved_back_out_of_the_library_by_hand_do_not_owe_a_guide()
+    {
+        var plan = new StemPlan
+        {
+            Presets = [],
+            KeepSource = false,
+            AddedSources =
+            [
+                new AddedSource { TrackKey = "bbbbbbbbbbb", Label = "Official Instrumental" },
+            ],
+        };
+        var staged = new[]
+        {
+            new StemOnDisk
+            {
+                Path = @"D:\Music\Sample Staging\x (Official Instrumental).flac",
+                Root = @"D:\Music\Sample Staging",
+                SourceTrackKey = "bbbbbbbbbbb",
+            },
+        };
+
+        var owing = StemInventory.Of(staged, Catalog, @"D:\Music\Library");
+        var moved = StemInventory.Of(staged, Catalog, @"D:\Music\Library", movedToLibrary: true);
+
+        Assert.True(SeparationRecipe.For(plan, owing).ExtractDrums);
+        Assert.False(SeparationRecipe.For(plan, moved).ExtractDrums);
+    }
+
+    [Fact]
     public void A_track_with_nothing_on_disk_asks_for_the_whole_plan()
     {
         var recipe = SeparationRecipe.For(StemPlan.Default, StemInventory.Empty);

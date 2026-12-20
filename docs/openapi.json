@@ -4636,7 +4636,7 @@
           },
           "isFinished": {
             "type": "boolean",
-            "description": "A file of the track has reached the library, so its warping is done."
+            "description": "A file of the track has reached the library, or the action log says the app moved one there, so its warping is done."
           },
           "hasWarpGuide": {
             "type": "boolean",

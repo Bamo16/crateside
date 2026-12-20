@@ -365,7 +365,10 @@ public sealed record TracksView
                     files,
                     read.Presets,
                     finishedRoot,
-                    read.IsSourceRefused
+                    read.IsSourceRefused,
+                    movedToLibrary: members.Any(seed =>
+                        read.MovedToLibrary?.Contains(seed.TrackKey) is true
+                    )
                 ),
             };
 

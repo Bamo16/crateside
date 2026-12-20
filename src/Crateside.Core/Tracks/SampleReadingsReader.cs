@@ -2,6 +2,7 @@ using AbleKit.Tags;
 using Crateside.Core.Ableton;
 using Crateside.Core.Beats;
 using Crateside.Core.Loudness;
+using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Separation;
 using Crateside.Core.SourceOffsets;
 using Crateside.Core.Warps;
@@ -16,7 +17,8 @@ public sealed class SampleReadingsReader(
     BeatReader beats,
     WrittenWarps written,
     LoudnessReader? loudness = null,
-    SourceOffsetStore? offsets = null
+    SourceOffsetStore? offsets = null,
+    ActionLog? actions = null
 )
 {
     public async Task<SampleReadings> ReadAsync(CancellationToken ct = default)
@@ -36,6 +38,11 @@ public sealed class SampleReadingsReader(
             WrittenWarp = written.Of,
             LufsOf = loudness is null ? null : path => loudness.Read(path)?.IntegratedLufs,
             IsSourceRefused = offsets is null ? null : offsets.IsRefused,
+            MovedToLibrary = actions
+                ?.All()
+                .Where(action => action.Kind is UserActionKind.MovedToLibrary)
+                .Select(action => action.TrackKey)
+                .ToHashSet(StringComparer.Ordinal),
         };
     }
 

@@ -29,4 +29,7 @@ public sealed record SampleReadings
 
     /// <summary>Whether an added source's measurement refuses it, so it is warped by hand (ADR 0111).</summary>
     public Func<string, bool>? IsSourceRefused { get; init; }
+
+    /// <summary>The tracks the action log says the app moved to the library, whatever sits there now (#219).</summary>
+    public IReadOnlySet<string>? MovedToLibrary { get; init; }
 }

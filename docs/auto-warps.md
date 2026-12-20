@@ -189,7 +189,7 @@ the clip start moved), the new file's auto warp is made from the new file as alw
 start is carried onto it. While the swap waits for the answer, the new file is a read-only lane
 in the warp view ("New file (swap)") at its measured offset, as an aligned added source is, with
 its own entry in the player, so it can be heard against the mix. It goes when the prompt closes
-(*Align and carry*, *Discard*, *Cancel*, or a changed URL), and a new file that does not line up
+(*Align and carry*, *Swap without carrying*, *Cancel*, or a changed URL), and a new file that does not line up
 is offered in the player but has no lane. The measured file is deleted then, and the separation
 downloads the new upload again. The clip start is carried like this:
 

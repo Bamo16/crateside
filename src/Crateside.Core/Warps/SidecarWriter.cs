@@ -176,7 +176,8 @@ public sealed class SidecarWriter(
         {
             var own = Own(target);
 
-            if (own is { IsUsers: true } || written.Of(target) is { IsAutoWarp: false })
+            // A warp lent from a sibling stays even when its lender is gone; a Warp-off clip is replaced.
+            if (own is { IsUsers: true } || written.Of(target) is { From: not null })
                 return Refuse(new WarpOutcome.AlreadyWarped());
 
             if (await TimingAsync(timingFrom ?? target, grid, ct) is not { } timing)

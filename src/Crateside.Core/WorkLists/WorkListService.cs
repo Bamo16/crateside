@@ -91,7 +91,12 @@ public sealed class WorkListService(
                     ledger,
                     catalog,
                     _paths.LibraryFolder,
-                    offsets is null ? null : offsets.IsRefused
+                    offsets is null ? null : offsets.IsRefused,
+                    actions
+                        ?.All()
+                        .Where(action => action.Kind is UserActionKind.MovedToLibrary)
+                        .Select(action => action.TrackKey)
+                        .ToHashSet(StringComparer.Ordinal)
                 ),
                 jobs?.All()
                     .Where(job =>
@@ -255,7 +260,8 @@ public sealed class WorkListService(
         Ledger.KeyLedger ledger,
         PresetCatalog catalog,
         string? finishedRoot = null,
-        Func<string, bool>? isRefused = null
+        Func<string, bool>? isRefused = null,
+        IReadOnlySet<string>? movedToLibrary = null
     )
     {
         string Song(string trackKey) => ledger.SongFor(trackKey) ?? trackKey;
@@ -269,7 +275,10 @@ public sealed class WorkListService(
                         song.SelectMany(entry => entry.Value),
                         catalog,
                         finishedRoot,
-                        isRefused
+                        isRefused,
+                        movedToLibrary: song.Any(entry =>
+                            movedToLibrary?.Contains(entry.Key) is true
+                        )
                     ),
                 StringComparer.Ordinal
             );
@@ -279,10 +288,26 @@ public sealed class WorkListService(
             .OfType<string>()
             .Concat(processed.StemsByTrackKey.Keys)
             .Distinct(StringComparer.Ordinal)
-            .Where(trackKey => bySong.ContainsKey(Song(trackKey)))
+            .Where(trackKey =>
+                bySong.ContainsKey(Song(trackKey)) || movedToLibrary?.Contains(trackKey) is true
+            )
             .ToDictionary(
                 trackKey => trackKey,
-                trackKey => bySong[Song(trackKey)],
+                trackKey =>
+                    bySong.TryGetValue(Song(trackKey), out var inventory)
+                        ? movedToLibrary?.Contains(trackKey) is true
+                            ? inventory with
+                            {
+                                IsFinished = true,
+                            }
+                            : inventory
+                        : StemInventory.Of(
+                            [],
+                            catalog,
+                            finishedRoot,
+                            isRefused,
+                            movedToLibrary: true
+                        ),
                 StringComparer.Ordinal
             );
     }

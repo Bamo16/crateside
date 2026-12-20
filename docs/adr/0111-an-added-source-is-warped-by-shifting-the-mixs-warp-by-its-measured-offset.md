@@ -151,8 +151,8 @@ confident, sharing no offset) and reads *not the same recording*, which is refus
    no confident window lands on are listed the same way ("not in this file: 257.8-263.3 s").
 6. **Two offsets are the same offset within 0.5 ms.** Tolerances are in time, not samples, so
    they hold at any sample rate; offsets are still stored in samples. *Amended by ADR 0126 (rule
-   11): windows still group into runs at 0.5 ms, but for the verdict runs within 5 ms of each other
-   are one offset, and the offset written is the midpoint of the runs' extremes. The reading still
+   11, widened to 15 ms): windows still group into runs at 0.5 ms, but for the verdict runs within 15 ms of each other
+   are one offset, and the offset written is their mean weighted by windows. The reading still
    lists each run.*
 7. **A source must have at least 3 confident windows and at least a quarter of its windows
    confident**, or it is *not the same recording* (the non-matching pairs have none; the real
