@@ -17552,5 +17552,639 @@
     "at": "2026-10-25T15:24:15.8587980+00:00"
    }
   }
+ },
+ {
+  "artist": "1991",
+  "title": "If Only",
+  "confidence": "Medium",
+  "tonic": "G#",
+  "mode": "Aeolian",
+  "mixed": false,
+  "reasoning": "Two of three detectors (crema, ffmpeg_keydetect) fully agree on G# minor; librosa_ks is the lone dissenter with G# major, and per this tool's known failure pattern librosa and ffmpeg's KS-template method share errors, so the crema+ffmpeg agreement here is between two independently-failing methods, the stronger kind of corroboration. ffmpeg's r=0.744 sits in the gray zone (0.70-0.75), so its number alone isn't decisive; CREMA's own confidence is structurally uninformative (raw always 1.0), and its runner-up separation (G# major at 0.7464) shows real but not razor-thin ambiguity against the parallel major. The chord/flicker check (see tonic_check) is what actually breaks the tie. No human source exists for this track: 'If Only' by the artist 1991 is a brand-new release (November 2025), and it has no Tunebat, SongBPM, GetSongBPM, Hooktheory, or Ultimate Guitar coverage at all under two targeted searches -- absence expected for a catalog this recent, not a red flag. That missing leg is why this settles at MEDIUM rather than HIGH despite the chord evidence being unambiguous. No online BPM figure was found either; the runner's rough beatdetect estimate (~116 BPM) is the only available starting point and is unconfirmed.",
+  "tonicCheck": "The chord progression is dominated by the G#m triad as tonic, with D# and C# appearing only as major triads -- D# major functions as the harmonic-minor V (raised leading tone) and C# as a borrowed major iv, both standard alterations in minor-key writing, not evidence of a major tonic. A bare G# major triad never appears anywhere in the chord list, which rules out librosa's G# major reading directly rather than by confidence. The key-flicker log agrees: every localized read (G#m, A#m, D#m) stays inside the minor-key chord family, with no major-tonic reading anywhere in the stream. Together this positively corroborates G# minor over the parallel major, resolving the crema/ffmpeg vs. librosa split as a librosa (KS-template) miss rather than a genuine ambiguity.",
+  "withheldReasoning": null,
+  "sections": [],
+  "sources": [],
+  "candidates": [],
+  "evidence": {
+   "algorithms": {
+    "librosa_ks": {
+     "key": "G# major",
+     "confidence": 0.7054309583210899,
+     "error": null
+    },
+    "crema": {
+     "key": "G# minor",
+     "confidence": null,
+     "runner_up": {
+      "key": "G# major",
+      "ratio": 0.7464
+     },
+     "error": null
+    },
+    "ffmpeg_keydetect": {
+     "key": "G# minor",
+     "r": 0.806,
+     "r_flag": "trust band (>0.75; watch for relative-key swap)",
+     "key_alt": "D# minor",
+     "key_alt_confidence": 0.774,
+     "key_reranked": false,
+     "tuning_cents": -0.5,
+     "key_agree_profiles": 4,
+     "key_agree_thirds": 3
+    },
+    "madmom": {
+     "key": "G# minor",
+     "confidence": 0.9456
+    },
+    "essentia_edma": {
+     "key": "G# major",
+     "confidence": 0.9272
+    }
+   },
+   "pairwise_agreement": [
+    {
+     "pair": "madmom+ffmpeg",
+     "status": "full",
+     "recommended": "G# minor"
+    },
+    {
+     "pair": "edma+ffmpeg",
+     "status": "none",
+     "note": "G# major against G# minor"
+    },
+    {
+     "pair": "madmom+edma",
+     "status": "none",
+     "note": "G# minor against G# major"
+    }
+   ],
+   "chords": [
+    "D#",
+    "C#",
+    "G#",
+    "B",
+    "C#",
+    "G#m",
+    "G#",
+    "F#",
+    "C#",
+    "G#",
+    "B",
+    "C#",
+    "G#m",
+    "D#m",
+    "C#",
+    "G#m",
+    "B",
+    "C#",
+    "G#m",
+    "D#m",
+    "C#",
+    "G#m",
+    "C#",
+    "A#m",
+    "C#",
+    "G#m",
+    "D#m",
+    "A#m",
+    "C#",
+    "G#m",
+    "C#",
+    "A#m",
+    "G#m",
+    "G#",
+    "D#",
+    "D#m",
+    "C#",
+    "G#",
+    "G#m",
+    "G#",
+    "B",
+    "C#",
+    "G#m",
+    "G#",
+    "F#",
+    "C#",
+    "G#",
+    "G#m",
+    "B",
+    "C#",
+    "G#m",
+    "G#",
+    "D#m",
+    "C#",
+    "G#m",
+    "B",
+    "C#",
+    "G#m",
+    "D#m",
+    "F#",
+    "C#",
+    "G#m",
+    "C#",
+    "A"
+   ],
+   "key_events": [
+    {
+     "t": 0.19,
+     "key": "G#m",
+     "r": 0.67
+    },
+    {
+     "t": 0.35,
+     "key": "D#m",
+     "r": 0.76
+    },
+    {
+     "t": 0.6,
+     "key": "B",
+     "r": 0.74
+    },
+    {
+     "t": 0.64,
+     "key": "D#m",
+     "r": 0.73
+    },
+    {
+     "t": 0.74,
+     "key": "G#m",
+     "r": 0.76
+    },
+    {
+     "t": 2.09,
+     "key": "D#m",
+     "r": 0.79
+    },
+    {
+     "t": 11.79,
+     "key": "G#m",
+     "r": 0.71
+    },
+    {
+     "t": 14.7,
+     "key": "D#m",
+     "r": 0.83
+    },
+    {
+     "t": 16.09,
+     "key": "G#m",
+     "r": 0.73
+    },
+    {
+     "t": 48.64,
+     "key": "D#m",
+     "r": 0.81
+    },
+    {
+     "t": 49.2,
+     "key": "G#m",
+     "r": 0.79
+    }
+   ],
+   "bpm_rough": 115.79,
+   "versions": {
+    "ffmpeg": "ffmpeg version 9.0-NoMercy-keydetect-v1.9.0 Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffmpeg_sha256": "baada358cc693f188950bf0a8575c7b88e1b173d6467fb1404e593e5feead451",
+    "onnxruntime": "1.30.0.0",
+    "madmom_model": "key_cnn 2018 (madmom_models), as ONNX"
+   },
+   "backers": [
+    "madmom"
+   ],
+   "read_after_verdict": {
+    "at": "2026-12-16T23:54:02.0921675+00:00"
+   },
+   "key_lifts": [],
+   "chord_starts": [
+    68.8,
+    70.19,
+    71.89,
+    74.59,
+    75.59,
+    77.19,
+    78.3,
+    80.44,
+    81.19,
+    82.84,
+    85.59,
+    86.8,
+    88.25,
+    90.84,
+    92.14,
+    93.84,
+    96.55,
+    97.59,
+    99.55,
+    101.89,
+    102.89,
+    104.55,
+    108.64,
+    109.89,
+    110.44,
+    111.19,
+    124.19,
+    125.25,
+    125.75,
+    126.69,
+    130.75,
+    131.94,
+    132.5,
+    144.5,
+    146.04,
+    146.65,
+    147.44,
+    149.04,
+    149.4,
+    150.04,
+    151.84,
+    152.84,
+    154.44,
+    155.54,
+    157.65,
+    158.29,
+    160.19,
+    162.84,
+    162.84,
+    164.04,
+    165.65,
+    167.44,
+    168.09,
+    169.4,
+    171.25,
+    174,
+    174.9,
+    176.59,
+    179.65,
+    179.84,
+    180.54,
+    182,
+    185.9,
+    187.65
+   ],
+   "chord_timeline": [
+    {
+     "chord": "G#m",
+     "start": 0
+    },
+    {
+     "chord": "D#m",
+     "start": 2.79
+    },
+    {
+     "chord": "C#",
+     "start": 3.85
+    },
+    {
+     "chord": "G#m",
+     "start": 5.09
+    },
+    {
+     "chord": "D#m",
+     "start": 8.49
+    },
+    {
+     "chord": "C#",
+     "start": 9.35
+    },
+    {
+     "chord": "G#m",
+     "start": 11.04
+    },
+    {
+     "chord": "D#m",
+     "start": 13.85
+    },
+    {
+     "chord": "C#",
+     "start": 14.89
+    },
+    {
+     "chord": "G#m",
+     "start": 16.39
+    },
+    {
+     "chord": "B",
+     "start": 19.39
+    },
+    {
+     "chord": "C#",
+     "start": 20.34
+    },
+    {
+     "chord": "G#m",
+     "start": 22.25
+    },
+    {
+     "chord": "C#",
+     "start": 25.89
+    },
+    {
+     "chord": "G#m",
+     "start": 27.3
+    },
+    {
+     "chord": "A#m",
+     "start": 31.7
+    },
+    {
+     "chord": "G#m",
+     "start": 33.34
+    },
+    {
+     "chord": "D#m",
+     "start": 35.95
+    },
+    {
+     "chord": "C#",
+     "start": 36.95
+    },
+    {
+     "chord": "G#m",
+     "start": 38.45
+    },
+    {
+     "chord": "D#m",
+     "start": 41.59
+    },
+    {
+     "chord": "C#",
+     "start": 42.45
+    },
+    {
+     "chord": "G#m",
+     "start": 44.2
+    },
+    {
+     "chord": "D#m",
+     "start": 45.95
+    },
+    {
+     "chord": "G#m",
+     "start": 47.9
+    },
+    {
+     "chord": "G#",
+     "start": 67.44
+    },
+    {
+     "chord": "D#",
+     "start": 68.8
+    },
+    {
+     "chord": "C#",
+     "start": 70.19
+    },
+    {
+     "chord": "G#",
+     "start": 71.89
+    },
+    {
+     "chord": "B",
+     "start": 74.59
+    },
+    {
+     "chord": "C#",
+     "start": 75.59
+    },
+    {
+     "chord": "G#m",
+     "start": 77.19
+    },
+    {
+     "chord": "G#",
+     "start": 78.3
+    },
+    {
+     "chord": "F#",
+     "start": 80.44
+    },
+    {
+     "chord": "C#",
+     "start": 81.19
+    },
+    {
+     "chord": "G#",
+     "start": 82.84
+    },
+    {
+     "chord": "B",
+     "start": 85.59
+    },
+    {
+     "chord": "C#",
+     "start": 86.8
+    },
+    {
+     "chord": "G#m",
+     "start": 88.25
+    },
+    {
+     "chord": "D#m",
+     "start": 90.84
+    },
+    {
+     "chord": "C#",
+     "start": 92.14
+    },
+    {
+     "chord": "G#m",
+     "start": 93.84
+    },
+    {
+     "chord": "B",
+     "start": 96.55
+    },
+    {
+     "chord": "C#",
+     "start": 97.59
+    },
+    {
+     "chord": "G#m",
+     "start": 99.55
+    },
+    {
+     "chord": "D#m",
+     "start": 101.89
+    },
+    {
+     "chord": "C#",
+     "start": 102.89
+    },
+    {
+     "chord": "G#m",
+     "start": 104.55
+    },
+    {
+     "chord": "C#",
+     "start": 108.64
+    },
+    {
+     "chord": "A#m",
+     "start": 109.89
+    },
+    {
+     "chord": "C#",
+     "start": 110.44
+    },
+    {
+     "chord": "G#m",
+     "start": 111.19
+    },
+    {
+     "chord": "D#m",
+     "start": 124.19
+    },
+    {
+     "chord": "A#m",
+     "start": 125.25
+    },
+    {
+     "chord": "C#",
+     "start": 125.75
+    },
+    {
+     "chord": "G#m",
+     "start": 126.69
+    },
+    {
+     "chord": "C#",
+     "start": 130.75
+    },
+    {
+     "chord": "A#m",
+     "start": 131.94
+    },
+    {
+     "chord": "G#m",
+     "start": 132.5
+    },
+    {
+     "chord": "G#",
+     "start": 144.5
+    },
+    {
+     "chord": "D#",
+     "start": 146.04
+    },
+    {
+     "chord": "D#m",
+     "start": 146.65
+    },
+    {
+     "chord": "C#",
+     "start": 147.44
+    },
+    {
+     "chord": "G#",
+     "start": 149.04
+    },
+    {
+     "chord": "G#m",
+     "start": 149.4
+    },
+    {
+     "chord": "G#",
+     "start": 150.04
+    },
+    {
+     "chord": "B",
+     "start": 151.84
+    },
+    {
+     "chord": "C#",
+     "start": 152.84
+    },
+    {
+     "chord": "G#m",
+     "start": 154.44
+    },
+    {
+     "chord": "G#",
+     "start": 155.54
+    },
+    {
+     "chord": "F#",
+     "start": 157.65
+    },
+    {
+     "chord": "C#",
+     "start": 158.29
+    },
+    {
+     "chord": "G#",
+     "start": 160.19
+    },
+    {
+     "chord": "G#m",
+     "start": 162.84
+    },
+    {
+     "chord": "B",
+     "start": 162.84
+    },
+    {
+     "chord": "C#",
+     "start": 164.04
+    },
+    {
+     "chord": "G#m",
+     "start": 165.65
+    },
+    {
+     "chord": "G#",
+     "start": 167.44
+    },
+    {
+     "chord": "D#m",
+     "start": 168.09
+    },
+    {
+     "chord": "C#",
+     "start": 169.4
+    },
+    {
+     "chord": "G#m",
+     "start": 171.25
+    },
+    {
+     "chord": "B",
+     "start": 174
+    },
+    {
+     "chord": "C#",
+     "start": 174.9
+    },
+    {
+     "chord": "G#m",
+     "start": 176.59
+    },
+    {
+     "chord": "D#m",
+     "start": 179.65
+    },
+    {
+     "chord": "F#",
+     "start": 179.84
+    },
+    {
+     "chord": "C#",
+     "start": 180.54
+    },
+    {
+     "chord": "G#m",
+     "start": 182
+    },
+    {
+     "chord": "C#",
+     "start": 185.9
+    },
+    {
+     "chord": "A",
+     "start": 187.65
+    }
+   ]
+  },
+  "duration": 192
  }
 ]

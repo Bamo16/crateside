@@ -49,3 +49,8 @@ that machine holds that day, real song names included.
   takes the README's screenshots, so all of them come from one state. Relative times ("3 min ago")
   and the dates of the history follow the day the library is written, since the pages read the
   clock directly.
+- **Covers and the page shots' song come from a running crateside, by key.**
+  `scripts/screenshot-keys.json` maps each demo song to the key crateside holds for it, never by
+  title; the script reads that app's `/art/<key>` over GET. The track-page shots use *1991 - If Only*:
+  a kept source, a drums guide, a sung vocal and one warp that every stem agrees on. Without such an
+  app the demo falls back to made-up covers and silence.

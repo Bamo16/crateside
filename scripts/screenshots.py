@@ -5,7 +5,7 @@
 Builds crateside and the demo generator from a scratch copy of the repo (a build into the repo's own
 obj folder would break a crateside someone is running from it), writes a demo library into a scratch folder, starts
 crateside on port 5099 against it with no workers, shoots docs/images/*.png in headless Edge,
-and stops what it started. It never touches the app on port 5027 or the real %APPDATA%\crateside.
+and stops what it started. It never touches the app on port 5027 or the real data folders.
 """
 
 import json
@@ -16,7 +16,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import unicodedata
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -32,9 +31,12 @@ VIEWPORT = {"width": 1600, "height": 900}
 # A window as wide as the maintainer's, for the Tools shot.
 WIDE = {"width": 1900, "height": 1000}
 FIRST_TRACK = "DemoTrack05"
-# The maintainer's running app, only ever read from, and the song of his the page shots show: it has a kept source and a drums guide.
+# Demo video id -> crateside's key for the same song in the maintainer's library (never matched by title).
+KEYS = ROOT / "scripts" / "screenshot-keys.json"
+# The maintainer's running app, only ever read from, and the song of his the page shots show (1991 - If Only): it has a kept
+# source, a drums guide, a sung vocal, and one warp that every stem agrees on.
 MAINTAINER_APP = "http://localhost:5027"
-REAL_SONG = (FIRST_TRACK, "Jb6gcoR266U")
+REAL_SONG = (FIRST_TRACK, "1zngHiQwyLk")
 # The Tracks page lists every song; its screenshot stops after this many rows.
 TRACK_ROWS = 17
 TOOLS_SONG = "adele - rolling in the deep"
@@ -50,10 +52,6 @@ def kept_name(key: str) -> str:
         c if c in "abcdefghijklmnopqrstuvwxyz0123456789-_" else "^" + c.lower() if c.isupper() and c.isascii() else f"~{ord(c):04x}"
         for c in key
     )
-
-
-def squash(text: str) -> str:
-    return "".join(c for c in unicodedata.normalize("NFKD", text).lower() if c.isalnum() and c.isascii())
 
 
 def app_get(path: str) -> tuple[str, bytes] | None:
@@ -107,55 +105,38 @@ def real_song(demo_id: str, key: str, to: Path) -> bool:
 def real_assets(demo: Path, covers: Path, real: Path) -> dict:
     """Copies the maintainer's own cover of each demo song, and the real files of the song the page shots show, into scratch.
 
-    Reads crateside's kept data (%LOCALAPPDATA%\\crateside, %APPDATA%\\crateside) and his running app, and never writes to either.
-    Without it (anyone else's machine) the demo falls back to made-up covers and silence. A song with no cover in his app is
+    A demo song is tied to its track in his library by crateside's key for it (screenshot-keys.json: demo video id to key),
+    never by title. Its cover is what his running app serves for that key (/art/<key>), the picture its own pages show.
+    Reads that app (GET only) and the kept data (%LOCALAPPDATA%\\crateside\\art), and never writes to either. Without them
+    (anyone else's machine) the demo falls back to made-up covers and silence. A song with no key, or no cover for its key, is
     returned in `skip`: the demo leaves it out rather than show a grey box.
     """
     data = Path(os.environ.get("LOCALAPPDATA", "")) / "crateside"
-    index_file = data / "source-index.json"
 
-    if not index_file.exists():
+    if app_get("/api/tracks") is None and not (data / "art").exists():
         return {"covers": "made-up", "skip": []}
 
-    # Every key crateside knows a song by, under the song's squashed "artist - title".
-    by_song: list[tuple[str, str]] = [(squash(entry["song"]), entry["videoId"]) for entry in json.loads(index_file.read_text(encoding="utf-8"))]
-    names = Path(os.environ.get("APPDATA", "")) / "crateside" / "names.json"
-
-    if names.exists():
-        by_song += [(squash(name["displayTitle"]), key) for key, name in json.loads(names.read_text(encoding="utf-8")).items()]
-
+    keys = json.loads(KEYS.read_text(encoding="utf-8"))
     covers.mkdir()
 
     # The songs still in flight are written in DemoCast.cs: new("DemoTrack04", "Michael Jackson", "Beat It", ...).
-    in_flight = [
-        {"videoId": video, "artist": artist, "title": title}
-        for video, artist, title in re.findall(
-            r'"(DemoTrack\d+)",\s*"([^"]+)",\s*"([^"]+)"', (demo / "DemoCast.cs").read_text(encoding="utf-8")
-        )
-    ]
+    in_flight = re.findall(r'"(DemoTrack\d+)",\s*"[^"]+",\s*"[^"]+"', (demo / "DemoCast.cs").read_text(encoding="utf-8"))
     skip: list[str] = []
-    real_id, real_key = REAL_SONG
 
-    for track in [*json.loads((demo / "library.json").read_text(encoding="utf-8")), *in_flight]:
-        wanted = squash(f"{track['artist']} - {track['title']}")
-        # A file's name often carries more than the title ("Happy (From "Despicable Me 2")"): the song's name starts with it.
-        keys = list(dict.fromkeys(key for song, key in by_song if song.startswith(wanted)))
-
-        if track["videoId"] == real_id:
-            keys = [real_key]
-
-        cover = cover_of(keys, data / "art")
+    for video in [*(track["videoId"] for track in json.loads((demo / "library.json").read_text(encoding="utf-8"))), *in_flight]:
+        cover = cover_of([keys[video]], data / "art") if video in keys else None
 
         if cover is None:
-            skip.append(track["videoId"])
+            skip.append(video)
             continue
 
-        (covers / f"{track['videoId']}.jpg").write_bytes(cover)
+        (covers / f"{video}.jpg").write_bytes(cover)
 
-    if not real_song(real_id, real_key, real / real_id):
+    if not real_song(*REAL_SONG, real / REAL_SONG[0]):
         print("the real files of the page shots' song are not there; the demo has silence for it")
 
     return {"covers": "real", "skip": skip}
+
 
 
 def copy_repo(to: Path) -> None:
@@ -207,8 +188,13 @@ def take(page: Page) -> None:
     # The full page is 12000 px; the top (what is waiting, what is running) says it, and the library gets its own crop.
     work_end = page.locator("#d-work").evaluate("e => e.getBoundingClientRect().bottom + window.scrollY + 16")
     shoot(page, "dashboard", clip={"x": 0, "y": 0, "width": VIEWPORT["width"], "height": work_end})
+    # From the library's heading to the end of the Loudness adjustments block, which the crop must hold whole.
     library = page.locator("#d-lib").evaluate(
-        "e => ({x: 0, y: e.getBoundingClientRect().top + window.scrollY - 8, width: innerWidth, height: 1100})"
+        """e => {
+            const top = e.getBoundingClientRect().top + window.scrollY - 8;
+            const end = document.querySelector('#p-loud').getBoundingClientRect().bottom + window.scrollY + 16;
+            return {x: 0, y: top, width: innerWidth, height: end - top};
+        }"""
     )
     shoot(page, "dashboard-library", clip=library)
 
@@ -232,7 +218,7 @@ def take(page: Page) -> None:
     )
     shoot(page, "tracks", clip={"x": 0, "y": 0, "width": VIEWPORT["width"], "height": rows_end})
 
-    settle(page, f"song/{FIRST_TRACK}", "text=Why E minor")
+    settle(page, f"song/{FIRST_TRACK}", "#evidence-why")
     # The player first, while its bar is still where it sticks: playing from a point partway in (not on a grid line),
     # metronome on, the file picker open. Playing stays on while the page is shot, so the bar shows a song in progress.
     # A click on the player's slim waveform plays from there.
@@ -257,7 +243,7 @@ def take(page: Page) -> None:
         })"""
     )
     page.wait_for_timeout(300)
-    why = page.locator("text=Why E minor").first.evaluate("e => e.getBoundingClientRect().top + window.scrollY") - 24
+    why = page.locator("#evidence-why").first.evaluate("e => e.getBoundingClientRect().top + window.scrollY") - 24
     height = page.evaluate("document.documentElement.scrollHeight")
     shoot(page, "song-a-top", clip={"x": 0, "y": 0, "width": VIEWPORT["width"], "height": why})
     shoot(page, "song-b-evidence", clip={"x": 0, "y": why, "width": VIEWPORT["width"], "height": height - why})
