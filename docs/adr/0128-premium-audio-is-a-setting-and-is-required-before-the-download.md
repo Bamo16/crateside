@@ -1,0 +1,69 @@
+# 0128 - Premium audio is a setting, and is required before the download
+
+- Status: Accepted; not built yet
+- Date: 2026-12-20
+- For [#272](https://github.com/Bamo16/crateside/issues/272) (require Premium audio, pause on a bad
+  session, and bring tracks below it up to it). Needs
+  [StemForge #115](https://github.com/Bamo16/StemForge/issues/115) (require Premium or refuse before
+  downloading, and check the session against a known track).
+- Amends [ADR 0016](0016-the-download-reports-its-own-quality-and-parking-gained-a-reason.md) (the
+  download reports its own quality): the two session outcomes now stop downloads, and detection no
+  longer runs on a parked download. Leaves
+  [ADR 0126](0126-a-swap-to-another-version-of-the-mix-carries-what-the-user-made.md) (a swap carries
+  what the user made) to swaps between different videos.
+
+## Context
+
+ADR 0016 did nothing on `NotSignedIn` and `AccountNotPremium`, reasoning that they are "true of every
+download at once", and left open whether they deserve a surface of their own.
+
+Measured on Bamo's machine, 2026-12-20:
+
+- 18 tracks fetched between 2026-12-10 and 2026-12-18 are recorded `AccountNotPremium`, at 130 to
+  151 kbps. All 18 offer formats 141 and 774 now.
+- It was not true of every download at once. On 2026-12-10 two tracks got format 141 within the same
+  minute as others that did not, and three more did an hour and a half later. Why is not known.
+- StemForge reads the two session outcomes from the upload's `artist` metadata. They are reliable
+  when reported (326 of 326 such uploads in its corpus had Premium). The two upload outcomes are not
+  reliable while the session is bad: 94 of the 226 corpus uploads without that metadata had Premium.
+- For two songs, `FrsOnNxIrg8` and `VlNktqr9cYk`, formats 140, 251 and 774 each line up with 141 at a
+  lag of 0 samples at three points in the song, correlation 0.997 or better.
+
+## Decision
+
+1. **Premium or Non-premium is one setting.** Premium is the default. Non-premium is opted into, takes
+   the best audio on offer, and shows no check, pause, park or mark about quality.
+2. **With Premium on, the download is asked for Premium and refuses otherwise**
+   (`--require-premium`), before anything is fetched. crateside names no format and checks no file
+   afterwards. Only an upload the user has accepted is fetched without it.
+3. **The session is tested, not inferred.** On a shortfall StemForge resolves a known track. A bad
+   session is never blamed on the upload.
+4. **A bad session pauses YouTube downloads**, after one immediate retry, with a banner on every page.
+   The track stays owed its download. crateside checks the session every 15 minutes, a chosen figure,
+   and resumes by itself.
+5. **A track refused while the session is good is a failed download**, retried under the usual strikes.
+   It neither pauses nor parks.
+6. **An upload with no Premium parks its track with nothing fetched**, so detection waits for the
+   user's answer.
+7. **A track below Premium is brought up to it by fetching the same video again**, when the user asks,
+   for one track or all. Its stems are cut again and replaced where they are, library included, with
+   warps (auto warps too), clip starts, marks and tags unchanged. Nothing is measured first.
+8. **Its verdict stays.** Nothing is detected or judged again.
+
+## Alternatives
+
+- **Download, then check.** This is what crateside did. It leaves a poor file to be noticed and
+  cleaned up.
+- **Pin format 141.** It refuses an upload that offers only 774, and puts YouTube's format numbers in
+  crateside.
+- **Park each track on a session problem.** It asks the user the same question once per track.
+- **Send the new stems to Staging, as a swap does.** A user who subscribes later would have to move
+  their whole library again, for no change in any warp.
+
+## Consequences
+
+- An outage costs one notice instead of GPU time and judging on poor audio.
+- Rule 7 rests on two songs. A song whose formats do not line up would keep a warp that is off, with
+  nothing to say so.
+- Rule 8 assumes the detectors read both formats alike. The correlation suggests it; no detector was
+  run to confirm it.

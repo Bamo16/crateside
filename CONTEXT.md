@@ -641,11 +641,13 @@ it. The two run types below are named after which of **evidence** and **verdict*
   `stemforge-cli` reported it: which premium outcome it met, and whether the user
   has accepted it. Kept in the working set so it dies with the audio it describes —
   a swap re-downloads, and the answer is measured again rather than inherited.
-- **Premium shortfall** — a download that did not get YouTube Premium audio.
-  StemForge names five ways that happens. Only the two that are properties of the
-  *upload* park a track. The two about the account are true of every download at once,
-  so no per-track action would fix them, and the fifth is a format chosen on purpose,
-  which crateside never does (ADR 0016).
+- **Premium shortfall** — YouTube Premium audio not obtained for a source. Either the
+  *upload* has none, which parks the track, or the **YouTube session** is at fault, which is
+  no track's own problem
+  ([ADR 0128](docs/adr/0128-premium-audio-is-a-setting-and-is-required-before-the-download.md)).
+- **YouTube session** — the sign-in StemForge reads from the user's browser cookies. *Good*
+  when it is offered Premium audio, *bad* when it is signed out, has no Premium, or its cookies
+  cannot be read. Not a judge session.
 - **Parked** — crateside stopped and it is the user's turn. Not a failure and not a
   standing instruction: a finding, which the user *resolves* rather than clears.
   Two reasons, at opposite ends of the pipeline — **no key** (separated, with no

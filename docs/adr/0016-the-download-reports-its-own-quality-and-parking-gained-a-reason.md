@@ -1,6 +1,8 @@
 # 0016 — the download reports its own quality, and parking gained a reason
 
-- Status: Accepted
+- Status: Accepted; amended by
+  [ADR 0128](0128-premium-audio-is-a-setting-and-is-required-before-the-download.md) (a session
+  problem pauses downloads, and an upload without Premium parks before anything is fetched)
 - Date: 2026-09-10
 - Answers [#23](https://github.com/Bamo16/crateside/issues/23).
 - Settles what [ADR 0015](0015-hold-is-removed-and-the-playlist-is-the-way-out.md) deliberately
