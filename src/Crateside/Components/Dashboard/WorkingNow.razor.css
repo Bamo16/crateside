@@ -176,6 +176,11 @@
     font-weight: 500;
 }
 
+/* The page's script counts what fits at 300px and sets --cols so that wrapped rows come out even (3 + 3, not 5 + 1). */
+.cards[data-cols] {
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+}
+
 @media (max-width: 1800px) {
     .cards {
         grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));

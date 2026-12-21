@@ -564,6 +564,7 @@
     private ElementReference _index;
     private IJSObjectReference? _module;
     private IJSObjectReference? _watch;
+    private IJSObjectReference? _balance;
 
     [CascadingParameter]
     private HttpContext? HttpContext { get; set; }
@@ -658,6 +659,7 @@
 
         _module = await Js.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/Dashboard.razor.js");
         _watch = await _module.InvokeAsync<IJSObjectReference>("watch", _index);
+        _balance = await _module.InvokeAsync<IJSObjectReference>("balanceOf", _index);
     }
 
     public async ValueTask DisposeAsync()
@@ -677,6 +679,12 @@
             {
                 await _watch.InvokeVoidAsync("dispose");
                 await _watch.DisposeAsync();
+            }
+
+            if (_balance is not null)
+            {
+                await _balance.InvokeVoidAsync("dispose");
+                await _balance.DisposeAsync();
             }
 
             if (_module is not null)
