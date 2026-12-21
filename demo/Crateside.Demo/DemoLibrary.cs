@@ -6,6 +6,7 @@ using Crateside.Core.Genres;
 using Crateside.Core.Ledger;
 using Crateside.Core.Loudness;
 using Crateside.Core.Marks;
+using Crateside.Core.MusicBrainz;
 using Crateside.Core.Naming;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Plans;
@@ -56,6 +57,8 @@ internal sealed class DemoLibrary
             WriteIntake(ledger);
             WriteAddedSources(ledger);
         }
+
+        WriteWorkingMix(DemoCast.All.First(track => track.VideoId is "DemoTrack01"));
 
         WriteJobs();
         WriteNames();
@@ -122,6 +125,20 @@ internal sealed class DemoLibrary
 
         if (tags.Count > 0)
             new FolderInfoWriter().Apply(folder, tags);
+    }
+
+    /// <summary>A song's mix in its working set, not kept as a stem: the player offers it as a real choice.</summary>
+    private void WriteWorkingMix(DemoTrack track)
+    {
+        var folder = Path.Combine(_paths.WorkingFolder, track.VideoId);
+        var landed = StartOf(track) + TimeSpan.FromMinutes(14);
+
+        Directory.CreateDirectory(folder);
+        DemoAudio.WriteSilence(
+            Path.Combine(folder, $"{track.Name}.flac"),
+            track,
+            Provenance(track, DemoStem.Instrumental, landed)
+        );
     }
 
     /// <summary>
@@ -394,8 +411,31 @@ internal sealed class DemoLibrary
         var familiarity = new FamiliarityStore(ledger);
         var marks = new TrackMarkStore(ledger);
 
+        var fills = new ReleaseFillStore(ledger);
+        var covers = Environment.GetEnvironmentVariable("CRATESIDE_DEMO_COVERS") ?? "";
+
         foreach (var track in DemoCast.All)
         {
+            // A song with no audio on disk has no file to take a cover from: keep the real one the way a release fill does.
+            var cover = Path.Combine(covers, $"{track.VideoId}.jpg");
+
+            if (track.Stage is not (DemoStage.Library or DemoStage.ReadyToMove) && File.Exists(cover))
+            {
+                var fileName = ReleaseLookup.CoverFileName(track.VideoId);
+
+                Directory.CreateDirectory(_paths.CoversFolder);
+                File.Copy(cover, Path.Combine(_paths.CoversFolder, fileName), overwrite: true);
+                fills.Record(
+                    new ReleaseFill(
+                        track.VideoId,
+                        ReleaseFillOutcome.Filled,
+                        _now,
+                        0,
+                        CoverFile: fileName
+                    )
+                );
+            }
+
             var song = track.HasVerdict ? track.Song : track.VideoId;
             var at = StartOf(track) + TimeSpan.FromMinutes(12);
 

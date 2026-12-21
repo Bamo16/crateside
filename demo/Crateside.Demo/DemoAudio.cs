@@ -27,48 +27,49 @@ internal static class DemoAudio
     /// <summary>One second of silence at <see cref="SampleRate"/>: TagLib reads its sample rate and tags, and nothing decodes the rest.</summary>
     public static void WriteSilence(string path, DemoTrack track, string comment)
     {
-        using var ffmpeg = Process.Start(
-            new ProcessStartInfo("ffmpeg")
-            {
-                RedirectStandardError = true,
-                RedirectStandardOutput = true,
-                ArgumentList =
-                {
-                    "-y",
-                    "-loglevel",
-                    "error",
-                    "-f",
-                    "lavfi",
-                    "-i",
-                    $"anullsrc=r={SampleRate}:cl=mono",
-                    "-f",
-                    "lavfi",
-                    "-i",
-                    CoverSource(track),
-                    "-map",
-                    "0:a",
-                    "-map",
-                    "1:v",
-                    "-t",
-                    "1",
-                    "-frames:v",
-                    "1",
-                    "-c:v",
-                    "mjpeg",
-                    "-disposition:v",
-                    "attached_pic",
-                    "-metadata",
-                    $"title={track.Title}",
-                    "-metadata",
-                    $"artist={track.Artist}",
-                    "-metadata",
-                    $"comment={comment}",
-                    "-c:a",
-                    "flac",
-                    path,
-                },
-            }
-        )!;
+        var excerpt = ExcerptOf(track);
+        List<string> arguments = ["-y", "-loglevel", "error"];
+
+        if (excerpt is null)
+            arguments.AddRange(["-f", "lavfi", "-i", $"anullsrc=r={SampleRate}:cl=mono"]);
+        else
+            arguments.AddRange(["-stream_loop", "-1", "-i", excerpt]);
+
+        arguments.AddRange(CoverInput(track));
+        arguments.AddRange([
+            "-map",
+            "0:a",
+            "-map",
+            "1:v",
+            "-t",
+            excerpt is null ? "1" : track.Seconds.ToString(),
+            "-frames:v",
+            "1",
+            "-c:v",
+            "mjpeg",
+            "-disposition:v",
+            "attached_pic",
+            "-metadata",
+            $"title={track.Title}",
+            "-metadata",
+            $"artist={track.Artist}",
+            "-metadata",
+            $"comment={comment}",
+            "-c:a",
+            "flac",
+            path,
+        ]);
+
+        var start = new ProcessStartInfo("ffmpeg")
+        {
+            RedirectStandardError = true,
+            RedirectStandardOutput = true,
+        };
+
+        foreach (var argument in arguments)
+            start.ArgumentList.Add(argument);
+
+        using var ffmpeg = Process.Start(start)!;
         var error = ffmpeg.StandardError.ReadToEnd();
 
         ffmpeg.WaitForExit();
@@ -78,7 +79,32 @@ internal static class DemoAudio
     }
 
     /// <summary>
-    /// A made-up square cover: a two-colour gradient seeded by the title, so every song has its own and none is a real record's artwork.
+    /// A short real excerpt of the song (CRATESIDE_DEMO_EXCERPTS holds <c>&lt;video id&gt;.flac</c>), looped to the track's length so the
+    /// player's waveform is not flat; null for a song without one.
+    /// </summary>
+    private static string? ExcerptOf(DemoTrack track) =>
+        Path.Combine(
+            Environment.GetEnvironmentVariable("CRATESIDE_DEMO_EXCERPTS") ?? "",
+            $"{track.VideoId}.flac"
+        )
+            is { } file
+        && File.Exists(file)
+            ? file
+            : null;
+
+    /// <summary>The song's own cover when CRATESIDE_DEMO_COVERS holds <c>&lt;video id&gt;.jpg</c>; else a made-up gradient.</summary>
+    private static string[] CoverInput(DemoTrack track) =>
+        Path.Combine(
+            Environment.GetEnvironmentVariable("CRATESIDE_DEMO_COVERS") ?? "",
+            $"{track.VideoId}.jpg"
+        )
+            is { } file
+        && File.Exists(file)
+            ? ["-i", file]
+            : ["-f", "lavfi", "-i", CoverSource(track)];
+
+    /// <summary>
+    /// A made-up square cover for a song with no real one supplied: a two-colour gradient seeded by the title.
     /// </summary>
     private static string CoverSource(DemoTrack track)
     {
