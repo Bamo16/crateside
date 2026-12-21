@@ -2,7 +2,8 @@
 
     uv run --no-project --with playwright python scripts/screenshots.py
 
-Builds crateside and the demo generator, writes a demo library into a scratch folder, starts
+Builds crateside and the demo generator from a scratch copy of the repo (a build into the repo's own
+obj folder would break a crateside someone is running from it), writes a demo library into a scratch folder, starts
 crateside on port 5099 against it with no workers, shoots docs/images/*.png in headless Edge,
 and stops what it started. It never touches the app on port 5027 or the real %APPDATA%\crateside.
 """
@@ -33,8 +34,13 @@ TRACK_ROWS = 17
 TOOLS_SONG = "adele - rolling in the deep"
 
 
-def run(*args: str) -> None:
-    subprocess.run(args, cwd=ROOT, check=True)
+def run(*args: str, cwd: Path = ROOT) -> None:
+    subprocess.run(args, cwd=cwd, check=True)
+
+
+def copy_repo(to: Path) -> None:
+    """The sources without git history, bin and obj: builds happen here, never in the repo."""
+    shutil.copytree(ROOT, to, ignore=shutil.ignore_patterns(".git", "bin", "obj", "node_modules", ".vs"))
 
 
 def is_listening() -> bool:
@@ -78,7 +84,22 @@ def shoot(page: Page, name: str, clip: dict | None = None) -> None:
 
 def take(page: Page) -> None:
     settle(page, "", "text=Your turn")
-    shoot(page, "dashboard")
+    # The full page is 12000 px; the top (what is waiting, what is running) says it, and the library gets its own crop.
+    work_end = page.locator("#d-work").evaluate("e => e.getBoundingClientRect().bottom + window.scrollY + 16")
+    shoot(page, "dashboard", clip={"x": 0, "y": 0, "width": VIEWPORT["width"], "height": work_end})
+    library = page.locator("#d-lib").evaluate(
+        "e => ({x: 0, y: e.getBoundingClientRect().top + window.scrollY - 8, width: innerWidth, height: 1100})"
+    )
+    shoot(page, "dashboard-library", clip=library)
+
+    # The Activity fold, opened, cropped to its own section.
+    page.evaluate("const c = document.querySelector('#d-act .chevron'); if (c.textContent.trim() === '▸') c.click();")
+    page.wait_for_selector("#d-act .chevron:has-text('▾')")
+    page.wait_for_timeout(1000)
+    box = page.locator("#d-act").evaluate(
+        "e => { const r = e.getBoundingClientRect(); return {x: 0, y: r.top + window.scrollY - 8, width: innerWidth, height: r.height + 16}; }"
+    )
+    shoot(page, "dashboard-activity", clip=box)
 
     settle(page, "tracks?filter=All", "text=Rolling in the Deep")
     rows_end = page.evaluate(
@@ -92,6 +113,14 @@ def take(page: Page) -> None:
     shoot(page, "tracks", clip={"x": 0, "y": 0, "width": VIEWPORT["width"], "height": rows_end})
 
     settle(page, f"song/{FIRST_TRACK}", "text=Why D major")
+    # The player first, while its bar is still where it sticks: metronome on, the file picker open.
+    page.click("[data-player] .tog[data-click]")
+    page.click("[data-player] button.pick")
+    page.wait_for_timeout(600)
+    menu_end = page.locator("[data-player] .menu.list").evaluate("e => e.getBoundingClientRect().bottom + window.scrollY + 16")
+    shoot(page, "song-player", clip={"x": 0, "y": 0, "width": VIEWPORT["width"], "height": menu_end})
+    page.keyboard.press("Escape")
+    page.evaluate("document.querySelector('[data-player] .backdrop')?.click()")
     page.click("button.toggle:has-text('Activity')")
     page.wait_for_timeout(500)
     # A full-page shot draws sticky bars (header, player) where the scroll leaves them, mid-page:
@@ -120,11 +149,15 @@ def main() -> None:
     app: subprocess.Popen | None = None
 
     try:
+        print("copying the sources")
+        source = scratch / "src"
+        copy_repo(source)
+
         print("building crateside")
-        run("dotnet", "publish", "src/Crateside/Crateside.csproj", "-c", "Release", "-o", str(scratch / "app"))
+        run("dotnet", "publish", "src/Crateside/Crateside.csproj", "-c", "Release", "-o", str(scratch / "app"), cwd=source)
 
         print("writing the demo library")
-        run("dotnet", "run", "--project", "demo/Crateside.Demo", "-c", "Release", "--", str(scratch / "library"))
+        run("dotnet", "run", "--project", "demo/Crateside.Demo", "-c", "Release", "--", str(scratch / "library"), cwd=source)
 
         env = {
             **os.environ,

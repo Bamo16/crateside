@@ -41,8 +41,22 @@ internal static class DemoAudio
                     "lavfi",
                     "-i",
                     $"anullsrc=r={SampleRate}:cl=mono",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    CoverSource(track),
+                    "-map",
+                    "0:a",
+                    "-map",
+                    "1:v",
                     "-t",
                     "1",
+                    "-frames:v",
+                    "1",
+                    "-c:v",
+                    "mjpeg",
+                    "-disposition:v",
+                    "attached_pic",
                     "-metadata",
                     $"title={track.Title}",
                     "-metadata",
@@ -61,6 +75,34 @@ internal static class DemoAudio
 
         if (ffmpeg.ExitCode is not 0)
             throw new InvalidOperationException($"ffmpeg could not write {path}: {error}");
+    }
+
+    /// <summary>
+    /// A made-up square cover: a two-colour gradient seeded by the title, so every song has its own and none is a real record's artwork.
+    /// </summary>
+    private static string CoverSource(DemoTrack track)
+    {
+        var hash = track.Title.Aggregate(17, (sum, letter) => unchecked(sum * 31 + letter));
+        var hue = Math.Abs(hash) % 360;
+
+        return $"gradients=s=300x300:c0={Hex(hue)}:c1={Hex(hue + 140)}:x0=0:y0=0:x1=300:y1=300:d=1:r=1";
+
+        static string Hex(int hue)
+        {
+            var angle = hue % 360 / 60.0;
+            var x = 1 - Math.Abs(angle % 2 - 1);
+            var (r, g, b) = (int)angle switch
+            {
+                0 => (1.0, x, 0.0),
+                1 => (x, 1.0, 0.0),
+                2 => (0.0, 1.0, x),
+                3 => (0.0, x, 1.0),
+                4 => (x, 0.0, 1.0),
+                _ => (1.0, 0.0, x),
+            };
+
+            return $"0x{(int)(60 + r * 150):X2}{(int)(60 + g * 150):X2}{(int)(60 + b * 150):X2}";
+        }
     }
 
     /// <summary>

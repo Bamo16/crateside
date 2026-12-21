@@ -22,11 +22,20 @@ It is a Blazor Server app that runs on your own PC, meant to sit on a second mon
 Ableton. There is no cloud service, no account of its own, and nothing to deploy. It is built with
 [Claude Code](https://claude.com/claude-code).
 
-![The Dashboard: what is waiting, what is running, and the library by key, tempo and genre.](docs/images/dashboard.png)
+![The Dashboard: what is waiting for you, and what is running.](docs/images/dashboard.png)
 *The Dashboard.*
 
+![The Dashboard's Activity view: every stage run, live, filterable by stage.](docs/images/dashboard-activity.png)
+*Activity: what ran, what is running, and what failed.*
+
+![The Dashboard's library section: key detectors, where verdicts come from, and the library by key.](docs/images/dashboard-library.png)
+*The library by key, with how each detector fared.*
+
 ![The Tracks page: one row per song, at every stage from queued to done.](docs/images/tracks.png)
-*Tracks, every row.*
+*Tracks, every row, each with its cover.*
+
+![The player on a song page: play, a metronome on the warp's grid, and the file switcher between the stems.](docs/images/song-player.png)
+*The player: play any stem or the mix, with a metronome on the warp's grid.*
 
 ![The song page: the verdict, the key strip and the warp.](docs/images/song-a-top.png)
 *The top of a song page.*

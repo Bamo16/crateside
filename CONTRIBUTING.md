@@ -54,7 +54,7 @@ identically after a redesign:
 uv run --no-project --with playwright python scripts/screenshots.py
 ```
 
-It builds crateside and `demo/Crateside.Demo`, writes the demo library into a scratch folder, starts
+It copies the sources to a scratch folder (a build in the repo's own `obj` would break a crateside running from it), builds crateside and `demo/Crateside.Demo` there, writes the demo library into a scratch folder, starts
 crateside on port 5099 against it (`Paths:DataRoot`, no workers: nothing downloads, separates,
 judges or touches the network), shoots `docs/images/*.png` in headless Edge, and stops what it
 started. It needs ffmpeg on PATH and leaves nothing behind. The demo's state is written through
