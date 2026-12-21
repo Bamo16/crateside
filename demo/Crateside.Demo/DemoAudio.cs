@@ -24,16 +24,18 @@ internal static class DemoAudio
 
     public static int Bars(DemoTrack track) => (int)((track.Seconds - Lead) * track.Bpm / 240);
 
-    /// <summary>One second of silence at <see cref="SampleRate"/>: TagLib reads its sample rate and tags, and nothing decodes the rest.</summary>
-    public static void WriteSilence(string path, DemoTrack track, string comment)
+    /// <summary>
+    /// One second of silence at <see cref="SampleRate"/> (TagLib reads its sample rate and tags, and nothing decodes the rest), or,
+    /// given <paramref name="real"/>, that real recording re-encoded whole under the demo's tags and cover.
+    /// </summary>
+    public static void WriteSilence(string path, DemoTrack track, string comment, string? real = null)
     {
-        var excerpt = ExcerptOf(track);
         List<string> arguments = ["-y", "-loglevel", "error"];
 
-        if (excerpt is null)
+        if (real is null)
             arguments.AddRange(["-f", "lavfi", "-i", $"anullsrc=r={SampleRate}:cl=mono"]);
         else
-            arguments.AddRange(["-stream_loop", "-1", "-i", excerpt]);
+            arguments.AddRange(["-i", real]);
 
         arguments.AddRange(CoverInput(track));
         arguments.AddRange([
@@ -41,10 +43,8 @@ internal static class DemoAudio
             "0:a",
             "-map",
             "1:v",
-            "-t",
-            excerpt is null ? "1" : track.Seconds.ToString(),
-            "-frames:v",
-            "1",
+            "-map_metadata",
+            "-1",
             "-c:v",
             "mjpeg",
             "-disposition:v",
@@ -59,6 +59,9 @@ internal static class DemoAudio
             "flac",
             path,
         ]);
+
+        if (real is null)
+            arguments.InsertRange(arguments.IndexOf("-map"), ["-t", "1", "-frames:v", "1"]);
 
         var start = new ProcessStartInfo("ffmpeg")
         {
@@ -79,13 +82,15 @@ internal static class DemoAudio
     }
 
     /// <summary>
-    /// A short real excerpt of the song (CRATESIDE_DEMO_EXCERPTS holds <c>&lt;video id&gt;.flac</c>), looped to the track's length so the
-    /// player's waveform is not flat; null for a song without one.
+    /// A real recording of the song: CRATESIDE_DEMO_REAL holds a folder per video id with <c>vocal</c>, <c>instrumental</c>,
+    /// <c>source</c> and <c>drums</c> as <c>.flac</c>, each with the Live sidecar (<c>.flac.asd</c>) it has on the real machine;
+    /// null for a song without one.
     /// </summary>
-    private static string? ExcerptOf(DemoTrack track) =>
+    public static string? RealOf(DemoTrack track, string role) =>
         Path.Combine(
-            Environment.GetEnvironmentVariable("CRATESIDE_DEMO_EXCERPTS") ?? "",
-            $"{track.VideoId}.flac"
+            Environment.GetEnvironmentVariable("CRATESIDE_DEMO_REAL") ?? "",
+            track.VideoId,
+            $"{role}.flac"
         )
             is { } file
         && File.Exists(file)

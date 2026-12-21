@@ -58,8 +58,6 @@ internal sealed class DemoLibrary
             WriteAddedSources(ledger);
         }
 
-        WriteWorkingMix(DemoCast.All.First(track => track.VideoId is "DemoTrack01"));
-
         WriteJobs();
         WriteNames();
         WriteReadings();
@@ -90,7 +88,12 @@ internal sealed class DemoLibrary
 
             // Only a file whose header is read, which the warp tempo does, needs to be audio.
             if (warped)
-                DemoAudio.WriteSilence(path, track, comment);
+                DemoAudio.WriteSilence(
+                    path,
+                    track,
+                    comment,
+                    DemoAudio.RealOf(track, stem is DemoStem.Vocal ? "vocal" : "instrumental")
+                );
             else
                 File.WriteAllBytes(path, []);
 
@@ -123,22 +126,54 @@ internal sealed class DemoLibrary
             index.Add(folder, fileName, stemKeywords);
         }
 
+        // The kept source carries the song's key tags like its stems.
+        if (DemoAudio.RealOf(track, "source") is not null && track.Stage is not DemoStage.Parked)
+        {
+            tags.Add(new TagAssignment { RelativePath = $"{track.Name}.flac", Keywords = keywords });
+            index.Add(folder, $"{track.Name}.flac", keywords);
+        }
+
         if (tags.Count > 0)
             new FolderInfoWriter().Apply(folder, tags);
+
+        if (track.Stage is DemoStage.Library or DemoStage.ReadyToMove)
+            WriteRealExtras(track, folder, landed);
     }
 
-    /// <summary>A song's mix in its working set, not kept as a stem: the player offers it as a real choice.</summary>
-    private void WriteWorkingMix(DemoTrack track)
+    /// <summary>
+    /// The song's own source (its mix) and drums warp guide, as the real files and sidecars sit beside its stems, for a song
+    /// with a real recording (<see cref="DemoAudio.RealOf"/>): the warp view then has those two lanes.
+    /// </summary>
+    private void WriteRealExtras(DemoTrack track, string folder, DateTimeOffset landed)
     {
-        var folder = Path.Combine(_paths.WorkingFolder, track.VideoId);
-        var landed = StartOf(track) + TimeSpan.FromMinutes(14);
+        foreach (var (role, name, preset) in new (string, string, string?)[] { ("source", track.Name, null), ("drums", $"{track.Name} (Drums)", "Drums") })
+        {
+            if (DemoAudio.RealOf(track, role) is not { } real)
+                continue;
 
-        Directory.CreateDirectory(folder);
-        DemoAudio.WriteSilence(
-            Path.Combine(folder, $"{track.Name}.flac"),
-            track,
-            Provenance(track, DemoStem.Instrumental, landed)
-        );
+            var path = Path.Combine(folder, $"{name}.flac");
+            // A source download names no preset; the drums guide names its own.
+            string[] provenance =
+            [
+                "stemforge/0.9.0",
+                .. (preset is null ? Array.Empty<string>() : [$"preset: {preset}"]),
+                "model: demo",
+                $"date: {landed:yyyy-MM-dd}",
+                $"source: {track.Url}",
+                "format-id: 141",
+            ];
+            var comment = string.Join(" | ", provenance);
+
+            DemoAudio.WriteSilence(path, track, comment, real);
+            File.SetLastWriteTimeUtc(path, landed.UtcDateTime);
+            CopyRealSidecar(real, path, landed);
+        }
+    }
+
+    private static void CopyRealSidecar(string real, string path, DateTimeOffset landed)
+    {
+        File.Copy($"{real}.asd", $"{path}.asd", overwrite: true);
+        File.SetLastWriteTimeUtc($"{path}.asd", (landed + TimeSpan.FromHours(1)).UtcDateTime);
     }
 
     /// <summary>
@@ -375,8 +410,15 @@ internal sealed class DemoLibrary
                 : track.VocalLufs ?? -21 + Spread(track, 1) * 2.2;
         var sidecar = $"{file.FullName}.asd";
 
-        DemoAudio.Sidecar(track, stem, Math.Pow(10, (-14 - lufs) / 20), file.Length).Write(sidecar);
-        File.SetLastWriteTimeUtc(sidecar, (landed + TimeSpan.FromHours(1)).UtcDateTime);
+        if (DemoAudio.RealOf(track, stem is DemoStem.Vocal ? "vocal" : "instrumental") is { } real)
+        {
+            CopyRealSidecar(real, file.FullName, landed);
+        }
+        else
+        {
+            DemoAudio.Sidecar(track, stem, Math.Pow(10, (-14 - lufs) / 20), file.Length).Write(sidecar);
+            File.SetLastWriteTimeUtc(sidecar, (landed + TimeSpan.FromHours(1)).UtcDateTime);
+        }
 
         _loudness[file.FullName] = new LoudnessEntry(
             new LoudnessStamp(file.Length, file.LastWriteTimeUtc),

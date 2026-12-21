@@ -31,7 +31,10 @@ URL = f"http://localhost:{PORT}"
 VIEWPORT = {"width": 1600, "height": 900}
 # A window as wide as the maintainer's, for the Tools shot.
 WIDE = {"width": 1900, "height": 1000}
-FIRST_TRACK = "DemoTrack01"
+FIRST_TRACK = "DemoTrack05"
+# The maintainer's running app, only ever read from, and the song of his the page shots show: it has a kept source and a drums guide.
+MAINTAINER_APP = "http://localhost:5027"
+REAL_SONG = (FIRST_TRACK, "Jb6gcoR266U")
 # The Tracks page lists every song; its screenshot stops after this many rows.
 TRACK_ROWS = 17
 TOOLS_SONG = "adele - rolling in the deep"
@@ -53,34 +56,75 @@ def squash(text: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", text).lower() if c.isalnum() and c.isascii())
 
 
-def real_assets(demo: Path, covers: Path, excerpts: Path) -> dict:
-    """Copies the maintainer's own cover of each demo song, and a short excerpt of the first track's audio, into scratch.
+def app_get(path: str) -> tuple[str, bytes] | None:
+    """A read-only GET of the maintainer's running app (the one place his data is read through crateside itself)."""
+    try:
+        with urllib.request.urlopen(f"{MAINTAINER_APP}{path}", timeout=60) as response:
+            return response.headers.get("Content-Type", ""), response.read()
+    except OSError:
+        return None
 
-    Reads crateside's kept data (%LOCALAPPDATA%\\crateside) and never writes to it. Without it (anyone else's machine) the
-    demo falls back to made-up covers and silence. Returns what it could not find.
+
+def cover_of(keys: list[str], art: Path) -> bytes | None:
+    """The cover the maintainer's app shows for a song: what its track page's image asks for (/art/<key>?size=full), the first
+    of the song's keys that has a picture (the app answers a grey placeholder SVG for none). With the app down, the pictures it
+    keeps (art/<key>.full) are the same files."""
+    for key in keys:
+        if (got := app_get(f"/art/{quote(key)}?size=full")) is not None:
+            if got[0].startswith("image/") and "svg" not in got[0]:
+                return got[1]
+        elif (kept := art / f"{kept_name(key)}.full").exists():
+            return kept.read_bytes()
+
+    return None
+
+
+def real_song(demo_id: str, key: str, to: Path) -> bool:
+    """Copies the maintainer's own files of one song (its vocal, instrumental, kept source and drums warp guide, each with the
+    Live sidecar beside it) into scratch, read-only, for the demo to play and to draw the warp view's lanes from."""
+    got = app_get(f"/api/tracks/{quote(key)}")
+
+    if got is None:
+        return False
+
+    track = json.loads(got[1])
+    files = {stem["label"]: Path(stem["path"]) for stem in track["stems"]}
+    files["Drums"] = Path(track["row"]["warpGuidePath"] or "")
+    wanted = {"Vocal - Full": "vocal", "Instrumental - Full": "instrumental", "Source": "source", "Drums": "drums"}
+
+    if any(label not in files or not files[label].exists() or not Path(f"{files[label]}.asd").exists() for label in wanted):
+        return False
+
+    to.mkdir(parents=True)
+
+    for label, role in wanted.items():
+        shutil.copyfile(files[label], to / f"{role}.flac")
+        shutil.copyfile(f"{files[label]}.asd", to / f"{role}.flac.asd")
+
+    return True
+
+
+def real_assets(demo: Path, covers: Path, real: Path) -> dict:
+    """Copies the maintainer's own cover of each demo song, and the real files of the song the page shots show, into scratch.
+
+    Reads crateside's kept data (%LOCALAPPDATA%\\crateside, %APPDATA%\\crateside) and his running app, and never writes to either.
+    Without it (anyone else's machine) the demo falls back to made-up covers and silence. A song with no cover in his app is
+    returned in `skip`: the demo leaves it out rather than show a grey box.
     """
     data = Path(os.environ.get("LOCALAPPDATA", "")) / "crateside"
     index_file = data / "source-index.json"
-    missing: list[str] = []
 
     if not index_file.exists():
-        return {"covers": "made-up", "missing": missing}
+        return {"covers": "made-up", "skip": []}
 
-    sources = json.loads(index_file.read_text(encoding="utf-8"))
-    by_song = {}
-
-    for entry in sources:
-        by_song.setdefault(squash(entry["song"]), []).append(entry)
-
-    # A song whose download is gone still has its cover and a name.
+    # Every key crateside knows a song by, under the song's squashed "artist - title".
+    by_song: list[tuple[str, str]] = [(squash(entry["song"]), entry["videoId"]) for entry in json.loads(index_file.read_text(encoding="utf-8"))]
     names = Path(os.environ.get("APPDATA", "")) / "crateside" / "names.json"
 
     if names.exists():
-        for key, name in json.loads(names.read_text(encoding="utf-8")).items():
-            by_song.setdefault(squash(name["displayTitle"]), []).append({"videoId": key, "path": ""})
+        by_song += [(squash(name["displayTitle"]), key) for key, name in json.loads(names.read_text(encoding="utf-8")).items()]
 
     covers.mkdir()
-    excerpts.mkdir()
 
     # The songs still in flight are written in DemoCast.cs: new("DemoTrack04", "Michael Jackson", "Beat It", ...).
     in_flight = [
@@ -89,30 +133,29 @@ def real_assets(demo: Path, covers: Path, excerpts: Path) -> dict:
             r'"(DemoTrack\d+)",\s*"([^"]+)",\s*"([^"]+)"', (demo / "DemoCast.cs").read_text(encoding="utf-8")
         )
     ]
+    skip: list[str] = []
+    real_id, real_key = REAL_SONG
 
     for track in [*json.loads((demo / "library.json").read_text(encoding="utf-8")), *in_flight]:
-        found = by_song.get(squash(f"{track['artist']} - {track['title']}"), [])
-        keys = [kept_name(entry["videoId"]) for entry in found]
-        candidates = [data / "art" / f"{k}.full" for k in keys] + [data / "covers" / f"{k}.mb.jpg" for k in keys]
-        cover = next((c for c in candidates if c.exists()), None)
+        wanted = squash(f"{track['artist']} - {track['title']}")
+        # A file's name often carries more than the title ("Happy (From "Despicable Me 2")"): the song's name starts with it.
+        keys = list(dict.fromkeys(key for song, key in by_song if song.startswith(wanted)))
 
-        # The maintainer's stored cover for Kesha - TiK ToK is another song's (Pharrell's "Happy"): leave it out.
-        if track["videoId"] == "DemoTrack07":
-            cover = None
+        if track["videoId"] == real_id:
+            keys = [real_key]
+
+        cover = cover_of(keys, data / "art")
 
         if cover is None:
-            missing.append(f"{track['artist']} - {track['title']}")
+            skip.append(track["videoId"])
             continue
 
-        shutil.copyfile(cover, covers / f"{track['videoId']}.jpg")
+        (covers / f"{track['videoId']}.jpg").write_bytes(cover)
 
-        if track["videoId"] == FIRST_TRACK and (audio := next((Path(e["path"]) for e in found if Path(e["path"]).exists()), None)):
-            # 30 s from a third of the way in, as mono at the demo's rate; the demo loops it to the song's length.
-            start = track["seconds"] // 3
-            run("ffmpeg", "-y", "-loglevel", "error", "-ss", str(start), "-t", "30", "-i", str(audio), "-ac", "1",
-                "-ar", "22050", str(excerpts / f"{FIRST_TRACK}.flac"))
+    if not real_song(real_id, real_key, real / real_id):
+        print("the real files of the page shots' song are not there; the demo has silence for it")
 
-    return {"covers": "real", "missing": missing}
+    return {"covers": "real", "skip": skip}
 
 
 def copy_repo(to: Path) -> None:
@@ -189,13 +232,14 @@ def take(page: Page) -> None:
     )
     shoot(page, "tracks", clip={"x": 0, "y": 0, "width": VIEWPORT["width"], "height": rows_end})
 
-    settle(page, f"song/{FIRST_TRACK}", "text=Why D major")
-    # The player first, while its bar is still where it sticks: metronome on, the file picker open.
-    # Playing decodes the file, so the slim waveform draws the audio itself rather than the overview it borrows; stop at once.
-    page.click("[data-player] [data-play]")
-    page.wait_for_timeout(4_000)
-    page.click("[data-player] [data-play]")
-    page.wait_for_timeout(500)
+    settle(page, f"song/{FIRST_TRACK}", "text=Why E minor")
+    # The player first, while its bar is still where it sticks: playing from a point partway in (not on a grid line),
+    # metronome on, the file picker open. Playing stays on while the page is shot, so the bar shows a song in progress.
+    # A click on the player's slim waveform plays from there.
+    page.wait_for_selector("[data-player] [data-wave]", timeout=60_000)
+    bar = page.locator("[data-player] [data-wave]").bounding_box()
+    page.mouse.click(bar["x"] + bar["width"] * 0.372, bar["y"] + bar["height"] / 2)
+    page.wait_for_timeout(3_000)
     page.click("[data-player] .tog[data-click]")
     page.click("[data-player] button.pick")
     page.wait_for_timeout(600)
@@ -213,7 +257,7 @@ def take(page: Page) -> None:
         })"""
     )
     page.wait_for_timeout(300)
-    why = page.locator("text=Why D major").first.evaluate("e => e.getBoundingClientRect().top + window.scrollY") - 24
+    why = page.locator("text=Why E minor").first.evaluate("e => e.getBoundingClientRect().top + window.scrollY") - 24
     height = page.evaluate("document.documentElement.scrollHeight")
     shoot(page, "song-a-top", clip={"x": 0, "y": 0, "width": VIEWPORT["width"], "height": why})
     shoot(page, "song-b-evidence", clip={"x": 0, "y": why, "width": VIEWPORT["width"], "height": height - why})
@@ -239,13 +283,13 @@ def main() -> None:
         run("dotnet", "publish", "src/Crateside/Crateside.csproj", "-c", "Release", "-o", str(scratch / "app"), cwd=source)
 
         print("writing the demo library")
-        covers, excerpts = scratch / "covers", scratch / "excerpts"
-        found = real_assets(source / "demo" / "Crateside.Demo", covers, excerpts)
-        print(f"covers: {found['covers']}; no stored cover for: {found['missing'] or 'none'}")
+        covers, real = scratch / "covers", scratch / "real"
+        found = real_assets(source / "demo" / "Crateside.Demo", covers, real)
+        print(f"covers: {found['covers']}; left out for want of a cover: {found['skip'] or 'none'}")
         run(
             "dotnet", "run", "--project", "demo/Crateside.Demo", "-c", "Release", "--", str(scratch / "library"),
             cwd=source,
-            env={**os.environ, "CRATESIDE_DEMO_COVERS": str(covers), "CRATESIDE_DEMO_EXCERPTS": str(excerpts)},
+            env={**os.environ, "CRATESIDE_DEMO_COVERS": str(covers), "CRATESIDE_DEMO_REAL": str(real), "CRATESIDE_DEMO_SKIP": ",".join(found["skip"])},
         )
 
         env = {

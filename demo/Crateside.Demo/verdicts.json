@@ -1038,576 +1038,1385 @@
   "duration": 61
  },
  {
-  "artist": "Eminem",
-  "title": "Without Me",
-  "confidence": "High",
-  "tonic": "G",
+  "artist": "Daft Punk",
+  "title": "Around the World",
+  "confidence": "Medium",
+  "tonic": "E",
   "mode": "Aeolian",
   "mixed": false,
-  "reasoning": "librosa_ks calls G minor directly. crema and ffmpeg_keydetect both call G major, and ffmpeg's r=0.803 sits in the usually-trustworthy band -- but this is a parallel major/minor call, not a relative one, and the track's bass-hook-driven, sparsely-voiced verses give the whole-file chroma plenty of mixed-third content to get that call wrong from either method. Two independent authoritative human sources -- Musicnotes' originally-published sheet music key and Hooktheory's TheoryTab chord transcription -- both land on G minor and agree with each other despite being produced completely differently (an engraver's transcription vs. a crowd-sourced chord chart), which is exactly the kind of corroboration that could have failed independently and didn't. SongBPM/Tunebat's algorithmic 'G major' tag is the same failure mode the detectors show and doesn't add anything past what crema/ffmpeg already showed. Calling HIGH here rests on the two authoritative sources agreeing with each other and with librosa, plus the chord check's clean explanation for why the acoustic detectors likely got the mode wrong.",
-  "tonicCheck": "The committed progression cycles almost entirely through G/Gm, C/Cm and D, with G and Gm appearing equally often (21 each) -- genuinely ambiguous by raw frequency. But the tiebreak is what's absent: G major's other diatonic triads (Am, Em, Bm) never appear anywhere in the progression or the flicker log's stable region, while Cm (G minor's iv) recurs 6 times as a full harmonic-minor idiom alongside D major (the raised-7th V that resolves i-iv-V: Gm-Cm-D-Gm). That cadential shape, not chord-symbol counting, is what argues for G minor over its parallel. The brief A/A#m/Am/Bm readings at t<1.1s are low-r (0.48-0.54) intro noise before the bass hook stabilizes and don't reflect the song's harmony.",
+  "reasoning": "keydetect says E minor at r 0.843 and madmom fully backs it; Essentia names the relative G major, so the backing is one detector, not two.\n\nMusicnotes' Original Published Key is E Minor and both Ultimate Guitar tabs give Em. The hooktheory page's G major is the same notes under the other tonic, which the tonic check resolves toward E. Detectors plus an authoritative source on the same tonic make this HIGH.\n\ncrateside capped this verdict at MEDIUM: HIGH needs backed detectors, a tonic check in favor and a human source that agrees, with no authoritative source stating another key, and it lacked agreement from every authoritative source (https://www.hooktheory.com/theorytab/view/daft-punk/around-the-world states G major).",
+  "tonicCheck": "The loop sits on Em and G, but the late cadence is Bm–D–Em, resolving V→i to E. The C and Am chords are VI and iv in E minor. Nothing resolves to G, so the hooktheory page's tonic is the relative, not the center.",
   "withheldReasoning": null,
   "sections": [],
   "sources": [
    {
-    "url": "https://www.musicnotes.com/sheetmusic/without-me/9355",
+    "url": "https://www.musicnotes.com/sheetmusic/daft-punk/around-the-world/MN0208575",
     "via": null,
     "kind": "Authoritative",
-    "states": "Original published sheet music key: G minor",
-    "statesKey": "G minor",
-    "statesMode": null,
-    "note": "Musicnotes 'Orig. published key' field, tempo listed ~120 BPM (vague, not used over SongBPM's 112)",
+    "states": "Original Published Key: E Minor",
+    "statesKey": "E minor",
+    "statesMode": "Aeolian",
+    "note": "Piano/Vocal/Guitar Singer Pro, MN0208575",
     "sections": null
    },
    {
-    "url": "https://www.hooktheory.com/theorytab/view/eminem/without-me",
+    "url": "https://tabs.ultimate-guitar.com/tab/daft-punk/around-the-world-bass-144686",
     "via": null,
-    "kind": "Authoritative",
-    "states": "TheoryTab lists the song's three most important chords (i, iv, v) as Gm, Cm, Dm",
-    "statesKey": "G minor",
-    "statesMode": null,
-    "note": "search-snippet only (page 403s to fetch); independently agrees with Musicnotes on tonic",
+    "kind": "Corroborating",
+    "states": "Em",
+    "statesKey": "E minor",
+    "statesMode": "Aeolian",
+    "note": "Bass tabs, 4.9 from 196",
     "sections": null
    },
    {
-    "url": "https://songbpm.com/@eminem/without-me",
+    "url": "https://tabs.ultimate-guitar.com/tab/daft-punk/around-the-world-official-2511060",
     "via": null,
-    "kind": "Algorithmic",
-    "states": "Lists 'G key, major mode', 112 BPM",
+    "kind": "Corroborating",
+    "states": "Em",
+    "statesKey": "E minor",
+    "statesMode": "Aeolian",
+    "note": "Official tabs, 4.9 from 166",
+    "sections": null
+   },
+   {
+    "url": "https://www.hooktheory.com/theorytab/view/daft-punk/around-the-world",
+    "via": null,
+    "kind": "Authoritative",
+    "states": "G major (Verse, Chorus)",
     "statesKey": "G major",
-    "statesMode": null,
-    "note": "dissents on mode; same failure class as crema/ffmpeg (chroma-based), outweighed by two independent authoritative sources plus the chord check's absence of G-major-only chords (no Am/Em/Bm anywhere in the committed progression)",
-    "sections": null
+    "statesMode": "Ionian",
+    "note": "11 contributors; whole song read as G major, the relative of E minor",
+    "sections": [
+     "Verse",
+     "Chorus"
+    ]
    }
   ],
-  "candidates": [],
+  "candidates": [
+   {
+    "key": "G major",
+    "why": "keydetect's runner-up, Essentia's answer, and the hooktheory key, but the Bm–D–Em cadence resolves to E, not G."
+   }
+  ],
   "evidence": {
-   "segment": null,
    "algorithms": {
-    "librosa_ks": {
-     "key": "G minor",
-     "confidence": 0.5273276187277968,
-     "error": null
-    },
-    "crema": {
-     "key": "G major",
-     "confidence": null,
-     "runner_up": {
-      "key": "C minor",
-      "ratio": 0.6907
-     },
-     "error": null
-    },
     "ffmpeg_keydetect": {
-     "key": "G major",
-     "r": 0.803,
+     "key": "E minor",
+     "r": 0.875,
      "r_flag": "trust band (>0.75; watch for relative-key swap)",
-     "key_alt": "G minor",
-     "key_alt_confidence": 0.747,
-     "key_reranked": false
+     "key_alt": "G major",
+     "key_alt_confidence": 0.674,
+     "key_reranked": false,
+     "tuning_cents": 17.5,
+     "key_agree_profiles": 4,
+     "key_agree_thirds": 3
     },
     "madmom": {
-     "key": "G minor",
-     "confidence": 0.5892
+     "key": "E minor",
+     "confidence": 0.7062
     },
     "essentia_edma": {
-     "key": "G minor",
-     "confidence": 0.9056
+     "key": "G major",
+     "confidence": 0.8304
     }
    },
+   "backers": [
+    "madmom"
+   ],
    "pairwise_agreement": [
     {
      "pair": "madmom+ffmpeg",
-     "status": "none",
-     "note": "G minor against G major"
+     "status": "full",
+     "recommended": "E minor"
     },
     {
      "pair": "edma+ffmpeg",
-     "status": "none",
-     "note": "G minor against G major"
+     "status": "relative",
+     "note": "relative keys: G major and E minor"
     },
     {
      "pair": "madmom+edma",
-     "status": "full",
-     "recommended": "G minor"
+     "status": "relative",
+     "note": "relative keys: E minor and G major"
     }
    ],
    "chords": [
+    "Em",
+    "C",
+    "Em",
+    "C",
+    "Bm",
+    "G",
+    "Em",
     "G",
     "C",
-    "G",
+    "Em",
     "C",
     "G",
-    "Gm",
-    "C",
-    "Cm",
+    "Em",
     "D",
     "G",
     "C",
+    "Em",
     "G",
-    "Gm",
     "C",
-    "Gm",
-    "G",
-    "Gm",
-    "G",
-    "Gm",
-    "C",
-    "G",
+    "Em",
     "D",
     "G",
-    "Gm",
-    "G",
-    "Gm",
+    "C",
+    "Em",
+    "D",
+    "Em",
     "G",
     "C",
-    "Gm",
-    "Cm",
-    "Gm",
+    "Em",
     "G",
-    "Cm",
-    "Gm",
-    "G",
-    "Cm",
-    "Gm",
-    "G",
-    "Gm",
-    "G",
-    "Gm",
-    "G",
-    "Gm",
-    "G",
-    "Gm",
+    "Em",
     "G",
     "C",
-    "D",
-    "Gm",
+    "Em",
     "G",
-    "Gm",
+    "Em",
     "G",
-    "D",
-    "Gm",
+    "Em",
+    "C",
+    "Em",
     "G",
-    "D",
-    "Gm",
-    "G",
-    "Gm",
+    "Em",
     "G",
     "C",
+    "Em",
     "G",
-    "Gm",
-    "G"
+    "Em",
+    "G",
+    "C",
+    "Em",
+    "Bm",
+    "Em",
+    "D",
+    "Em",
+    "D",
+    "Em",
+    "Am",
+    "Em",
+    "Bm",
+    "D",
+    "Em",
+    "C",
+    "D",
+    "Em"
    ],
    "key_events": [
     {
-     "t": 0.19,
-     "key": "A",
-     "r": 0.51
+     "t": 0.5,
+     "key": "G#m",
+     "r": 0.83
     },
     {
-     "t": 0.24,
-     "key": "A#m",
-     "r": 0.48
+     "t": 0.75,
+     "key": "B",
+     "r": 0.47
     },
     {
-     "t": 0.64,
-     "key": "A#",
-     "r": 0.54
+     "t": 0.84,
+     "key": "C",
+     "r": 0.64
     },
     {
-     "t": 0.74,
+     "t": 0.95,
+     "key": "Em",
+     "r": 0.79
+    },
+    {
+     "t": 1.39,
+     "key": "C",
+     "r": 0.75
+    },
+    {
+     "t": 1.94,
      "key": "Am",
-     "r": 0.48
+     "r": 0.79
     },
     {
-     "t": 0.79,
-     "key": "Bm",
-     "r": 0.49
+     "t": 2.14,
+     "key": "Em",
+     "r": 0.76
     },
     {
-     "t": 1.1,
-     "key": "Gm",
-     "r": 0.53
+     "t": 2.25,
+     "key": "C",
+     "r": 0.79
     },
     {
-     "t": 10.44,
-     "key": "G",
+     "t": 3.95,
+     "key": "Am",
+     "r": 0.78
+    },
+    {
+     "t": 4.2,
+     "key": "C",
+     "r": 0.77
+    },
+    {
+     "t": 4.9,
+     "key": "Am",
+     "r": 0.73
+    },
+    {
+     "t": 4.95,
+     "key": "Em",
+     "r": 0.73
+    },
+    {
+     "t": 5.04,
+     "key": "Am",
+     "r": 0.73
+    },
+    {
+     "t": 5.4,
+     "key": "C",
+     "r": 0.75
+    },
+    {
+     "t": 5.9,
+     "key": "Am",
+     "r": 0.76
+    },
+    {
+     "t": 6.14,
+     "key": "C",
+     "r": 0.74
+    },
+    {
+     "t": 17.79,
+     "key": "Am",
+     "r": 0.73
+    },
+    {
+     "t": 18,
+     "key": "C",
+     "r": 0.73
+    },
+    {
+     "t": 18.75,
+     "key": "Am",
      "r": 0.72
     },
     {
-     "t": 10.75,
-     "key": "Cm",
-     "r": 0.64
+     "t": 19.25,
+     "key": "C",
+     "r": 0.72
     },
     {
-     "t": 10.85,
-     "key": "G",
+     "t": 19.64,
+     "key": "Am",
+     "r": 0.72
+    },
+    {
+     "t": 22.65,
+     "key": "C",
+     "r": 0.71
+    },
+    {
+     "t": 23.29,
+     "key": "Am",
+     "r": 0.73
+    },
+    {
+     "t": 24.8,
+     "key": "C",
+     "r": 0.7
+    },
+    {
+     "t": 25.05,
+     "key": "Am",
+     "r": 0.73
+    },
+    {
+     "t": 25.44,
+     "key": "C",
+     "r": 0.7
+    },
+    {
+     "t": 25.6,
+     "key": "Am",
+     "r": 0.73
+    },
+    {
+     "t": 26.65,
+     "key": "C",
+     "r": 0.7
+    },
+    {
+     "t": 27.55,
+     "key": "Am",
+     "r": 0.73
+    },
+    {
+     "t": 27.95,
+     "key": "C",
+     "r": 0.7
+    },
+    {
+     "t": 28.24,
+     "key": "Am",
+     "r": 0.73
+    },
+    {
+     "t": 28.4,
+     "key": "C",
+     "r": 0.7
+    },
+    {
+     "t": 31.55,
+     "key": "Em",
      "r": 0.74
     },
     {
-     "t": 12.39,
-     "key": "Gm",
-     "r": 0.78
-    },
-    {
-     "t": 13.74,
-     "key": "G",
+     "t": 33.24,
+     "key": "Am",
      "r": 0.74
     },
     {
-     "t": 15.3,
-     "key": "Gm",
+     "t": 33.4,
+     "key": "C",
+     "r": 0.68
+    },
+    {
+     "t": 34.1,
+     "key": "Em",
      "r": 0.76
     },
     {
-     "t": 16.55,
-     "key": "Cm",
-     "r": 0.64
-    },
-    {
-     "t": 17.65,
-     "key": "Gm",
-     "r": 0.74
-    },
-    {
-     "t": 18.04,
-     "key": "Cm",
-     "r": 0.64
-    },
-    {
-     "t": 18.09,
-     "key": "Gm",
-     "r": 0.74
-    },
-    {
-     "t": 18.74,
-     "key": "G",
-     "r": 0.77
-    },
-    {
-     "t": 21,
-     "key": "Gm",
-     "r": 0.76
-    },
-    {
-     "t": 21.94,
-     "key": "G",
-     "r": 0.77
-    },
-    {
-     "t": 28.34,
-     "key": "Gm",
-     "r": 0.74
-    },
-    {
-     "t": 28.75,
-     "key": "G",
-     "r": 0.77
-    },
-    {
-     "t": 31.49,
-     "key": "Cm",
-     "r": 0.65
-    },
-    {
-     "t": 32.14,
-     "key": "G",
-     "r": 0.76
-    },
-    {
-     "t": 33.44,
-     "key": "Cm",
-     "r": 0.64
-    },
-    {
-     "t": 36.14,
-     "key": "G",
-     "r": 0.76
-    },
-    {
-     "t": 37.45,
-     "key": "Cm",
-     "r": 0.66
-    },
-    {
-     "t": 38.2,
-     "key": "G",
-     "r": 0.76
-    },
-    {
-     "t": 39.65,
-     "key": "Cm",
-     "r": 0.64
-    },
-    {
-     "t": 40.75,
-     "key": "G",
-     "r": 0.76
-    },
-    {
-     "t": 44,
-     "key": "Gm",
-     "r": 0.74
-    },
-    {
-     "t": 44.99,
-     "key": "G",
-     "r": 0.77
-    },
-    {
-     "t": 81.39,
-     "key": "Gm",
-     "r": 0.73
-    },
-    {
-     "t": 81.49,
-     "key": "G",
-     "r": 0.77
-    },
-    {
-     "t": 88.54,
-     "key": "Gm",
-     "r": 0.73
-    },
-    {
-     "t": 91.09,
-     "key": "G",
-     "r": 0.78
-    },
-    {
-     "t": 96.35,
-     "key": "Gm",
-     "r": 0.73
-    },
-    {
-     "t": 98.04,
-     "key": "G",
-     "r": 0.78
-    },
-    {
-     "t": 105.24,
-     "key": "Gm",
-     "r": 0.73
-    },
-    {
-     "t": 106.94,
-     "key": "G",
-     "r": 0.79
-    },
-    {
-     "t": 108.19,
-     "key": "Gm",
-     "r": 0.73
-    },
-    {
-     "t": 109.2,
-     "key": "G",
-     "r": 0.79
-    },
-    {
-     "t": 113.2,
-     "key": "Gm",
-     "r": 0.74
-    },
-    {
-     "t": 113.7,
-     "key": "G",
-     "r": 0.79
-    },
-    {
-     "t": 114.69,
-     "key": "Gm",
-     "r": 0.74
-    },
-    {
-     "t": 117.75,
-     "key": "G",
-     "r": 0.79
-    },
-    {
-     "t": 120.49,
-     "key": "Gm",
-     "r": 0.74
-    },
-    {
-     "t": 121.19,
-     "key": "G",
-     "r": 0.79
-    },
-    {
-     "t": 137.69,
-     "key": "Gm",
-     "r": 0.73
-    },
-    {
-     "t": 138.8,
-     "key": "G",
-     "r": 0.79
-    },
-    {
-     "t": 156.99,
-     "key": "Gm",
-     "r": 0.73
-    },
-    {
-     "t": 157.8,
-     "key": "G",
-     "r": 0.8
-    },
-    {
-     "t": 217.79,
-     "key": "Gm",
-     "r": 0.73
-    },
-    {
-     "t": 218.44,
-     "key": "G",
-     "r": 0.8
-    },
-    {
-     "t": 219.54,
-     "key": "Gm",
-     "r": 0.73
-    },
-    {
-     "t": 220.24,
-     "key": "G",
-     "r": 0.8
-    },
-    {
-     "t": 224.64,
-     "key": "Gm",
-     "r": 0.73
-    },
-    {
-     "t": 226.35,
-     "key": "G",
-     "r": 0.8
-    },
-    {
-     "t": 233.5,
-     "key": "Gm",
-     "r": 0.73
-    },
-    {
-     "t": 235.19,
-     "key": "G",
-     "r": 0.8
-    },
-    {
-     "t": 236.39,
-     "key": "Gm",
-     "r": 0.73
-    },
-    {
-     "t": 237.15,
-     "key": "G",
-     "r": 0.8
-    },
-    {
-     "t": 241.39,
-     "key": "Gm",
-     "r": 0.73
-    },
-    {
-     "t": 243.39,
-     "key": "G",
-     "r": 0.8
-    },
-    {
-     "t": 250.29,
-     "key": "Gm",
-     "r": 0.74
-    },
-    {
-     "t": 252.5,
-     "key": "G",
-     "r": 0.8
-    },
-    {
-     "t": 253.49,
-     "key": "Gm",
-     "r": 0.74
-    },
-    {
-     "t": 254.24,
-     "key": "G",
-     "r": 0.8
-    },
-    {
-     "t": 258.45,
-     "key": "Gm",
-     "r": 0.74
-    },
-    {
-     "t": 260.59,
-     "key": "G",
-     "r": 0.8
-    },
-    {
-     "t": 262.1,
-     "key": "Gm",
-     "r": 0.74
-    },
-    {
-     "t": 262.69,
-     "key": "G",
-     "r": 0.8
-    },
-    {
-     "t": 266.99,
-     "key": "Gm",
-     "r": 0.74
-    },
-    {
-     "t": 269.2,
-     "key": "G",
-     "r": 0.8
-    },
-    {
-     "t": 275.6,
-     "key": "Gm",
-     "r": 0.74
-    },
-    {
-     "t": 277.75,
-     "key": "G",
-     "r": 0.8
-    },
-    {
-     "t": 279.19,
-     "key": "Gm",
+     "t": 34.15,
+     "key": "Am",
      "r": 0.75
     },
     {
-     "t": 279.89,
-     "key": "G",
-     "r": 0.8
-    },
-    {
-     "t": 284.15,
-     "key": "Gm",
+     "t": 34.2,
+     "key": "Em",
      "r": 0.75
     },
     {
-     "t": 286.29,
-     "key": "G",
-     "r": 0.8
+     "t": 34.35,
+     "key": "Am",
+     "r": 0.75
+    },
+    {
+     "t": 34.85,
+     "key": "C",
+     "r": 0.69
+    },
+    {
+     "t": 37.3,
+     "key": "Am",
+     "r": 0.75
+    },
+    {
+     "t": 44.8,
+     "key": "C",
+     "r": 0.68
+    },
+    {
+     "t": 44.94,
+     "key": "Am",
+     "r": 0.76
+    },
+    {
+     "t": 77.59,
+     "key": "Em",
+     "r": 0.82
+    },
+    {
+     "t": 83.15,
+     "key": "Am",
+     "r": 0.74
+    },
+    {
+     "t": 85.2,
+     "key": "Em",
+     "r": 0.83
+    },
+    {
+     "t": 88.2,
+     "key": "Am",
+     "r": 0.73
+    },
+    {
+     "t": 92.85,
+     "key": "Em",
+     "r": 0.84
+    },
+    {
+     "t": 97.09,
+     "key": "Am",
+     "r": 0.73
+    },
+    {
+     "t": 97.45,
+     "key": "Em",
+     "r": 0.85
+    },
+    {
+     "t": 97.5,
+     "key": "Am",
+     "r": 0.73
+    },
+    {
+     "t": 108.4,
+     "key": "Em",
+     "r": 0.84
     }
    ],
-   "bpm_rough": 112.28,
    "versions": {
-    "ffmpeg": "ffmpeg version 9.0-NoMercy-keydetect-v1.3.0 Copyright (c) 2000-2026 the FFmpeg developers",
-    "ffmpeg_sha256": "28f445ee6e65c4337e8fca617763af9e3816af7f3920983edcf34b16a7173a96",
+    "ffmpeg": "ffmpeg version 9.0-NoMercy-keydetect-v1.9.0 Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffmpeg_sha256": "baada358cc693f188950bf0a8575c7b88e1b173d6467fb1404e593e5feead451",
     "onnxruntime": "1.30.0.0",
     "madmom_model": "key_cnn 2018 (madmom_models), as ONNX"
    },
-   "backers": [],
+   "key_lifts": [],
    "read_after_verdict": {
-    "at": "2026-10-25T14:18:50.3919015+00:00"
-   }
+    "at": "2026-12-17T00:19:28.4626269+00:00"
+   },
+   "chord_starts": [
+    309.44,
+    311.19,
+    312.3,
+    315.14,
+    316.1,
+    316.5,
+    317.05,
+    317.85,
+    319,
+    320.14,
+    323.1,
+    324.25,
+    325.05,
+    326,
+    327.25,
+    328.05,
+    328.85,
+    329.8,
+    332,
+    332.85,
+    333.89,
+    335.1,
+    336,
+    336.75,
+    337.89,
+    338.39,
+    339.1,
+    339.89,
+    340.75,
+    341.55,
+    344.64,
+    345.19,
+    348.1,
+    348.6,
+    352.3,
+    352.6,
+    353.8,
+    356.8,
+    360.25,
+    360.44,
+    361.69,
+    364.85,
+    365.75,
+    366.5,
+    370.64,
+    373.64,
+    376.35,
+    381.5,
+    382.64,
+    384.19,
+    389.3,
+    392.44,
+    397.25,
+    404.14,
+    405.14,
+    408.25,
+    411.19,
+    412.19,
+    413.05,
+    413.25,
+    416.19,
+    420.19,
+    421.14,
+    424.19
+   ],
+   "chord_timeline": [
+    {
+     "chord": "C",
+     "start": 0.65
+    },
+    {
+     "chord": "G",
+     "start": 8
+    },
+    {
+     "chord": "C",
+     "start": 15.85
+    },
+    {
+     "chord": "Am",
+     "start": 16.2
+    },
+    {
+     "chord": "G",
+     "start": 17.89
+    },
+    {
+     "chord": "Am",
+     "start": 21.39
+    },
+    {
+     "chord": "Em",
+     "start": 27.8
+    },
+    {
+     "chord": "A",
+     "start": 32.2
+    },
+    {
+     "chord": "C",
+     "start": 33.9
+    },
+    {
+     "chord": "E",
+     "start": 35.95
+    },
+    {
+     "chord": "A",
+     "start": 39.95
+    },
+    {
+     "chord": "C",
+     "start": 41.95
+    },
+    {
+     "chord": "E",
+     "start": 43.9
+    },
+    {
+     "chord": "Am",
+     "start": 46.7
+    },
+    {
+     "chord": "A",
+     "start": 48.7
+    },
+    {
+     "chord": "C",
+     "start": 49.9
+    },
+    {
+     "chord": "E",
+     "start": 51.8
+    },
+    {
+     "chord": "A",
+     "start": 55.8
+    },
+    {
+     "chord": "C",
+     "start": 57.74
+    },
+    {
+     "chord": "Am",
+     "start": 59.09
+    },
+    {
+     "chord": "E",
+     "start": 59.74
+    },
+    {
+     "chord": "Em",
+     "start": 64.64
+    },
+    {
+     "chord": "C",
+     "start": 66.89
+    },
+    {
+     "chord": "E",
+     "start": 67.59
+    },
+    {
+     "chord": "Em",
+     "start": 68
+    },
+    {
+     "chord": "C",
+     "start": 72.84
+    },
+    {
+     "chord": "E",
+     "start": 75.44
+    },
+    {
+     "chord": "Em",
+     "start": 76.39
+    },
+    {
+     "chord": "C",
+     "start": 81.5
+    },
+    {
+     "chord": "E",
+     "start": 83.39
+    },
+    {
+     "chord": "Em",
+     "start": 84.34
+    },
+    {
+     "chord": "G",
+     "start": 87.14
+    },
+    {
+     "chord": "C",
+     "start": 89.44
+    },
+    {
+     "chord": "E",
+     "start": 91.39
+    },
+    {
+     "chord": "Em",
+     "start": 91.75
+    },
+    {
+     "chord": "A",
+     "start": 96
+    },
+    {
+     "chord": "C",
+     "start": 97.94
+    },
+    {
+     "chord": "E",
+     "start": 99.34
+    },
+    {
+     "chord": "C",
+     "start": 102.09
+    },
+    {
+     "chord": "E",
+     "start": 107.19
+    },
+    {
+     "chord": "Em",
+     "start": 108.09
+    },
+    {
+     "chord": "C",
+     "start": 113.19
+    },
+    {
+     "chord": "E",
+     "start": 115.14
+    },
+    {
+     "chord": "Em",
+     "start": 116
+    },
+    {
+     "chord": "C",
+     "start": 121.14
+    },
+    {
+     "chord": "Em",
+     "start": 122.19
+    },
+    {
+     "chord": "C",
+     "start": 125.14
+    },
+    {
+     "chord": "Em",
+     "start": 126.34
+    },
+    {
+     "chord": "C",
+     "start": 129.09
+    },
+    {
+     "chord": "Em",
+     "start": 130.09
+    },
+    {
+     "chord": "C",
+     "start": 133.09
+    },
+    {
+     "chord": "Bm",
+     "start": 134.04
+    },
+    {
+     "chord": "Em",
+     "start": 134.75
+    },
+    {
+     "chord": "G",
+     "start": 135.79
+    },
+    {
+     "chord": "C",
+     "start": 136.94
+    },
+    {
+     "chord": "Em",
+     "start": 138.25
+    },
+    {
+     "chord": "C",
+     "start": 141.04
+    },
+    {
+     "chord": "Em",
+     "start": 142.79
+    },
+    {
+     "chord": "C",
+     "start": 145
+    },
+    {
+     "chord": "Em",
+     "start": 146.15
+    },
+    {
+     "chord": "C",
+     "start": 149
+    },
+    {
+     "chord": "Em",
+     "start": 150.15
+    },
+    {
+     "chord": "G",
+     "start": 151.65
+    },
+    {
+     "chord": "C",
+     "start": 152.75
+    },
+    {
+     "chord": "Em",
+     "start": 153.79
+    },
+    {
+     "chord": "C",
+     "start": 156.75
+    },
+    {
+     "chord": "Em",
+     "start": 157.75
+    },
+    {
+     "chord": "G",
+     "start": 159.54
+    },
+    {
+     "chord": "C",
+     "start": 160.69
+    },
+    {
+     "chord": "E",
+     "start": 161.9
+    },
+    {
+     "chord": "Em",
+     "start": 162.94
+    },
+    {
+     "chord": "C",
+     "start": 164.75
+    },
+    {
+     "chord": "E",
+     "start": 165.65
+    },
+    {
+     "chord": "C",
+     "start": 168.75
+    },
+    {
+     "chord": "B",
+     "start": 169.59
+    },
+    {
+     "chord": "E",
+     "start": 170.19
+    },
+    {
+     "chord": "C",
+     "start": 172.75
+    },
+    {
+     "chord": "Am",
+     "start": 174.15
+    },
+    {
+     "chord": "E",
+     "start": 174.59
+    },
+    {
+     "chord": "C",
+     "start": 177.25
+    },
+    {
+     "chord": "E",
+     "start": 177.59
+    },
+    {
+     "chord": "Em",
+     "start": 178.4
+    },
+    {
+     "chord": "E",
+     "start": 179.15
+    },
+    {
+     "chord": "C",
+     "start": 180.65
+    },
+    {
+     "chord": "G",
+     "start": 183.25
+    },
+    {
+     "chord": "Em",
+     "start": 184.29
+    },
+    {
+     "chord": "G",
+     "start": 184.75
+    },
+    {
+     "chord": "F#",
+     "start": 185.29
+    },
+    {
+     "chord": "B",
+     "start": 186.04
+    },
+    {
+     "chord": "G",
+     "start": 186.79
+    },
+    {
+     "chord": "Em",
+     "start": 188.25
+    },
+    {
+     "chord": "G",
+     "start": 188.75
+    },
+    {
+     "chord": "F#",
+     "start": 189.25
+    },
+    {
+     "chord": "B",
+     "start": 189.94
+    },
+    {
+     "chord": "G",
+     "start": 190.79
+    },
+    {
+     "chord": "Em",
+     "start": 191.44
+    },
+    {
+     "chord": "G",
+     "start": 192.69
+    },
+    {
+     "chord": "F#",
+     "start": 193.19
+    },
+    {
+     "chord": "B",
+     "start": 193.9
+    },
+    {
+     "chord": "G",
+     "start": 194.75
+    },
+    {
+     "chord": "Em",
+     "start": 195.4
+    },
+    {
+     "chord": "G",
+     "start": 196.65
+    },
+    {
+     "chord": "F#",
+     "start": 197.15
+    },
+    {
+     "chord": "Em",
+     "start": 197.59
+    },
+    {
+     "chord": "G",
+     "start": 199.19
+    },
+    {
+     "chord": "C",
+     "start": 201.34
+    },
+    {
+     "chord": "B",
+     "start": 202.19
+    },
+    {
+     "chord": "G",
+     "start": 202.65
+    },
+    {
+     "chord": "D",
+     "start": 203.34
+    },
+    {
+     "chord": "C",
+     "start": 204.94
+    },
+    {
+     "chord": "G",
+     "start": 206.19
+    },
+    {
+     "chord": "D",
+     "start": 207.29
+    },
+    {
+     "chord": "G",
+     "start": 208.54
+    },
+    {
+     "chord": "C",
+     "start": 209.29
+    },
+    {
+     "chord": "B",
+     "start": 210.09
+    },
+    {
+     "chord": "Em",
+     "start": 210.54
+    },
+    {
+     "chord": "G",
+     "start": 211.19
+    },
+    {
+     "chord": "D",
+     "start": 211.25
+    },
+    {
+     "chord": "Em",
+     "start": 218.4
+    },
+    {
+     "chord": "C",
+     "start": 218.9
+    },
+    {
+     "chord": "G",
+     "start": 219.15
+    },
+    {
+     "chord": "C",
+     "start": 224.69
+    },
+    {
+     "chord": "Em",
+     "start": 226.34
+    },
+    {
+     "chord": "G",
+     "start": 229.65
+    },
+    {
+     "chord": "Em",
+     "start": 237.54
+    },
+    {
+     "chord": "E",
+     "start": 249.75
+    },
+    {
+     "chord": "Em",
+     "start": 253.94
+    },
+    {
+     "chord": "G",
+     "start": 254.84
+    },
+    {
+     "chord": "C",
+     "start": 263.55
+    },
+    {
+     "chord": "E",
+     "start": 265.5
+    },
+    {
+     "chord": "Em",
+     "start": 265.94
+    },
+    {
+     "chord": "C",
+     "start": 268.05
+    },
+    {
+     "chord": "G",
+     "start": 268.75
+    },
+    {
+     "chord": "C",
+     "start": 271.44
+    },
+    {
+     "chord": "Em",
+     "start": 274.14
+    },
+    {
+     "chord": "G",
+     "start": 278.25
+    },
+    {
+     "chord": "Em",
+     "start": 279
+    },
+    {
+     "chord": "C",
+     "start": 279.69
+    },
+    {
+     "chord": "Em",
+     "start": 281.69
+    },
+    {
+     "chord": "G",
+     "start": 286.14
+    },
+    {
+     "chord": "C",
+     "start": 287.3
+    },
+    {
+     "chord": "Em",
+     "start": 289.69
+    },
+    {
+     "chord": "E",
+     "start": 293.94
+    },
+    {
+     "chord": "C",
+     "start": 295.25
+    },
+    {
+     "chord": "Em",
+     "start": 296.39
+    },
+    {
+     "chord": "E",
+     "start": 297.75
+    },
+    {
+     "chord": "C",
+     "start": 299.39
+    },
+    {
+     "chord": "Am",
+     "start": 300.89
+    },
+    {
+     "chord": "C",
+     "start": 303.35
+    },
+    {
+     "chord": "Em",
+     "start": 304.19
+    },
+    {
+     "chord": "E",
+     "start": 305.64
+    },
+    {
+     "chord": "C",
+     "start": 306.89
+    },
+    {
+     "chord": "Am",
+     "start": 308.25
+    },
+    {
+     "chord": "Em",
+     "start": 309.44
+    },
+    {
+     "chord": "C",
+     "start": 311.19
+    },
+    {
+     "chord": "Em",
+     "start": 312.3
+    },
+    {
+     "chord": "C",
+     "start": 315.14
+    },
+    {
+     "chord": "Bm",
+     "start": 316.1
+    },
+    {
+     "chord": "G",
+     "start": 316.5
+    },
+    {
+     "chord": "Em",
+     "start": 317.05
+    },
+    {
+     "chord": "G",
+     "start": 317.85
+    },
+    {
+     "chord": "C",
+     "start": 319
+    },
+    {
+     "chord": "Em",
+     "start": 320.14
+    },
+    {
+     "chord": "C",
+     "start": 323.1
+    },
+    {
+     "chord": "G",
+     "start": 324.25
+    },
+    {
+     "chord": "Em",
+     "start": 325.05
+    },
+    {
+     "chord": "D",
+     "start": 326
+    },
+    {
+     "chord": "G",
+     "start": 327.25
+    },
+    {
+     "chord": "C",
+     "start": 328.05
+    },
+    {
+     "chord": "Em",
+     "start": 328.85
+    },
+    {
+     "chord": "G",
+     "start": 329.8
+    },
+    {
+     "chord": "C",
+     "start": 332
+    },
+    {
+     "chord": "Em",
+     "start": 332.85
+    },
+    {
+     "chord": "D",
+     "start": 333.89
+    },
+    {
+     "chord": "G",
+     "start": 335.1
+    },
+    {
+     "chord": "C",
+     "start": 336
+    },
+    {
+     "chord": "Em",
+     "start": 336.75
+    },
+    {
+     "chord": "D",
+     "start": 337.89
+    },
+    {
+     "chord": "Em",
+     "start": 338.39
+    },
+    {
+     "chord": "G",
+     "start": 339.1
+    },
+    {
+     "chord": "C",
+     "start": 339.89
+    },
+    {
+     "chord": "Em",
+     "start": 340.75
+    },
+    {
+     "chord": "G",
+     "start": 341.55
+    },
+    {
+     "chord": "Em",
+     "start": 344.64
+    },
+    {
+     "chord": "G",
+     "start": 345.19
+    },
+    {
+     "chord": "C",
+     "start": 348.1
+    },
+    {
+     "chord": "Em",
+     "start": 348.6
+    },
+    {
+     "chord": "G",
+     "start": 352.3
+    },
+    {
+     "chord": "Em",
+     "start": 352.6
+    },
+    {
+     "chord": "G",
+     "start": 353.8
+    },
+    {
+     "chord": "Em",
+     "start": 356.8
+    },
+    {
+     "chord": "C",
+     "start": 360.25
+    },
+    {
+     "chord": "Em",
+     "start": 360.44
+    },
+    {
+     "chord": "G",
+     "start": 361.69
+    },
+    {
+     "chord": "Em",
+     "start": 364.85
+    },
+    {
+     "chord": "G",
+     "start": 365.75
+    },
+    {
+     "chord": "C",
+     "start": 366.5
+    },
+    {
+     "chord": "Em",
+     "start": 370.64
+    },
+    {
+     "chord": "G",
+     "start": 373.64
+    },
+    {
+     "chord": "Em",
+     "start": 376.35
+    },
+    {
+     "chord": "G",
+     "start": 381.5
+    },
+    {
+     "chord": "C",
+     "start": 382.64
+    },
+    {
+     "chord": "Em",
+     "start": 384.19
+    },
+    {
+     "chord": "Bm",
+     "start": 389.3
+    },
+    {
+     "chord": "Em",
+     "start": 392.44
+    },
+    {
+     "chord": "D",
+     "start": 397.25
+    },
+    {
+     "chord": "Em",
+     "start": 404.14
+    },
+    {
+     "chord": "D",
+     "start": 405.14
+    },
+    {
+     "chord": "Em",
+     "start": 408.25
+    },
+    {
+     "chord": "Am",
+     "start": 411.19
+    },
+    {
+     "chord": "Em",
+     "start": 412.19
+    },
+    {
+     "chord": "Bm",
+     "start": 413.05
+    },
+    {
+     "chord": "D",
+     "start": 413.25
+    },
+    {
+     "chord": "Em",
+     "start": 416.19
+    },
+    {
+     "chord": "C",
+     "start": 420.19
+    },
+    {
+     "chord": "D",
+     "start": 421.14
+    },
+    {
+     "chord": "Em",
+     "start": 424.19
+    }
+   ]
   },
-  "duration": 301
+  "duration": 430
  },
  {
   "artist": "Britney Spears",

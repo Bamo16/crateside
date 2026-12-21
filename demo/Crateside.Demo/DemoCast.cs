@@ -224,9 +224,19 @@ internal static class DemoCast
         ),
     ];
 
-    /// <summary>The first track is the one the Song page shots show.</summary>
+    /// <summary>
+    /// Every demo song, less those named in <c>CRATESIDE_DEMO_SKIP</c> (comma-separated video ids): the screenshot script leaves out a
+    /// song that has no real cover to show.
+    /// </summary>
     public static IReadOnlyList<DemoTrack> All { get; } =
-    [.. Library(DateTimeOffset.Now), .. InFlight, .. Seeded()];
+        Without([.. Library(DateTimeOffset.Now), .. InFlight, .. Seeded()]);
+
+    private static List<DemoTrack> Without(List<DemoTrack> tracks)
+    {
+        var skipped = (Environment.GetEnvironmentVariable("CRATESIDE_DEMO_SKIP") ?? "").Split(',');
+
+        return [.. tracks.Where(track => !skipped.Contains(track.VideoId))];
+    }
 
     /// <summary>Waiting tracks added for a test of a long list: <c>CRATESIDE_DEMO_EXTRA_TRACKS=5000</c>, and none otherwise.</summary>
     private static IEnumerable<DemoTrack> Seeded() =>
