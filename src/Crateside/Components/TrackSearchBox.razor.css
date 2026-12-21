@@ -64,8 +64,10 @@
     text-decoration: none;
 }
 
-.results li.highlight:not(.heading) {
-    background: var(--surface);
+.results li.highlight:not(.heading),
+.results li:not(.heading, .unpickable):hover {
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .results li.unpickable {
