@@ -30,13 +30,13 @@ URL = f"http://localhost:{PORT}"
 VIEWPORT = {"width": 1600, "height": 900}
 # A window as wide as the maintainer's, for the Tools shot.
 WIDE = {"width": 1900, "height": 1000}
-FIRST_TRACK = "DemoTrack05"
+FIRST_TRACK = "DemoTrack01"
 # Demo video id -> crateside's key for the same song in the maintainer's library (never matched by title).
 KEYS = ROOT / "scripts" / "screenshot-keys.json"
-# The maintainer's running app, only ever read from, and the song of his the page shots show (1991 - If Only): it has a kept
-# source, a drums guide, a sung vocal, and one warp that every stem agrees on.
+# The maintainer's running app, only ever read from, and the song of his the page shots show (Taylor Swift - Style): it has a
+# kept source, a drums guide, a sung vocal, an instrumental and one warp that every stem agrees on.
 MAINTAINER_APP = "http://localhost:5027"
-REAL_SONG = (FIRST_TRACK, "1zngHiQwyLk")
+REAL_SONG = (FIRST_TRACK, "hYt5NSjWKds")
 # The Tracks page lists every song; its screenshot stops after this many rows.
 TRACK_ROWS = 17
 TOOLS_SONG = "adele - rolling in the deep"
@@ -77,9 +77,26 @@ def cover_of(keys: list[str], art: Path) -> bytes | None:
     return None
 
 
+def source_path(key: str) -> Path | None:
+    """The kept full-mix download of a song, from the source index."""
+    index = Path(os.environ.get("LOCALAPPDATA", "")) / "crateside" / "source-index.json"
+
+    if not index.exists():
+        return None
+
+    for entry in json.loads(index.read_text(encoding="utf-8")):
+        if entry.get("videoId") == key and entry.get("location") == "WorkingSet":
+            return Path(entry["path"])
+
+    return None
+
+
 def real_song(demo_id: str, key: str, to: Path) -> bool:
     """Copies the maintainer's own files of one song (its vocal, instrumental, kept source and drums warp guide, each with the
-    Live sidecar beside it) into scratch, read-only, for the demo to play and to draw the warp view's lanes from."""
+    Live sidecar beside it) into scratch, read-only, for the demo to play and to draw the warp view's lanes from.
+
+    A song filed in the library lists no warp guide through the API, so the drums come from the stem folder's own name for them;
+    a kept source with no sidecar of its own takes the instrumental's, which carries the same warp."""
     got = app_get(f"/api/tracks/{quote(key)}")
 
     if got is None:
@@ -87,26 +104,70 @@ def real_song(demo_id: str, key: str, to: Path) -> bool:
 
     track = json.loads(got[1])
     files = {stem["label"]: Path(stem["path"]) for stem in track["stems"]}
-    files["Drums"] = Path(track["row"]["warpGuidePath"] or "")
+    drums = Path(track["row"]["warpGuidePath"]) if track["row"]["warpGuidePath"] else None
+
+    if drums is None or not drums.exists():
+        drums = Path.home() / "Music" / "Stems" / "Drums" / f"{track['row']['title']} (Drums).flac"
+
+    files["Drums"] = drums
+
+    if (source := source_path(key)) is not None:
+        files["Source"] = source
+
     wanted = {"Vocal - Full": "vocal", "Instrumental - Full": "instrumental", "Source": "source", "Drums": "drums"}
 
-    if any(label not in files or not files[label].exists() or not Path(f"{files[label]}.asd").exists() for label in wanted):
+    if any(label not in files or not files[label].exists() for label in wanted):
+        return False
+
+    sidecars = {label: Path(f"{files[label]}.asd") for label in wanted}
+    sidecars["Source"] = sidecars["Source"] if sidecars["Source"].exists() else sidecars["Instrumental - Full"]
+
+    if not all(sidecar.exists() for sidecar in sidecars.values()):
         return False
 
     to.mkdir(parents=True)
 
     for label, role in wanted.items():
         shutil.copyfile(files[label], to / f"{role}.flac")
-        shutil.copyfile(f"{files[label]}.asd", to / f"{role}.flac.asd")
+        shutil.copyfile(sidecars[label], to / f"{role}.flac.asd")
 
     return True
+
+
+def upload_cover(key: str, scratch: Path) -> bytes | None:
+    """The cover of the song's own upload, for a song the maintainer's app has no picture of: the one StemForge embeds in the
+    download of that video, cropped square as crateside does. Downloads through stemforge-cli, never yt-dlp."""
+    if shutil.which("stemforge-cli") is None or shutil.which("ffmpeg") is None:
+        return None
+
+    folder = scratch / f"upload-{key}"
+    folder.mkdir(parents=True)
+    picture = folder / "cover.jpg"
+    download = subprocess.run(
+        ["stemforge-cli", "download", f"https://www.youtube.com/watch?v={key}", "--format", "flac", "--output", str(folder)],
+        capture_output=True,
+        timeout=600,
+    )
+    audio = next(folder.glob("*.flac"), None)
+
+    if download.returncode != 0 or audio is None:
+        return None
+
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-i", str(audio), "-an", "-frames:v", "1", "-vf", "crop='min(iw,ih)':'min(iw,ih)'", "-q:v", "2", str(picture)],
+        check=False,
+    )
+    cover = picture.read_bytes() if picture.exists() else None
+    shutil.rmtree(folder, ignore_errors=True)
+
+    return cover
 
 
 def real_assets(demo: Path, covers: Path, real: Path) -> dict:
     """Copies the maintainer's own cover of each demo song, and the real files of the song the page shots show, into scratch.
 
     A demo song is tied to its track in his library by crateside's key for it (screenshot-keys.json: demo video id to key),
-    never by title. Its cover is what his running app serves for that key (/art/<key>), the picture its own pages show.
+    never by title. Its cover is what his running app serves for that key (/art/<key>), the picture its own pages show; a song it has none for takes the cover of its own upload (upload_cover).
     Reads that app (GET only) and the kept data (%LOCALAPPDATA%\\crateside\\art), and never writes to either. Without them
     (anyone else's machine) the demo falls back to made-up covers and silence. A song with no key, or no cover for its key, is
     returned in `skip`: the demo leaves it out rather than show a grey box.
@@ -125,6 +186,9 @@ def real_assets(demo: Path, covers: Path, real: Path) -> dict:
 
     for video in [*(track["videoId"] for track in json.loads((demo / "library.json").read_text(encoding="utf-8"))), *in_flight]:
         cover = cover_of([keys[video]], data / "art") if video in keys else None
+
+        if cover is None and video in keys:
+            cover = upload_cover(keys[video], covers.parent)
 
         if cover is None:
             skip.append(video)
@@ -181,6 +245,19 @@ def settle(page: Page, path: str, ready: str) -> None:
 def shoot(page: Page, name: str, clip: dict | None = None) -> None:
     page.screenshot(path=str(IMAGES / f"{name}.png"), full_page=True, clip=clip)
     print(f"  {name}.png")
+
+
+def dump_song_texts(page: Page, to: Path) -> None:
+    """The visible text of the demo's song page and of the maintainer's page for the same song, every <details> open, for
+    comparing them (CRATESIDE_SHOTS_TEXT=<folder>)."""
+    to.mkdir(parents=True, exist_ok=True)
+
+    for name, base, song in (("demo", URL, FIRST_TRACK), ("real", MAINTAINER_APP, REAL_SONG[1])):
+        page.goto(f"{base}/song/{song}", wait_until="networkidle")
+        page.wait_for_timeout(5_000)
+        page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+        page.wait_for_timeout(800)
+        (to / f"{name}.txt").write_text(page.inner_text("body"), encoding="utf-8", newline="\n")
 
 
 def take(page: Page) -> None:
@@ -302,6 +379,10 @@ def main() -> None:
             browser = playwright.chromium.launch(channel="msedge")
             page = browser.new_page(viewport=VIEWPORT, device_scale_factor=2)
             take(page)
+
+            if text_to := os.environ.get("CRATESIDE_SHOTS_TEXT"):
+                dump_song_texts(page, Path(text_to))
+
             browser.close()
     finally:
         if app is not None and app.poll() is None:

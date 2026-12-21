@@ -494,9 +494,13 @@ internal sealed class DemoLibrary
             var song = track.HasVerdict ? track.Song : track.VideoId;
             var at = StartOf(track) + TimeSpan.FromMinutes(12);
 
-            if (track.Heard is [_, ..] heard)
-                genres.Hear(song, new GenreHearing(heard, null), at);
-            else if (track.Genre is { } suggested)
+            if (track.Reading is { } reading)
+            {
+                WriteReading(genres, familiarity, song, reading, at);
+                continue;
+            }
+
+            if (track.Genre is { } suggested)
                 genres.Hear(song, new GenreHearing([suggested.ToLowerInvariant()], null), at);
 
             if (
@@ -507,7 +511,6 @@ internal sealed class DemoLibrary
 
             var (listeners, pageviews) = track switch
             {
-                { Listeners: { } recorded, Pageviews: { } views } => (recorded, views),
                 { Familiarity: "Mainstream" } => (50_000, 90_000),
                 { Familiarity: "Obscure" } => (300, 0),
                 _ => (5_000, 2_000),
@@ -525,5 +528,32 @@ internal sealed class DemoLibrary
         }
 
         marks.Set(DemoCast.All[0].Song, TrackMark.ChangesKey, marked: true);
+    }
+
+    private static void WriteReading(
+        GenreStore genres,
+        FamiliarityStore familiarity,
+        string song,
+        SongReading reading,
+        DateTimeOffset at
+    )
+    {
+        genres.Hear(song, new GenreHearing(reading.Heard, reading.RecordingMbid), at);
+
+        foreach (var genre in reading.Mine)
+            genres.Choose(song, genre);
+
+        genres.MarkTagged([(song, reading.GenreTagged)]);
+        familiarity.Measure(
+            song,
+            new FamiliarityReading(reading.Listeners, reading.Pageviews, reading.WikidataItem),
+            at,
+            FamiliarityLookup.Version
+        );
+
+        if (reading.Settled is { } settled)
+            familiarity.Settle(song, settled);
+
+        familiarity.MarkTagged([.. reading.FamiliarityTagged.Select(value => (song, value))]);
     }
 }

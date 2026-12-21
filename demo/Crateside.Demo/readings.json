@@ -1,0 +1,1328 @@
+{
+ "DemoTrack01": {
+  "listeners": 7089,
+  "pageviews": 62302,
+  "wikidataItem": "Q18786715",
+  "heard": [
+   "pop",
+   "country",
+   "country pop",
+   "singer-songwriter",
+   "pop rock"
+  ],
+  "recordingMbid": "d2818a16-4ead-4d66-87df-ca258344594d",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "Folk"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack02": {
+  "listeners": 234367,
+  "pageviews": 119530,
+  "wikidataItem": "Q170165",
+  "heard": [
+   "pop",
+   "soul",
+   "blue-eyed soul",
+   "pop soul",
+   "neo soul"
+  ],
+  "recordingMbid": "9b7e22ed-fa95-41bc-b8b3-decc21ad87ec",
+  "mine": [],
+  "genreTagged": [
+   "Soul",
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack03": {
+  "listeners": 15242,
+  "pageviews": 138042,
+  "wikidataItem": "Q11510350",
+  "heard": [
+   "Electro",
+   "Electro Pop/Electro Rock",
+   "Techno/House",
+   "Dance",
+   "Pop",
+   "International Pop",
+   "Rock",
+   "R&B",
+   "Disco",
+   "Soul & Funk"
+  ],
+  "recordingMbid": null,
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "Electro",
+   "EDM"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack05": {
+  "listeners": 163564,
+  "pageviews": 76150,
+  "wikidataItem": "Q2457967",
+  "heard": [
+   "electronic",
+   "house",
+   "french house",
+   "dance",
+   "disco"
+  ],
+  "recordingMbid": "de0c999d-ddd0-494b-8a52-463333df64fd",
+  "mine": [],
+  "genreTagged": [
+   "House",
+   "EDM",
+   "Electronica"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack18": {
+  "listeners": 8248,
+  "pageviews": 289222,
+  "wikidataItem": "Q21172725",
+  "heard": [
+   "ballad",
+   "pop",
+   "soul",
+   "blue-eyed soul",
+   "pop soul",
+   "neo soul"
+  ],
+  "recordingMbid": "d480a418-345b-40c6-ac55-438e3e88563f",
+  "mine": [],
+  "genreTagged": [
+   "Soul",
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack19": {
+  "listeners": 183030,
+  "pageviews": 82251,
+  "wikidataItem": "Q166904",
+  "heard": [
+   "pop",
+   "soul",
+   "blue-eyed soul",
+   "pop soul",
+   "neo soul"
+  ],
+  "recordingMbid": "fec3fd63-693d-4cb5-b98d-63a30e30e711",
+  "mine": [],
+  "genreTagged": [
+   "Soul",
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack20": {
+  "listeners": 60363,
+  "pageviews": 25166,
+  "wikidataItem": "Q737958",
+  "heard": [
+   "pop punk",
+   "alternative rock",
+   "pop rock",
+   "post-grunge",
+   "pop"
+  ],
+  "recordingMbid": "292cab2b-190d-47a0-9459-59846c78884b",
+  "mine": [],
+  "genreTagged": [
+   "Rock",
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack21": {
+  "listeners": 50862,
+  "pageviews": 126342,
+  "wikidataItem": "Q2302917",
+  "heard": [
+   "pop",
+   "teen pop",
+   "dance-pop",
+   "electropop"
+  ],
+  "recordingMbid": "834967ec-3f70-4430-b98b-2b97b8dba7dd",
+  "mine": [],
+  "genreTagged": [
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack22": {
+  "listeners": 40306,
+  "pageviews": 114769,
+  "wikidataItem": "Q148511",
+  "heard": [
+   "pop",
+   "r&b",
+   "contemporary r&b",
+   "pop rap",
+   "soul"
+  ],
+  "recordingMbid": "1574e0b5-73d4-4c82-b881-b3e1b915ee19",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "R&B"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack23": {
+  "listeners": 56621,
+  "pageviews": 0,
+  "wikidataItem": null,
+  "heard": [
+   "pop",
+   "r&b",
+   "contemporary r&b",
+   "pop rap",
+   "soul",
+   "International Pop",
+   "Rock"
+  ],
+  "recordingMbid": "b493f1f5-81dc-42f1-af11-a95ede9cac95",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "R&B"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Niche"
+  ]
+ },
+ "DemoTrack24": {
+  "listeners": 14782,
+  "pageviews": 0,
+  "wikidataItem": null,
+  "heard": [
+   "electropop",
+   "alternative pop",
+   "pop",
+   "alternative r&b",
+   "art pop",
+   "Alternative"
+  ],
+  "recordingMbid": "28c07f52-4dd2-4991-ab6f-435b1b313a0b",
+  "mine": [],
+  "genreTagged": [
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Niche"
+  ]
+ },
+ "DemoTrack25": {
+  "listeners": 135110,
+  "pageviews": 165235,
+  "wikidataItem": "Q1894466",
+  "heard": [
+   "rock",
+   "hard rock",
+   "glam metal",
+   "arena rock",
+   "pop rock"
+  ],
+  "recordingMbid": "39e7dbb9-5e2f-45e8-9800-8bf4547bfe0f",
+  "mine": [],
+  "genreTagged": [
+   "Rock"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack26": {
+  "listeners": 107251,
+  "pageviews": 209911,
+  "wikidataItem": "Q326835",
+  "heard": [
+   "pop",
+   "electropop",
+   "synth-pop",
+   "folk",
+   "dance"
+  ],
+  "recordingMbid": "9cd5a92b-4076-4638-ad7e-54351f275554",
+  "mine": [],
+  "genreTagged": [
+   "Synthpop",
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack27": {
+  "listeners": 3113,
+  "pageviews": 0,
+  "wikidataItem": null,
+  "heard": [
+   "R&B"
+  ],
+  "recordingMbid": null,
+  "mine": [],
+  "genreTagged": [
+   "R&B"
+  ],
+  "settled": "Mainstream",
+  "familiarityTagged": [
+   "Obscure",
+   "Mainstream"
+  ]
+ },
+ "DemoTrack28": {
+  "listeners": 95534,
+  "pageviews": 234978,
+  "wikidataItem": "Q432461",
+  "heard": [
+   "pop",
+   "blues",
+   "new wave",
+   "pop rock",
+   "rock"
+  ],
+  "recordingMbid": "ccce38d1-06b5-4b66-a87e-0f0803d6b668",
+  "mine": [],
+  "genreTagged": [
+   "Rock",
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack29": {
+  "listeners": 9559,
+  "pageviews": 199254,
+  "wikidataItem": "Q957616",
+  "heard": [
+   "hip hop",
+   "hardcore hip hop",
+   "pop rap",
+   "boom bap",
+   "conscious hip hop",
+   "Rap/Hip Hop",
+   "Soundtrack"
+  ],
+  "recordingMbid": "5cf2a6e8-8643-4ab0-8e00-f4d0f749b25c",
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack30": {
+  "listeners": 49369,
+  "pageviews": 0,
+  "wikidataItem": null,
+  "heard": [
+   "Rap/Hip Hop",
+   "Hip-Hop/Rap"
+  ],
+  "recordingMbid": null,
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop"
+  ],
+  "settled": "Mainstream",
+  "familiarityTagged": [
+   "Niche",
+   "Mainstream"
+  ]
+ },
+ "DemoTrack31": {
+  "listeners": 168501,
+  "pageviews": 47718,
+  "wikidataItem": "Q2454549",
+  "heard": [
+   "rock",
+   "alternative rock",
+   "post-grunge",
+   "hard rock",
+   "grunge",
+   "Alternative"
+  ],
+  "recordingMbid": "4d0067be-17be-40f5-ab59-90171acbbb4e",
+  "mine": [],
+  "genreTagged": [
+   "Rock"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack32": {
+  "listeners": 150003,
+  "pageviews": 112208,
+  "wikidataItem": "Q2083222",
+  "heard": [
+   "alternative hip hop",
+   "experimental hip hop",
+   "hip hop",
+   "neo soul",
+   "pop",
+   "Alternative"
+  ],
+  "recordingMbid": "44105d65-fa19-48e9-959a-883e0b0d6fcf",
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack33": {
+  "listeners": 88806,
+  "pageviews": 103515,
+  "wikidataItem": "Q1067025",
+  "heard": [
+   "pop",
+   "alternative pop",
+   "dance-pop",
+   "pop rock",
+   "contemporary r&b"
+  ],
+  "recordingMbid": "821920df-8533-439d-b6e7-b118c9bd74d5",
+  "mine": [],
+  "genreTagged": [
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack34": {
+  "listeners": 3278,
+  "pageviews": 69843,
+  "wikidataItem": "Q15891138",
+  "heard": [
+   "Dance",
+   "Rap/Hip Hop",
+   "Hip-Hop/Rap"
+  ],
+  "recordingMbid": null,
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop",
+   "EDM"
+  ],
+  "settled": "Mainstream",
+  "familiarityTagged": [
+   "Niche",
+   "Mainstream"
+  ]
+ },
+ "DemoTrack35": {
+  "listeners": 106746,
+  "pageviews": 0,
+  "wikidataItem": null,
+  "heard": [
+   "hip hop",
+   "pop",
+   "alternative r&b",
+   "electronic",
+   "contemporary r&b",
+   "pop rap",
+   "experimental hip hop",
+   "christian hip hop",
+   "Rap/Hip Hop",
+   "Hip-Hop/Rap"
+  ],
+  "recordingMbid": "986077d0-162b-43b3-b8ff-514cfd774eba",
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop"
+  ],
+  "settled": "Mainstream",
+  "familiarityTagged": [
+   "Niche",
+   "Mainstream"
+  ]
+ },
+ "DemoTrack36": {
+  "listeners": 83581,
+  "pageviews": 124782,
+  "wikidataItem": "Q1423509",
+  "heard": [
+   "pop",
+   "pop rock"
+  ],
+  "recordingMbid": "aebdae54-ff82-45fe-a178-201841928c97",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "Rock"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack37": {
+  "listeners": 34044,
+  "pageviews": 109195,
+  "wikidataItem": "Q2474196",
+  "heard": [
+   "Rap/Hip Hop",
+   "Hip-Hop/Rap"
+  ],
+  "recordingMbid": null,
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack38": {
+  "listeners": 27174,
+  "pageviews": 103943,
+  "wikidataItem": "Q996033",
+  "heard": [
+   "contemporary r&b",
+   "pop",
+   "dance-pop",
+   "soul",
+   "christmas music"
+  ],
+  "recordingMbid": "45976a64-d0f9-4764-8109-0a5e09c145c5",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "R&B"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack39": {
+  "listeners": 6100,
+  "pageviews": 61815,
+  "wikidataItem": "Q18763681",
+  "heard": [
+   "pop",
+   "pop rock",
+   "rock",
+   "alternative rock",
+   "dance-pop"
+  ],
+  "recordingMbid": "45ba955e-4ba4-40f2-b17c-f6a6546ee52c",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "Rock"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack40": {
+  "listeners": 79850,
+  "pageviews": 214031,
+  "wikidataItem": "Q472648",
+  "heard": [
+   "pop",
+   "dance-pop",
+   "disco",
+   "contemporary r&b",
+   "pop soul"
+  ],
+  "recordingMbid": "1344b3b4-fc19-4bc2-ab35-8c2ada430893",
+  "mine": [],
+  "genreTagged": [
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack41": {
+  "listeners": 64078,
+  "pageviews": 161572,
+  "wikidataItem": "Q547537",
+  "heard": [
+   "pop",
+   "pop rock",
+   "rock",
+   "dance-pop",
+   "electropop"
+  ],
+  "recordingMbid": "dbf2b144-d959-4ff5-a968-d82bcf16ffab",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "Rock"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack42": {
+  "listeners": 50956,
+  "pageviews": 140199,
+  "wikidataItem": "Q3647850",
+  "heard": [
+   "pop",
+   "ballad",
+   "synth-pop",
+   "teen pop",
+   "alternative rock",
+   "dance-pop",
+   "blue-eyed soul",
+   "pop soul"
+  ],
+  "recordingMbid": "5aa053a9-5b84-418f-bb3c-d61df67b3880",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "Soul"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack43": {
+  "listeners": 81945,
+  "pageviews": 0,
+  "wikidataItem": null,
+  "heard": [
+   "hip hop",
+   "pop",
+   "electronic",
+   "pop rap",
+   "r&b",
+   "Rap/Hip Hop",
+   "Hip-Hop/Rap"
+  ],
+  "recordingMbid": "6b15fdb7-316d-4a4f-adf6-8f5c0bcc5663",
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop",
+   "Pop"
+  ],
+  "settled": "Mainstream",
+  "familiarityTagged": [
+   "Niche",
+   "Mainstream"
+  ]
+ },
+ "DemoTrack44": {
+  "listeners": 56884,
+  "pageviews": 91020,
+  "wikidataItem": "Q2333324",
+  "heard": [
+   "pop",
+   "pop rock",
+   "dance-pop",
+   "contemporary r&b",
+   "electropop"
+  ],
+  "recordingMbid": "6e83ed89-c947-4fb5-956b-d36b05bb7b16",
+  "mine": [],
+  "genreTagged": [
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack45": {
+  "listeners": 110726,
+  "pageviews": 71880,
+  "wikidataItem": "Q600476",
+  "heard": [
+   "nu metal",
+   "hard rock",
+   "alternative rock",
+   "alternative metal",
+   "rap rock",
+   "Rock"
+  ],
+  "recordingMbid": "23344535-0f7b-4ace-9072-99ceaa1d65cb",
+  "mine": [],
+  "genreTagged": [
+   "Rock"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack46": {
+  "listeners": 12,
+  "pageviews": 0,
+  "wikidataItem": null,
+  "heard": [
+   "alternative rock",
+   "art rock",
+   "rock",
+   "electronic",
+   "experimental rock",
+   "Alternative"
+  ],
+  "recordingMbid": "7c5063ed-c7c7-4373-90a6-71e59f3bed60",
+  "mine": [],
+  "genreTagged": [
+   "Rock"
+  ],
+  "settled": "Mainstream",
+  "familiarityTagged": [
+   "Obscure",
+   "Mainstream"
+  ]
+ },
+ "DemoTrack47": {
+  "listeners": 17032,
+  "pageviews": 117032,
+  "wikidataItem": "Q4838295",
+  "heard": [
+   "hip hop",
+   "west coast hip hop",
+   "electro",
+   "Fitness & Workout"
+  ],
+  "recordingMbid": "d41e82f8-cce8-43a6-8453-fe84b39f2027",
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop",
+   "EDM",
+   "Electro"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack48": {
+  "listeners": 33529,
+  "pageviews": 44503,
+  "wikidataItem": "Q1010545",
+  "heard": [
+   "hip hop",
+   "gangsta rap",
+   "g-funk",
+   "west coast hip hop",
+   "afro house",
+   "Rap/Hip Hop",
+   "Hip-Hop/Rap"
+  ],
+  "recordingMbid": "3711019d-55e5-426a-b555-9370267a4b3d",
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack49": {
+  "listeners": 10096,
+  "pageviews": 110366,
+  "wikidataItem": "Q17544624",
+  "heard": [
+   "pop",
+   "country",
+   "country pop",
+   "singer-songwriter",
+   "pop rock"
+  ],
+  "recordingMbid": "69f7e609-160f-4c55-8220-05cac942d54d",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "Folk"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack50": {
+  "listeners": 260591,
+  "pageviews": 401005,
+  "wikidataItem": "Q1999714",
+  "heard": [
+   "alternative rock",
+   "indie rock",
+   "pop rock",
+   "new wave",
+   "post-punk revival",
+   "Alternative",
+   "Rock"
+  ],
+  "recordingMbid": "a38aa8b5-335c-490f-af31-1d224596afcc",
+  "mine": [],
+  "genreTagged": [
+   "Rock"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack51": {
+  "listeners": 4270,
+  "pageviews": 102986,
+  "wikidataItem": "Q107439752",
+  "heard": [
+   "hip hop",
+   "emo rap",
+   "pop rap",
+   "pop",
+   "trap",
+   "Alternative",
+   "Indie Pop",
+   "Indie Pop/Folk"
+  ],
+  "recordingMbid": "5aba5838-fb97-4dd4-a671-0946f7039ba6",
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop",
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack52": {
+  "listeners": 17831,
+  "pageviews": 0,
+  "wikidataItem": null,
+  "heard": [
+   "r&b",
+   "alternative r&b",
+   "contemporary r&b",
+   "dance-pop",
+   "synth-pop",
+   "R&B/Soul"
+  ],
+  "recordingMbid": "5bdbfe86-4ad5-4c19-8d29-ee5f30ba628b",
+  "mine": [],
+  "genreTagged": [
+   "R&B"
+  ],
+  "settled": "Mainstream",
+  "familiarityTagged": [
+   "Niche",
+   "Mainstream"
+  ]
+ },
+ "DemoTrack53": {
+  "listeners": 172631,
+  "pageviews": 602128,
+  "wikidataItem": "Q169298",
+  "heard": [
+   "alternative rock",
+   "rock",
+   "pop rock",
+   "dream pop",
+   "jangle pop",
+   "Alternative"
+  ],
+  "recordingMbid": "68a55fb7-b771-4179-b3d5-a80cd1279fa1",
+  "mine": [],
+  "genreTagged": [
+   "Rock",
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack54": {
+  "listeners": 32326,
+  "pageviews": 183154,
+  "wikidataItem": "Q744297",
+  "heard": [
+   "R&B",
+   "R&B/Soul"
+  ],
+  "recordingMbid": null,
+  "mine": [],
+  "genreTagged": [
+   "R&B",
+   "Soul"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack55": {
+  "listeners": 63231,
+  "pageviews": 0,
+  "wikidataItem": null,
+  "heard": [
+   "hip hop",
+   "pop rap",
+   "east coast hip hop",
+   "hardcore hip hop",
+   "pop",
+   "Hip-Hop/Rap"
+  ],
+  "recordingMbid": "ac437f97-8066-4f09-89d7-2b154c572220",
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Niche"
+  ]
+ },
+ "DemoTrack56": {
+  "listeners": 50324,
+  "pageviews": 0,
+  "wikidataItem": null,
+  "heard": [
+   "Rap/Hip Hop",
+   "Hip-Hop/Rap"
+  ],
+  "recordingMbid": null,
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop"
+  ],
+  "settled": "Mainstream",
+  "familiarityTagged": [
+   "Niche",
+   "Mainstream"
+  ]
+ },
+ "DemoTrack57": {
+  "listeners": 3776,
+  "pageviews": 145445,
+  "wikidataItem": "Q2295592",
+  "heard": [
+   "R&B",
+   "Pop"
+  ],
+  "recordingMbid": null,
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "R&B"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack58": {
+  "listeners": 34648,
+  "pageviews": 57740,
+  "wikidataItem": "Q786292",
+  "heard": [
+   "contemporary r&b",
+   "dance-pop",
+   "hip hop",
+   "electropop",
+   "pop",
+   "Rap/Hip Hop"
+  ],
+  "recordingMbid": "89bbf1d4-5c2b-405d-9b83-fdfc288e832e",
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop",
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack59": {
+  "listeners": 2,
+  "pageviews": 56084,
+  "wikidataItem": "Q7785814",
+  "heard": [
+   "hip hop",
+   "r&b",
+   "soul",
+   "contemporary r&b",
+   "pop rap",
+   "hip hop soul",
+   "new jack swing",
+   "Rap/Hip Hop",
+   "Hip-Hop/Rap"
+  ],
+  "recordingMbid": "ecf1b0ec-6018-4fc4-ab37-74c67cd72f14",
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop",
+   "R&B"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Niche"
+  ]
+ },
+ "DemoTrack60": {
+  "listeners": 6111,
+  "pageviews": 38187,
+  "wikidataItem": "Q125743792",
+  "heard": [
+   "house",
+   "Rap/Hip Hop",
+   "Hip-Hop/Rap"
+  ],
+  "recordingMbid": "8eaa7bc3-0fef-4027-8a91-c26aba8024eb",
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop",
+   "House"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack04": {
+  "listeners": 199690,
+  "pageviews": 543765,
+  "wikidataItem": "Q210218",
+  "heard": [
+   "disco",
+   "pop",
+   "dance-pop",
+   "contemporary r&b",
+   "pop soul",
+   "International Pop",
+   "Rock"
+  ],
+  "recordingMbid": "6da17683-7c0f-45a1-b2f2-d4bf262dd627",
+  "mine": [
+   "Pop"
+  ],
+  "genreTagged": [
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack06": {
+  "listeners": 104588,
+  "pageviews": 183944,
+  "wikidataItem": "Q379751",
+  "heard": [
+   "pop",
+   "teen pop",
+   "dance-pop",
+   "electropop",
+   "electro house"
+  ],
+  "recordingMbid": "2c4e741b-b0d0-452a-994e-226925516632",
+  "mine": [],
+  "genreTagged": [
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack07": {
+  "listeners": 7250,
+  "pageviews": 163462,
+  "wikidataItem": "Q164100",
+  "heard": [
+   "dance-pop",
+   "electronic",
+   "crunkcore",
+   "indie pop",
+   "pop rock",
+   "Pop"
+  ],
+  "recordingMbid": "7aeafd39-273c-4a7a-9c85-d67b6c176f97",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "Rock"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack08": {
+  "listeners": 31843,
+  "pageviews": 62918,
+  "wikidataItem": "Q656014",
+  "heard": [
+   "contemporary r&b",
+   "pop",
+   "dance-pop",
+   "pop soul",
+   "r&b"
+  ],
+  "recordingMbid": "793f6628-3528-4436-a7ca-dc06c487f026",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "R&B"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack09": {
+  "listeners": 68136,
+  "pageviews": 0,
+  "wikidataItem": null,
+  "heard": [
+   "pop",
+   "r&b",
+   "contemporary r&b",
+   "pop rap",
+   "soul"
+  ],
+  "recordingMbid": "b8a17352-2f4a-4b73-88fa-7ea9a0f93e15",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "R&B"
+  ],
+  "settled": "Mainstream",
+  "familiarityTagged": [
+   "Niche",
+   "Mainstream"
+  ]
+ },
+ "DemoTrack10": {
+  "listeners": 24567,
+  "pageviews": 0,
+  "wikidataItem": null,
+  "heard": [
+   "hip hop",
+   "east coast hip hop",
+   "gangsta rap",
+   "pop rap",
+   "hardcore hip hop",
+   "Rap/Hip Hop",
+   "Hip-Hop/Rap"
+  ],
+  "recordingMbid": "ffbc2f6b-ae73-4932-98e0-cb83006f0a20",
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Niche"
+  ]
+ },
+ "DemoTrack11": {
+  "listeners": 88947,
+  "pageviews": 55206,
+  "wikidataItem": "Q830800",
+  "heard": [
+   "pop",
+   "r&b",
+   "dance-pop",
+   "contemporary r&b",
+   "hip hop"
+  ],
+  "recordingMbid": "38a8a1c3-0972-4901-84d1-b6017d9d4b83",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "R&B"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack12": {
+  "listeners": 14251,
+  "pageviews": 116242,
+  "wikidataItem": "Q155586",
+  "heard": [
+   "pop",
+   "pop rock",
+   "electropop",
+   "bubblegum pop",
+   "dance-pop"
+  ],
+  "recordingMbid": "74a65c28-21dc-4d6d-8305-a674f06928c1",
+  "mine": [],
+  "genreTagged": [
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack13": {
+  "listeners": 7464,
+  "pageviews": 0,
+  "wikidataItem": null,
+  "heard": [
+   "Pop"
+  ],
+  "recordingMbid": null,
+  "mine": [],
+  "genreTagged": [
+   "Pop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Niche"
+  ]
+ },
+ "DemoTrack14": {
+  "listeners": 12206,
+  "pageviews": 88692,
+  "wikidataItem": "Q57939337",
+  "heard": [
+   "hip hop",
+   "pop rap",
+   "trap",
+   "cloud rap",
+   "country",
+   "Films/Games",
+   "Film Scores",
+   "Hip-Hop/Rap"
+  ],
+  "recordingMbid": "bad7d100-74a7-4630-95d0-906773201342",
+  "mine": [],
+  "genreTagged": [
+   "Hip Hop"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack15": {
+  "listeners": 7876,
+  "pageviews": 52575,
+  "wikidataItem": "Q107341752",
+  "heard": [
+   "pop",
+   "folk pop",
+   "singer-songwriter",
+   "dance-pop",
+   "folk"
+  ],
+  "recordingMbid": "1f26224d-4ad0-456b-9316-f184de0b68bf",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "Folk"
+  ],
+  "settled": null,
+  "familiarityTagged": [
+   "Mainstream"
+  ]
+ },
+ "DemoTrack16": {
+  "listeners": 90751,
+  "pageviews": 0,
+  "wikidataItem": null,
+  "heard": [
+   "pop",
+   "dance-pop",
+   "electropop",
+   "pop rock",
+   "synth-pop"
+  ],
+  "recordingMbid": "5d6732d6-b2bc-4e4e-add7-23aabc71c02f",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "Synthpop"
+  ],
+  "settled": "Mainstream",
+  "familiarityTagged": [
+   "Niche",
+   "Mainstream"
+  ]
+ },
+ "DemoTrack17": {
+  "listeners": 9346,
+  "pageviews": 0,
+  "wikidataItem": null,
+  "heard": [
+   "contemporary r&b",
+   "hip hop",
+   "pop",
+   "pop rap",
+   "pop soul"
+  ],
+  "recordingMbid": "4d4456c1-3434-4fc2-8cc8-1be4d3931920",
+  "mine": [],
+  "genreTagged": [
+   "Pop",
+   "Hip Hop"
+  ],
+  "settled": "Mainstream",
+  "familiarityTagged": [
+   "Niche",
+   "Mainstream"
+  ]
+ }
+}

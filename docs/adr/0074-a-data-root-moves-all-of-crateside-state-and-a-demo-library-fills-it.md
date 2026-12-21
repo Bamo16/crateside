@@ -40,10 +40,22 @@ that machine holds that day, real song names included.
   The library songs (`library.json`) carry what a real machine recorded for the same songs: loudness,
   tempo, genre, familiarity, and how the auto warp fared (ADR 0075), which the sidecar and
   beatdetect's reading are built to reproduce. Each finishes in a week of the history, which counts it.
-- **The verdicts are real.** `demo/Crateside.Demo/verdicts.json` holds what crateside recorded for
-  fifty-six of those songs (key, confidence, sections, sources, candidates, the detectors' report),
-  kept so the shots show honest evidence. Upload IDs, paths and anything of the maintainer's own
-  are not in it (the evidence's `input` path is stripped).
+- **The verdicts are real, and refreshed from the ledger.** `demo/Crateside.Demo/verdicts.json` holds
+  the newest run crateside recorded for each judged demo song: key, confidence, sections, sources,
+  candidates, lookups, the whole evidence (detectors, chord stream, key lifts, chord starts and
+  timeline) and the real judged date, which the demo uses as it stands. `readings.json` holds what
+  the lookups and the person recorded for each song (ListenBrainz listeners, Wikipedia pageviews,
+  the Wikidata item, the genre labels heard, the person's own genres and familiarity answers), so
+  familiarity and genre read as the real app reads them. Neither file is edited by hand:
+  `scripts/refresh_demo_data.py` rebuilds both, and the genre of `library.json`, from the ledger
+  opened read-only, through `scripts/screenshot-keys.json` (the newest run whose source URL carries
+  the song's key). **Run it before every retake of the README's screenshots**: the recorded data
+  gains fields as crateside records more, and a copy left alone drifts from the real pages (one
+  exported once in 2026-11 lacked the key lifts and chord starts, and had stale familiarity).
+  Upload IDs, paths and anything of the maintainer's own are not in it: every `input` path is
+  stripped at any depth, and the script refuses to write when its output still holds a drive path
+  or a profile name. What stays the demo's own: stages, hours, loudness, auto warp fates, the
+  showcase song's windows and added sources.
 - **The Tracks screenshot stops after 17 rows**; the Dashboard is the full page.
 - **`scripts/screenshots.py`** builds that library, starts crateside on port 5099 against it and
   takes the README's screenshots, so all of them come from one state. Relative times ("3 min ago")
@@ -51,6 +63,9 @@ that machine holds that day, real song names included.
   clock directly.
 - **Covers and the page shots' song come from a running crateside, by key.**
   `scripts/screenshot-keys.json` maps each demo song to the key crateside holds for it, never by
-  title; the script reads that app's `/art/<key>` over GET. The track-page shots use *1991 - If Only*:
-  a kept source, a drums guide, a sung vocal and one warp that every stem agrees on. Without such an
+  title; the script reads that app's `/art/<key>` over GET. A song that app has no picture of takes
+  the cover of its own upload instead: the picture StemForge embeds in that video's download
+  (`stemforge-cli download`), cropped square. The track-page shots use *Taylor Swift - Style*, in
+  the ReadyToMove stage so the warp view has the mix, instrumental, vocal and drums lanes: a
+  kept source, a drums guide, a sung vocal and one warp that every stem agrees on. Without such an
   app the demo falls back to made-up covers and silence.

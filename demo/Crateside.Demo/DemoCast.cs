@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Crateside.Core.Familiarity;
 using Crateside.Core.Ledger;
 using Crateside.Core.Library;
 
@@ -42,12 +43,8 @@ internal sealed record DemoTrack(
     /// <summary>How the auto warp fared against the finished one; null leaves the song out of that panel.</summary>
     public AutoWarpFate? Fate { get; init; }
 
-    public int? Listeners { get; init; }
-
-    public int? Pageviews { get; init; }
-
-    /// <summary>What the lookups called the genre, before it was settled.</summary>
-    public IReadOnlyList<string> Heard { get; init; } = [];
+    /// <summary>What the lookups and the person recorded for the song on a real machine (readings.json); null for a made-up song.</summary>
+    public SongReading? Reading { get; init; }
 
     public bool IsShowcase => VideoId == DemoShowcase.VideoId;
 
@@ -234,9 +231,27 @@ internal static class DemoCast
     private static List<DemoTrack> Without(List<DemoTrack> tracks)
     {
         var skipped = (Environment.GetEnvironmentVariable("CRATESIDE_DEMO_SKIP") ?? "").Split(',');
+        var readings = SongReading.Load();
 
-        return [.. tracks.Where(track => !skipped.Contains(track.VideoId))];
+        return
+        [
+            .. tracks
+                .Where(track => !skipped.Contains(track.VideoId))
+                .Select(track => Read(track, readings)),
+        ];
     }
+
+    private static DemoTrack Read(
+        DemoTrack track,
+        IReadOnlyDictionary<string, SongReading> readings
+    ) =>
+        readings.TryGetValue(track.VideoId, out var reading)
+            ? track with
+            {
+                Reading = reading,
+                Familiarity = FamiliarityVocabulary.FromReach(reading.Listeners, reading.Pageviews),
+            }
+            : track;
 
     /// <summary>Waiting tracks added for a test of a long list: <c>CRATESIDE_DEMO_EXTRA_TRACKS=5000</c>, and none otherwise.</summary>
     private static IEnumerable<DemoTrack> Seeded() =>
@@ -305,9 +320,6 @@ internal static class DemoCast
                     InstrumentalLufs = seed.InstrumentalLufs,
                     VocalLufs = seed.VocalLufs,
                     Fate = seed.Fate,
-                    Listeners = seed.Listeners,
-                    Pageviews = seed.Pageviews,
-                    Heard = seed.Heard,
                 }),
         ];
     }
@@ -327,9 +339,6 @@ internal sealed record LibrarySeed
     public double? InstrumentalLufs { get; init; }
     public double? VocalLufs { get; init; }
     public AutoWarpFate? Fate { get; init; }
-    public int? Listeners { get; init; }
-    public int? Pageviews { get; init; }
-    public IReadOnlyList<string> Heard { get; init; } = [];
 
     /// <summary>Hours before the demo was written, for a song that finished this week or last.</summary>
     public double? HoursAgo { get; init; }
@@ -346,3 +355,33 @@ internal sealed record LibrarySeed
 )]
 [JsonSerializable(typeof(List<LibrarySeed>))]
 internal sealed partial class LibrarySeedJsonContext : JsonSerializerContext { }
+
+/// <summary>What a real machine recorded for a song (readings.json): the lookups' numbers and genre labels, and the person's own answers.</summary>
+internal sealed record SongReading
+{
+    public int? Listeners { get; init; }
+    public int? Pageviews { get; init; }
+    public string? WikidataItem { get; init; }
+    public IReadOnlyList<string> Heard { get; init; } = [];
+    public string? RecordingMbid { get; init; }
+    public IReadOnlyList<string> Mine { get; init; } = [];
+    public IReadOnlyList<string> GenreTagged { get; init; } = [];
+    public string? Settled { get; init; }
+    public IReadOnlyList<string> FamiliarityTagged { get; init; } = [];
+
+    public static IReadOnlyDictionary<string, SongReading> Load()
+    {
+        using var stream = Assembly
+            .GetExecutingAssembly()
+            .GetManifestResourceStream("readings.json")!;
+
+        return JsonSerializer.Deserialize(
+            stream,
+            SongReadingJsonContext.Default.DictionaryStringSongReading
+        )!;
+    }
+}
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(Dictionary<string, SongReading>))]
+internal sealed partial class SongReadingJsonContext : JsonSerializerContext { }

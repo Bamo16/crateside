@@ -51,8 +51,13 @@ The README's screenshots come from a demo library, never from a real one, so eac
 identically after a redesign:
 
 ```
+uv run --no-project python scripts/refresh_demo_data.py
 uv run --no-project --with playwright python scripts/screenshots.py
 ```
+
+The first line rebuilds the demo's recorded verdicts, familiarity and genres from the ledger of a
+machine that runs crateside (read-only). Run it before every retake, or the pages drift from the
+real ones; without such a machine, skip it and commit the data as it stands.
 
 It copies the sources to a scratch folder (a build in the repo's own `obj` would break a crateside running from it), builds crateside and `demo/Crateside.Demo` there, writes the demo library into a scratch folder, starts
 crateside on port 5099 against it (`Paths:DataRoot`, no workers: nothing downloads, separates,
