@@ -129,7 +129,9 @@ internal sealed class DemoLibrary
         // The kept source carries the song's key tags like its stems.
         if (DemoAudio.RealOf(track, "source") is not null && track.Stage is not DemoStage.Parked)
         {
-            tags.Add(new TagAssignment { RelativePath = $"{track.Name}.flac", Keywords = keywords });
+            tags.Add(
+                new TagAssignment { RelativePath = $"{track.Name}.flac", Keywords = keywords }
+            );
             index.Add(folder, $"{track.Name}.flac", keywords);
         }
 
@@ -146,7 +148,13 @@ internal sealed class DemoLibrary
     /// </summary>
     private void WriteRealExtras(DemoTrack track, string folder, DateTimeOffset landed)
     {
-        foreach (var (role, name, preset) in new (string, string, string?)[] { ("source", track.Name, null), ("drums", $"{track.Name} (Drums)", "Drums") })
+        foreach (
+            var (role, name, preset) in new (string, string, string?)[]
+            {
+                ("source", track.Name, null),
+                ("drums", $"{track.Name} (Drums)", "Drums"),
+            }
+        )
         {
             if (DemoAudio.RealOf(track, role) is not { } real)
                 continue;
@@ -416,7 +424,9 @@ internal sealed class DemoLibrary
         }
         else
         {
-            DemoAudio.Sidecar(track, stem, Math.Pow(10, (-14 - lufs) / 20), file.Length).Write(sidecar);
+            DemoAudio
+                .Sidecar(track, stem, Math.Pow(10, (-14 - lufs) / 20), file.Length)
+                .Write(sidecar);
             File.SetLastWriteTimeUtc(sidecar, (landed + TimeSpan.FromHours(1)).UtcDateTime);
         }
 
@@ -461,7 +471,10 @@ internal sealed class DemoLibrary
             // A song with no audio on disk has no file to take a cover from: keep the real one the way a release fill does.
             var cover = Path.Combine(covers, $"{track.VideoId}.jpg");
 
-            if (track.Stage is not (DemoStage.Library or DemoStage.ReadyToMove) && File.Exists(cover))
+            if (
+                track.Stage is not (DemoStage.Library or DemoStage.ReadyToMove)
+                && File.Exists(cover)
+            )
             {
                 var fileName = ReleaseLookup.CoverFileName(track.VideoId);
 
