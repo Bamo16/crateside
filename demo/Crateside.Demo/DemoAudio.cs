@@ -28,7 +28,12 @@ internal static class DemoAudio
     /// One second of silence at <see cref="SampleRate"/> (TagLib reads its sample rate and tags, and nothing decodes the rest), or,
     /// given <paramref name="real"/>, that real recording re-encoded whole under the demo's tags and cover.
     /// </summary>
-    public static void WriteSilence(string path, DemoTrack track, string comment, string? real = null)
+    public static void WriteSilence(
+        string path,
+        DemoTrack track,
+        string comment,
+        string? real = null
+    )
     {
         List<string> arguments = ["-y", "-loglevel", "error"];
 
