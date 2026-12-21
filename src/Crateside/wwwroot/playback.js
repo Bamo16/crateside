@@ -120,6 +120,18 @@ class Playback extends View(Rows(Overview(Follow(Loop(Window(PlayerStrip(AudioEn
         root.addEventListener("input", (event) => this.onViewInput(event), { signal });
         root.addEventListener("pointermove", (event) => this.onViewMove(event), { signal });
         root.addEventListener("pointerleave", () => this.hideSeekLine(), { signal });
+        // Rows drawn over the server's for a gesture that never ended (a release the page never saw) would sit over the real
+        // clip-start grip and leave it out of reach: a press with nothing moving the view takes them down first.
+        root.addEventListener(
+            "pointerdown",
+            (event) => {
+                if (this.liveLayers && !this.drag && !this.braceDrag && !this.wheel && !this.scrolling)
+                    this.stopLive();
+
+                this.gripDown = event.target instanceof Element && event.target.closest(".notch.grip") ? { x: event.clientX, y: event.clientY } : null;
+            },
+            { signal, capture: true },
+        );
         root.addEventListener("pointerdown", (event) => this.onOverviewDown(event), { signal });
         root.addEventListener("pointerdown", (event) => this.onBraceDown(event), { signal });
         root.addEventListener("pointerdown", (event) => this.onPanDown(event), { signal });
@@ -281,6 +293,8 @@ class Playback extends View(Rows(Overview(Follow(Loop(Window(PlayerStrip(AudioEn
 
         if (!this.loose)
             this.follow(at);
+        else
+            this.settleScroll();
 
         this.paintOverviewWindow();
         this.paintPlayhead(at);

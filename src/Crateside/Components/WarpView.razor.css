@@ -330,6 +330,15 @@
     overflow: hidden;
 }
 
+/* A press and drag on the ruler, the waveform rows or the clip-start grip moves things; it never selects the page's text. */
+.ruler,
+.lane .plot,
+.notch,
+.edge {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
 /* The whole ruler, label lane included, is the click target; a drag-to-add form takes it over. */
 .seek-row {
     position: absolute;

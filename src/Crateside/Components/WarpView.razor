@@ -442,7 +442,8 @@
                             <span class="notch grip" role="slider" tabindex="0" style="left: @P(clipX)%"
                                   data-bar="@clipBar" aria-label="Clip start" aria-orientation="horizontal"
                                   aria-valuenow="@clipBar" aria-valuetext="@(clipMark.Value.Unset ? $"not set, bar {clipBar}" : $"bar {clipBar}")"
-                                  title="@ClipTitle(group, clipMark.Value)"
+                                  title="@ClipTitle(group, clipMark.Value, grip: true)"
+                                  data-seconds="@F(clipMark.Value.Seconds)"
                                   @onkeydown="e => NotchKey(e, group)" @onkeydown:stopPropagation="true">
                                 <span class="mono clip-word @(toLeft ? "left" : null)">clip start</span>
                             </span>
@@ -450,7 +451,7 @@
                         else
                         {
                             <span class="notch" style="left: @P(clipX)%"
-                                  title="@ClipTitle(group, clipMark!.Value)"></span>
+                                  title="@ClipTitle(group, clipMark!.Value, grip: false)"></span>
                             <span class="mono clip-word @(toLeft ? "left" : null)" style="left: @P(clipX)%">clip start</span>
                         }
                     }
@@ -1820,10 +1821,11 @@
 
     private static string StartBar(WarpGroup group) => group.Bars.Position(group.ClipStartBeat);
 
-    private static string ClipTitle(WarpGroup group, ClipMark mark) =>
-        mark.Unset
+    private static string ClipTitle(WarpGroup group, ClipMark mark, bool grip) =>
+        (mark.Unset
             ? $"Clip start not set, the clip starts before the audio · drag it to a bar · now bar {mark.Bar}"
-            : $"Clip start · {WarpWording.Time(mark.Seconds)} · bar {StartBar(group)}";
+            : $"Clip start · {WarpWording.Time(mark.Seconds)} · bar {StartBar(group)}")
+        + (grip ? " · click to play from here, drag to move it" : string.Empty);
 
     /// <summary>Where the clip start's label goes: right of its notch, or left of it near the view's right edge.</summary>
     private static (double X, bool ToLeft)? ClipWord(ClipMark? mark, double from, double to) =>

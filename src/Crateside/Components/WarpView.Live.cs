@@ -45,7 +45,7 @@ public partial class WarpView
                 ? new
                 {
                     start = mark.Seconds,
-                    title = ClipTitle(group, mark),
+                    title = ClipTitle(group, mark, HasClipGrip),
                     grip = HasClipGrip,
                     bar = mark.Bar,
                 }

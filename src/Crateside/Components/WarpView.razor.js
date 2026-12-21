@@ -190,12 +190,24 @@ export function editDrag(section, server) {
     };
 
     const down = (event) => {
-        const notch = event.target instanceof Element ? event.target.closest(".notch.grip") : null;
+        let notch = event.target instanceof Element ? event.target.closest(".notch.grip") : null;
+
+        // The copy of the ruler drawn while the view moves carries a grip for show; its snaps are the old window's. If it was
+        // taken down by this very press, the real grip under it is the one grabbed.
+        if (notch && !notch.isConnected)
+            notch = section.querySelector(".ruler:not(.live) .notch.grip");
+
         const ruler = notch?.closest(".ruler");
 
-        // The copy of the ruler drawn while the view moves carries a grip for show; its snaps are the old window's.
-        if (!notch || !ruler || ruler.classList.contains("live") || event.button !== 0)
+        if (!notch || !ruler || event.button !== 0)
             return;
+
+        // A press on the copy that is still drawn is the view's gesture, not text to select.
+        if (ruler.classList.contains("live")) {
+            event.preventDefault();
+
+            return;
+        }
 
         const bar = Number(notch.dataset.bar);
         const ghost = notch.cloneNode(true);

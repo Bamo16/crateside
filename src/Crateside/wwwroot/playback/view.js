@@ -2,6 +2,9 @@
 
 import { QUANTIZE, ZOOM_STEP, clamp, clock, writeSettings } from "./shared.js";
 
+// A press on the clip-start grip that moves less than this is a click.
+const GRIP_CLICK_PX = 4;
+
 export const View = (Base) =>
     class extends Base {
         // The warp view has drawn: put back everything that lives on the elements it drew.
@@ -252,7 +255,22 @@ export const View = (Base) =>
             if (target.closest("[data-overview]"))
                 return;
 
-            if (target.closest(".jtag, .edge, .notch.grip, button, a, input, select"))
+            // The clip-start grip: a click that never became a drag plays from the clip start, as a click on the ruler there would.
+            const grip = target.closest(".notch.grip:not(.ghost)");
+
+            if (grip) {
+                const down = this.gripDown;
+                const seconds = Number(grip.dataset.seconds);
+
+                this.gripDown = null;
+
+                if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) < GRIP_CLICK_PX && grip.dataset.seconds && Number.isFinite(seconds))
+                    this.seek(seconds, { play: true });
+
+                return;
+            }
+
+            if (target.closest(".jtag, .edge, button, a, input, select"))
                 return;
 
             // The ruler plays from where it is clicked, as Live's scrub area does; the waveform only moves the playhead.
