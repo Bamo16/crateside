@@ -723,6 +723,20 @@ against the running app on its own.
 unknown save, or one made for another track, is a 404. A save stays undoable until the app restarts;
 after a restart Undo answers 404, and the backups the save made stay in the warp backups folder.
 
+## `POST /api/tracks/clip-starts/true-up`
+
+Puts every library track's default clip start that sits off a bar line of Live's ruler onto the nearest
+bar line (ADR 0129, #177), as Tracks' *True up* button does. Every marker and clip beat shifts by the same
+`delta` and the seconds stay, so nothing plays differently. It goes through the warp save: each track's
+stems together, sidecars backed up, an undo id per track. Tracks still in Staging are skipped.
+
+- **`dryRun`** (query, **true unless `dryRun=false`**): lists the tracks and what would change, writes
+  nothing.
+- **200** `{ "dryRun", "changed", "wouldChange", "tracks": [...] }`; each track has `trackKey`, `title`,
+  `outcome` (`WouldChange`, `Changed`, `Skipped` with `why`, or `Refused` with `why`, nothing written),
+  `fromBeat`, `toBeat`, `delta`, `toBar`, and for a written track `save` (the id `POST .../warp/undo`
+  takes, until the app restarts) and `stems`.
+
 ## `GET` and `POST /api/tracks/{trackKey}/merge`
 
 The merged instrumental (ADR 0125, #39), as the song page's *Merge instrumental* panel does it. It needs
