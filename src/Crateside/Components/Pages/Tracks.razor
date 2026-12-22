@@ -4,6 +4,7 @@
 @implements IAsyncDisposable
 
 @using System.Diagnostics
+@using Crateside.Api
 @using Crateside.Core
 @using Crateside.Core.Familiarity
 @using Crateside.Core.Genres
@@ -44,6 +45,7 @@
 @inject ActionLog Actions
 @inject BulkRename BulkRenaming
 @inject IOptions<WarpOptions> Warps
+@inject IClipStartTrueUps TrueUps
 
 <PageTitle>Tracks · crateside</PageTitle>
 
@@ -181,6 +183,12 @@
         <button class="pill @(_bulkOpen ? "on" : "off")" @onclick="ToggleBulk" disabled="@(_working || _bulkLoading)">
             Rename from tags
         </button>
+        @if (Viewing is TrackFilter.ClipOffBarLine && ClipStartTrueUp.Select(Shown).Eligible.Count is > 0 and var trueable)
+        {
+            <button class="pill @(_trueUpAsking ? "on" : "off")" @onclick="() => _trueUpAsking = !_trueUpAsking" disabled="@_working">
+                True up @("clip start".ToQuantity(trueable))
+            </button>
+        }
         <span class="status">
             playlist @Synced
             <RefreshButton Title="Check the playlist now" Busy="_syncing" OnClick="Resync" />
@@ -275,6 +283,53 @@
                 }
                 <button class="outline" @onclick="CancelAddTrack" disabled="@_working">Cancel</button>
             </div>
+        </div>
+    }
+
+    @if (Viewing is TrackFilter.ClipOffBarLine && (_trueUpAsking || _trueUpReport is not null))
+    {
+        var (eligible, staged) = ClipStartTrueUp.Select(Shown);
+
+        <div class="add-track bulk">
+            @if (_trueUpAsking)
+            {
+                <p class="add-note">
+                    Moves the clip start of @("library track".ToQuantity(eligible.Count)) onto the nearest bar line
+                    of Live's ruler (a start halfway between two goes to the later). Every marker and the clip's loop and
+                    end shift by the same beats, so the audio does not move and a set plays as before. Each track's
+                    stems are changed together and backed up first, as a warp save backs them up.
+                    @if (staged.Count > 0)
+                    {
+                        <span>@("track".ToQuantity(staged.Count)) still in Staging @(staged.Count is 1 ? "is" : "are") left alone.</span>
+                    }
+                </p>
+                <div class="actions">
+                    <button class="primary" disabled="@_working" @onclick="TrueUpClipStartsAsync">
+                        @(_working ? "Moving…" : $"True up {"track".ToQuantity(eligible.Count)}")
+                    </button>
+                    <button class="outline" disabled="@_working" @onclick="() => _trueUpAsking = false">Cancel</button>
+                </div>
+            }
+            @if (_trueUpReport is { } trued)
+            {
+                <p class="add-note">
+                    Moved @("clip start".ToQuantity(trued.Changed)).
+                    @if (trued.Tracks.Any(track => track.Outcome is "Refused"))
+                    {
+                        <span class="bad">@trued.Tracks.Count(track => track.Outcome is "Refused") held back: @string.Join("; ", trued.Tracks.Where(track => track.Outcome is "Refused").Take(3).Select(track => $"{track.Title} ({track.Why})"))</span>
+                    }
+                </p>
+                <div class="bulk-preview">
+                    @foreach (var track in trued.Tracks.Where(track => track.Outcome is "Changed"))
+                    {
+                        <div class="bulk-line">
+                            <span class="was">@track.Title</span>
+                            <span class="arrow">→</span>
+                            <span class="now">beat @track.FromBeat → @track.ToBeat (bar @track.ToBar), +@track.Delta beats</span>
+                        </div>
+                    }
+                </div>
+            }
         </div>
     }
 
@@ -692,6 +747,30 @@
     private IReadOnlyDictionary<string, RenameBasis> _bulkBases = new Dictionary<string, RenameBasis>();
     private IReadOnlyList<BulkRenameLine>? _bulkLines;
     private BulkRenameResult? _bulkResult;
+
+    /// <summary>True-up of the clip starts that sit off a bar line (#177, ADR 0129).</summary>
+    private bool _trueUpAsking;
+
+    private ClipStartTrueUpReport? _trueUpReport;
+
+    private async Task TrueUpClipStartsAsync()
+    {
+        _working = true;
+
+        try
+        {
+            var rows = ClipStartTrueUp.Select(Shown).Eligible;
+
+            _trueUpReport = await TrueUps.RunAsync(rows, dryRun: false, _circuit.Token);
+            _trueUpAsking = false;
+            await Source.RefreshAsync(_circuit.Token);
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            _working = false;
+        }
+    }
 
     private IEnumerable<TrackRow> BulkScope(string? album) =>
         Shown.Where(row => album is null || row.Release?.Album == album);

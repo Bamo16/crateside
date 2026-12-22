@@ -585,6 +585,7 @@ public static class ServiceRegistration
         services.AddSingleton<WarpEditor>();
         services.AddSingleton<RowWarpPlans>();
         services.AddSingleton<ITrackWarpRequests, TrackWarpRequests>();
+        services.AddSingleton<IClipStartTrueUps, ClipStartTrueUps>();
         services.AddSingleton<SidecarBackups>();
         services.AddSingleton<WarpRecords>();
         services.AddSingleton<RenameRecordRepair>();

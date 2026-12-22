@@ -96,6 +96,14 @@ public static class CratesideApi
             .Produces<WarpRefusal>(StatusCodes.Status404NotFound)
             .Produces<WarpRefusal>(StatusCodes.Status412PreconditionFailed);
 
+        tracks
+            .MapPost("/clip-starts/true-up", TrueUpClipStartsAsync)
+            .WithName("TrueUpClipStarts")
+            .WithSummary(
+                "Put every library track's default clip start that sits off a bar line of Live's ruler onto the nearest bar line, shifting each track's beats and leaving its audio where it is; tracks in Staging are skipped. dryRun defaults to true and lists what would change; pass dryRun=false to write."
+            )
+            .Produces<ClipStartTrueUpReport>();
+
         tracks.MapMerge();
 
         tracks
@@ -224,6 +232,24 @@ public static class CratesideApi
             default:
                 throw new UnreachableException();
         }
+    }
+
+    private static async Task<Ok<ClipStartTrueUpReport>> TrueUpClipStartsAsync(
+        IClipStartTrueUps trueUps,
+        TracksService tracks,
+        [Description("List what would change and write nothing; true unless given as false.")]
+            bool dryRun = true,
+        CancellationToken ct = default
+    )
+    {
+        await tracks.EnsureFreshAsync(Freshness, ct);
+
+        var report = await trueUps.RunAsync(tracks.Current?.Rows ?? [], dryRun, ct);
+
+        if (!dryRun)
+            await tracks.RefreshAsync(ct);
+
+        return TypedResults.Ok(report);
     }
 
     private static async Task<IResult> ApplyWarpAsync(

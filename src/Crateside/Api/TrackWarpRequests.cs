@@ -9,6 +9,13 @@ public interface ITrackWarpRequests
 {
     Task<WarpApiOutcome> ApplyAsync(TrackRow row, WarpRequest request, CancellationToken ct);
 
+    /// <summary>Saves the draft <paramref name="draftOf"/> makes from the track's lender, as the warp view's Save does; null from it writes nothing.</summary>
+    Task<WarpApiOutcome> ApplyDraftAsync(
+        TrackRow row,
+        Func<StemWarp, WarpDraft?> draftOf,
+        CancellationToken ct
+    );
+
     WarpApiOutcome Undo(TrackRow row, WarpUndoRequest request);
 }
 
@@ -26,19 +33,27 @@ public sealed class TrackWarpRequests(
         StringComparer.Ordinal
     );
 
-    public async Task<WarpApiOutcome> ApplyAsync(
+    public Task<WarpApiOutcome> ApplyAsync(
         TrackRow row,
         WarpRequest request,
         CancellationToken ct
+    ) =>
+        Markers(request) is not { } markers
+            ? Task.FromResult<WarpApiOutcome>(
+                new WarpApiOutcome.Refused(
+                    StatusCodes.Status400BadRequest,
+                    "BadMarkers",
+                    "markers must be at least two [seconds, beat] pairs, finite, with seconds and beats both strictly increasing."
+                )
+            )
+            : ApplyDraftAsync(row, _ => new WarpDraft { Markers = markers }, ct);
+
+    public async Task<WarpApiOutcome> ApplyDraftAsync(
+        TrackRow row,
+        Func<StemWarp, WarpDraft?> draftOf,
+        CancellationToken ct
     )
     {
-        if (Markers(request) is not { } markers)
-            return new WarpApiOutcome.Refused(
-                StatusCodes.Status400BadRequest,
-                "BadMarkers",
-                "markers must be at least two [seconds, beat] pairs, finite, with seconds and beats both strictly increasing."
-            );
-
         var (group, _) = plans.GroupOf(row);
 
         if (group.Lender is not { } lender)
@@ -46,6 +61,13 @@ public sealed class TrackWarpRequests(
                 StatusCodes.Status422UnprocessableEntity,
                 "NoWarp",
                 "No stem of the track holds a warp to replace."
+            );
+
+        if (draftOf(lender) is not { } draft)
+            return new WarpApiOutcome.Refused(
+                StatusCodes.Status422UnprocessableEntity,
+                "NothingToDo",
+                "The edit changes nothing on this track."
             );
 
         var (plan, siblings) = plans.PlanFor(row, lender);
@@ -79,12 +101,7 @@ public sealed class TrackWarpRequests(
                 throw new InvalidOperationException();
         }
 
-        var outcome = await editor.SaveAsync(
-            (WarpSavePlan.Ready)plan,
-            siblings,
-            new WarpDraft { Markers = markers },
-            ct: ct
-        );
+        var outcome = await editor.SaveAsync((WarpSavePlan.Ready)plan, siblings, draft, ct: ct);
 
         switch (outcome)
         {

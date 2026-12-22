@@ -395,6 +395,38 @@
         }
       }
     },
+    "/api/tracks/clip-starts/true-up": {
+      "post": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Put every library track's default clip start that sits off a bar line of Live's ruler onto the nearest bar line, shifting each track's beats and leaving its audio where it is; tracks in Staging are skipped. dryRun defaults to true and lists what would change; pass dryRun=false to write.",
+        "operationId": "TrueUpClipStarts",
+        "parameters": [
+          {
+            "name": "dryRun",
+            "in": "query",
+            "description": "List what would change and write nothing; true unless given as false.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClipStartTrueUpReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tracks/{trackKey}/merge": {
       "get": {
         "tags": [
@@ -1451,6 +1483,45 @@
           }
         },
         "description": "Where a default clip starts on Live's ruler, and whether that is a bar line."
+      },
+      "ClipStartTrueUpReport": {
+        "required": [
+          "dryRun",
+          "changed",
+          "wouldChange",
+          "tracks"
+        ],
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "changed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Tracks written.",
+            "format": "int32"
+          },
+          "wouldChange": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "On a dry run, tracks that a real one would write.",
+            "format": "int32"
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackTrueUp"
+            }
+          }
+        },
+        "description": "What a bulk clip-start true-up changed, or with `dryRun` would."
       },
       "CorpusConfidence": {
         "enum": [
@@ -6418,6 +6489,87 @@
           }
         },
         "description": "A BPM as crateside shows it: the value, where it came from, and the figures behind it (ADR 0049, 0050)."
+      },
+      "TrackTrueUp": {
+        "required": [
+          "trackKey",
+          "title",
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "trackKey": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "description": "WouldChange, Changed, Skipped (still in Staging, or nothing to move) or Refused (nothing was written)."
+          },
+          "why": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fromBeat": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "toBeat": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "delta": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Beats added to every marker and clip beat; the audio does not move.",
+            "format": "double"
+          },
+          "toBar": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The bar of Live's ruler the clip now starts on.",
+            "format": "int32"
+          },
+          "save": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Names the save for `POST /api/tracks/{trackKey}/warp/undo`, until the app restarts."
+          },
+          "stems": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "One track in a true-up: the clip start's beat before and after, and how far every beat number moved."
       },
       "TrackUpload": {
         "required": [

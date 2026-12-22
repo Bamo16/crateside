@@ -373,17 +373,20 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
             ),
             time
         );
-        builder.Services.AddSingleton<ITrackWarpRequests>(
-            new TrackWarpRequests(
-                new RowWarpPlans(
-                    new StemWarpReader(written, new TransientOrigins(), new LiveAnalyses()),
-                    warpEditor,
-                    new Crateside.Core.SourceOffsets.SourceOffsetStore(),
-                    new CratesidePaths()
-                ),
-                warpEditor,
-                _ => AfterWarpPlanned?.Invoke()
-            )
+        var rowWarpPlans = new RowWarpPlans(
+            new StemWarpReader(written, new TransientOrigins(), new LiveAnalyses()),
+            warpEditor,
+            new Crateside.Core.SourceOffsets.SourceOffsetStore(),
+            new CratesidePaths()
+        );
+        var warpRequests = new TrackWarpRequests(
+            rowWarpPlans,
+            warpEditor,
+            _ => AfterWarpPlanned?.Invoke()
+        );
+        builder.Services.AddSingleton<ITrackWarpRequests>(warpRequests);
+        builder.Services.AddSingleton<IClipStartTrueUps>(
+            new ClipStartTrueUps(rowWarpPlans, warpRequests)
         );
         var exclusionsReader = new MeasuringExclusionsReader(_tracks, exclusions);
         Exclusions = exclusions;
