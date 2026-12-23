@@ -318,6 +318,104 @@ public sealed class CoverArtTests : IDisposable
         Assert.Equal(runs, _runner.Runs);
     }
 
+    [Fact]
+    public async Task A_track_with_no_picture_anywhere_gets_its_uploads_and_asks_once()
+    {
+        var (art, uploads) = WithUpload(true);
+        var plain = Audio("plain.flac");
+        await FfmpegAudio.MakeAsync(plain);
+
+        var cover = await art.FindAsync("abc123", [plain], CoverSize.Full, Ct);
+        await art.FindAsync("abc123", [plain], CoverSize.Small, Ct);
+
+        Assert.Equal((544, 544), await FfmpegAudio.SizeOfAsync(cover!.Path));
+        Assert.Equal(1, uploads.Asked);
+    }
+
+    [Fact]
+    public async Task A_track_with_no_audio_on_disk_gets_its_uploads_picture()
+    {
+        var (art, _) = WithUpload(true);
+
+        Assert.NotNull(await art.FindAsync("abc123", [], CoverSize.Small, Ct));
+    }
+
+    [Fact]
+    public async Task An_embedded_picture_is_never_replaced_by_the_uploads()
+    {
+        var (art, uploads) = WithUpload(true);
+        var file = Audio("wide.flac");
+        await FfmpegAudio.MakeAsync(file, 320, 180);
+
+        await art.FindAsync("abc123", [file], CoverSize.Small, Ct);
+
+        Assert.Equal(0, uploads.Asked);
+    }
+
+    [Fact]
+    public async Task A_none_stamp_from_before_the_uploads_picture_is_looked_at_again()
+    {
+        var (art, uploads) = WithUpload(true);
+        var plain = Audio("plain.flac");
+        await FfmpegAudio.MakeAsync(plain);
+        var file = new FileInfo(plain);
+        Directory.CreateDirectory(Path.Combine(_root, "art3"));
+        File.WriteAllText(
+            Path.Combine(_root, "art3", "abc123.stamp"),
+            $"none:{file.Length}:{file.LastWriteTimeUtc.Ticks}"
+        );
+
+        Assert.NotNull(await art.FindAsync("abc123", [plain], CoverSize.Small, Ct));
+        Assert.Equal(1, uploads.Asked);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task An_upload_that_yields_nothing_is_not_asked_again_at_once(bool? answer)
+    {
+        var (art, uploads) = WithUpload(answer);
+
+        Assert.Null(await art.FindAsync("abc123", [], CoverSize.Small, Ct));
+        Assert.Null(await art.FindAsync("abc123", [], CoverSize.Small, Ct));
+        Assert.Equal(1, uploads.Asked);
+    }
+
+    private (CoverArt Art, FakeUpload Uploads) WithUpload(bool? answer)
+    {
+        var uploads = new FakeUpload(answer);
+        var art = new CoverArt(
+            _runner,
+            new CratesidePaths
+            {
+                ArtFolder = Path.Combine(_root, "art3"),
+                CoversFolder = Path.Combine(_root, "covers3"),
+            },
+            uploads: uploads
+        );
+        _disposables.Add(art);
+
+        return (art, uploads);
+    }
+
+    private sealed class FakeUpload(bool? answer) : IUploadPicture
+    {
+        public int Asked { get; private set; }
+
+        public async Task<bool?> SaveAsync(string trackKey, string path, CancellationToken ct)
+        {
+            Asked++;
+
+            if (answer is true)
+            {
+                await FfmpegAudio.MakePictureAsync($"{path}.jpg", 544, 544, "blue");
+                File.Move($"{path}.jpg", path);
+            }
+
+            return answer;
+        }
+    }
+
     private (CoverArt Art, ReleaseFillStore Fills, string Covers) WithFills()
     {
         var covers = Path.Combine(_root, "covers");

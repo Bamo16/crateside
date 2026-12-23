@@ -463,6 +463,7 @@ public static class ServiceRegistration
 
         services.AddSingleton<TrackAdd>();
         services.AddSingleton<PlaylistExpander>();
+        services.AddSingleton<IUploadPicture, UploadPicture>();
         services.AddSingleton<PlaylistUrlAdd>();
         services.AddSingleton<TrackRemoval>();
         services.AddSingleton<LibraryMove>();

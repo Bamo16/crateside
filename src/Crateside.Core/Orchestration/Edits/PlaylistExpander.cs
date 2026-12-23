@@ -63,7 +63,7 @@ public sealed class PlaylistExpander(IProcessRunner processes, string stemforge 
     }
 
     /// <summary>The path to yt-dlp as <c>stemforge-cli tools --json</c> reports it, or why it cannot.</summary>
-    private async Task<(string? Path, string? Problem)> YtdlpPathAsync(CancellationToken ct)
+    internal async Task<(string? Path, string? Problem)> YtdlpPathAsync(CancellationToken ct)
     {
         ProcessOutcome outcome;
 

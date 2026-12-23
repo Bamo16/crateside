@@ -508,7 +508,8 @@ by hand; everything below describes candidates against it.
   song page and the dashboard. It is taken from the track's own file (a sample in Staging or the
   library, else the working set's source) the first time it is asked for, kept under
   `%LOCALAPPDATA%\crateside\art\` until that file changes, and served at
-  `/art/{trackKey}?size=small|full`. A track with no picture gets a plain grey tile.
+  `/art/{trackKey}?size=small|full`. Where no file has a picture, the MusicBrainz cover is shown, and
+  where there is none of those either, the upload's own. A track with no picture gets a plain grey tile.
 - **Partners** — the interactive answer to "what else can I use with this?".
   Returns **keys** to filter for, never files, because Ableton Live Lite admits no
   extensions and the filtering therefore happens in Ableton's own browser.

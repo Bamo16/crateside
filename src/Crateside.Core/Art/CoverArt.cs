@@ -25,13 +25,19 @@ public sealed record CoverImage(string Path, string ContentType, string ETag);
 public sealed class CoverArt(
     IProcessRunner runner,
     CratesidePaths paths,
-    ReleaseFillStore? fills = null
+    ReleaseFillStore? fills = null,
+    IUploadPicture? uploads = null
 ) : IDisposable
 {
     private const int SmallSide = 160;
     private const string FileName = "ffmpeg";
     private const string HasArt = "art:";
     private const string HasNone = "none:";
+
+    // Not "none:", so a track stamped before the upload's picture was asked for is looked at again.
+    private const string HasNowhere = "nowhere:";
+
+    private static readonly TimeSpan AskAgainAfter = TimeSpan.FromMinutes(10);
 
     private static readonly TimeSpan RunLimit = TimeSpan.FromSeconds(30);
 
@@ -40,11 +46,15 @@ public sealed class CoverArt(
         StringComparer.Ordinal
     );
 
+    private readonly SemaphoreSlim _asking = new(2);
+    private readonly ConcurrentDictionary<string, long> _unanswered = new(StringComparer.Ordinal);
+
     /// <summary>
     /// The cover of <paramref name="trackKey"/> from the first of <paramref name="audioPaths"/> that
     /// carries a roughly square one, extracted on the first call; null when none does or ffmpeg cannot
     /// be run. A MusicBrainz cover fills in where no file carries a square picture, and a file's
     /// non-square picture (a video thumbnail) only shows where there is no MusicBrainz cover (ADR 0118).
+    /// A track with neither gets its upload's own picture (ADR 0130).
     /// </summary>
     public async Task<CoverImage?> FindAsync(
         string trackKey,
@@ -63,13 +73,17 @@ public sealed class CoverArt(
             files = [.. files, filled];
 
         var name = FileNameOf(trackKey);
+
+        if (UploadFile(name) is { Exists: true } upload)
+            files = [.. files, upload];
+
         var turn = _tracks.GetOrAdd(name, _ => new SemaphoreSlim(1, 1));
 
         await turn.WaitAsync(ct);
 
         try
         {
-            if (!IsKept(name, files) && !await ExtractAsync(name, files, ct))
+            if (!IsKept(name, files) && !await ExtractAsync(trackKey, name, files, ct))
                 return null;
 
             return Read(name, size);
@@ -111,11 +125,16 @@ public sealed class CoverArt(
                     files.Any(file => HasArt + StampOf(file) == stamp)
                     && ReadChecked(name) == NoneStamp(files)
                 ),
-            var stamp => stamp == NoneStamp(files),
+            var stamp => stamp == NowhereStamp(files),
         };
 
     /// <summary>False when ffmpeg could not be run, which keeps nothing so the next request tries again.</summary>
-    private async Task<bool> ExtractAsync(string name, List<FileInfo> files, CancellationToken ct)
+    private async Task<bool> ExtractAsync(
+        string trackKey,
+        string name,
+        List<FileInfo> files,
+        CancellationToken ct
+    )
     {
         Directory.CreateDirectory(paths.ArtFolder);
 
@@ -155,9 +174,29 @@ public sealed class CoverArt(
                 return true;
             }
 
+            var upload = UploadFile(name);
+            var asked = upload.Exists ? false : await AskAsync(trackKey, upload.FullName, ct);
+
+            if (asked is true)
+            {
+                upload.Refresh();
+
+                if (await TakeAsync(upload, name, ct) is true)
+                {
+                    Keep(name, upload, [.. files, upload]);
+
+                    return true;
+                }
+            }
+
             File.Delete(Kept(name, "small.jpg"));
             File.Delete(Kept(name, "full"));
-            File.WriteAllText(Kept(name, "stamp"), NoneStamp(files));
+
+            // No answer about the upload: keep nothing, so a later request asks again.
+            if (asked is null)
+                File.Delete(Kept(name, "stamp"));
+            else
+                File.WriteAllText(Kept(name, "stamp"), NowhereStamp(files));
 
             return true;
         }
@@ -168,6 +207,40 @@ public sealed class CoverArt(
             _running.Release();
         }
     }
+
+    /// <summary>Whether the upload's picture was saved; false when there is none to have, null when nobody could say.</summary>
+    private async Task<bool?> AskAsync(string trackKey, string path, CancellationToken ct)
+    {
+        if (uploads is null)
+            return false;
+
+        if (
+            _unanswered.TryGetValue(trackKey, out var since)
+            && Environment.TickCount64 - since < AskAgainAfter.TotalMilliseconds
+        )
+            return null;
+
+        await _asking.WaitAsync(ct);
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var saved = await uploads.SaveAsync(trackKey, path, ct);
+
+            if (saved is null)
+                _unanswered[trackKey] = Environment.TickCount64;
+
+            return saved;
+        }
+        finally
+        {
+            _asking.Release();
+        }
+    }
+
+    private FileInfo UploadFile(string name) =>
+        // No picture extension: ffmpeg then reads the format from the bytes (jpg or webp).
+        new(Path.Combine(paths.CoversFolder, $"{name}.upload"));
 
     /// <summary>Extracts the file's picture to the temporary files; null when ffmpeg cannot be run.</summary>
     private async Task<bool?> TakeAsync(FileInfo file, string name, CancellationToken ct)
@@ -287,6 +360,9 @@ public sealed class CoverArt(
     private static string NoneStamp(List<FileInfo> files) =>
         HasNone + string.Join(';', files.Select(StampOf));
 
+    private static string NowhereStamp(List<FileInfo> files) =>
+        HasNowhere + string.Join(';', files.Select(StampOf));
+
     private string Kept(string name, string kind) =>
         Path.Combine(paths.ArtFolder, $"{name}.{kind}");
 
@@ -311,6 +387,7 @@ public sealed class CoverArt(
     public void Dispose()
     {
         _running.Dispose();
+        _asking.Dispose();
         foreach (var turn in _tracks.Values)
             turn.Dispose();
     }
