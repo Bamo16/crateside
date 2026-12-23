@@ -26,8 +26,7 @@ public static class MergeLines
 
     /// <summary>
     /// A stretch is flagged when the source holds this much the instrumental lacks, in 300-4000 Hz, at its
-    /// worst second. The maintainer's answers to the listening set of 2026-12-08
-    /// (Music\Stems\merge-check-2026-12-08\listen.md) may move it.
+    /// worst second (ADR 0125, <i>The flag line against three hand merges</i>).
     /// </summary>
     public const double FlagAboveDb = -30;
 

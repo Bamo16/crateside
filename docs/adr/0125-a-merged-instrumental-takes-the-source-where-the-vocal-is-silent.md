@@ -157,3 +157,25 @@ the blocks with a drop.
   listening set of 2026-12-08 and on the first reviewed merges are what move them.
 - A fixture can prove the arithmetic, but only a listener can prove a flag. The tests check the
   first; the review panel exists for the second.
+
+## The flag line against three hand merges (2026-12-23)
+
+The line stays at -30 dB. The plan was compared, without writing a merge, with three hand-made
+merges: which parts of each came from the source was read off the audio, 50 ms at a time
+(*measured*). The worst value is the flag's own reading for that stretch.
+
+| Track | Plan stretches the hand merge took from the source (worst, dB) | Plan stretches it left instrumental (worst, dB) |
+|---|---|---|
+| Fox Stevenson – *Bring A Coat* | three, not readable: `Instrumental - Full` is gone | -36.8, -42.7 |
+| High Contrast – *Questions* | none | -46.0, -43.2, -0.1 |
+| Rob Zombie – *Superbeast* | -56.6, -24.9, -37.4, -49.0, -55.8, -44.7 | none |
+
+- **No value separates the two columns.** *Superbeast* takes the source where it cannot be heard
+  to differ (-56.6 dB), and *Questions* leaves out a tail the instrumental lacks altogether
+  (-0.1 dB). A hand choice of the source is not evidence that the stretch needed it.
+- -30 dB flags *Superbeast*'s one outlying stretch (-24.9 dB) and nothing on the other two that
+  was taken from the source.
+- *Bring A Coat*'s two values come from the instrumental the hand merge holds there, with its
+  dropped samples undone. The source minus the vocal stem cannot stand in for it in this check:
+  it reads the vocal stem, not what the separator lost, and flags the first of the two at -29.9 dB.
+- The listening set of 2026-12-08 was never answered and has been deleted.
