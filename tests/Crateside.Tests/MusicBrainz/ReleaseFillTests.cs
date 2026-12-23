@@ -30,7 +30,6 @@ public sealed class ReleaseFillTests : IDisposable
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private sealed class Sources(
-        string label,
         HttpStatusCode cover = HttpStatusCode.OK,
         bool reachable = true,
         int busy = 0
@@ -68,9 +67,6 @@ public sealed class ReleaseFillTests : IDisposable
                             )
                         )
                     ),
-                    _ when url.Contains("/ws/2/release/") => Json(
-                        $$"""{ "label-info": [ { "label": { "name": "{{label}}" } } ] }"""
-                    ),
                     _ when url.Contains("coverartarchive.org") => new HttpResponseMessage(cover)
                     {
                         Content = new ByteArrayContent([0xFF, 0xD8, 0xFF, 0xD9]),
@@ -94,15 +90,41 @@ public sealed class ReleaseFillTests : IDisposable
             new CratesidePaths { CoversFolder = Path.Combine(_root, "covers") }
         );
 
-    private static ReleaseFill Fill(int? year = null, string? label = null) =>
-        new("key", ReleaseFillOutcome.Filled, At, 1, Year: year, Label: label);
+    private static ReleaseFill Fill(int? year = null) =>
+        new("key", ReleaseFillOutcome.Filled, At, 1, Year: year);
 
     [Fact]
-    public void A_track_with_no_source_release_shows_the_fills_year_and_label_marked_as_filled()
+    public void A_track_with_no_source_release_shows_the_fills_year_marked_as_filled()
     {
-        var line = ReleaseLine.Describe(null, Fill(1999, "Virgin"));
+        var line = ReleaseLine.Describe(null, [], Fill(1999));
 
-        Assert.Equal(["1999 (from MusicBrainz)", "label Virgin (from MusicBrainz)"], line);
+        Assert.Equal(["1999 (from MusicBrainz)"], line);
+    }
+
+    [Fact]
+    public void The_earlier_of_the_sources_year_and_the_fills_year_wins()
+    {
+        var remaster = new Release { Year = 2011, YearKind = YearKind.Release };
+        var original = new Release { Year = 1975, YearKind = YearKind.Release };
+
+        Assert.Equal(["1975 (from MusicBrainz)"], ReleaseLine.Describe(remaster, [], Fill(1975)));
+        Assert.Equal(["1975"], ReleaseLine.Describe(original, [], Fill(2001)));
+        Assert.Equal(new ReleaseYear(1975, false), ReleaseLine.YearOf(original, [], Fill(1975)));
+    }
+
+    [Fact]
+    public void A_files_year_tag_counts_as_the_sources_year()
+    {
+        Assert.Equal(["1982"], ReleaseLine.Describe(null, [null, 1999, 1982], Fill(2001)));
+        Assert.Equal(["1982 (from MusicBrainz)"], ReleaseLine.Describe(null, [1999], Fill(1982)));
+        Assert.Equal(["1999"], ReleaseLine.Describe(null, [1999], null));
+    }
+
+    [Fact]
+    public void A_year_before_recorded_music_or_still_to_come_is_not_a_year()
+    {
+        Assert.Equal(new ReleaseYear(1999, false), ReleaseLine.YearOf(null, [1, 1999], Fill(0)));
+        Assert.Equal(new ReleaseYear(2023, true), ReleaseLine.YearOf(null, [2526], Fill(2023)));
     }
 
     [Fact]
@@ -110,65 +132,34 @@ public sealed class ReleaseFillTests : IDisposable
     {
         var upload = new Release { Year = 2019, YearKind = YearKind.Upload };
 
-        var line = ReleaseLine.Describe(upload, Fill(1999));
+        var line = ReleaseLine.Describe(upload, [], Fill(2021));
 
-        Assert.Equal(["1999 (from MusicBrainz)"], line);
+        Assert.Equal(["2021 (from MusicBrainz)"], line);
     }
 
     [Fact]
-    public void An_upload_year_stays_when_the_fill_has_no_year()
+    public void An_upload_year_stays_when_there_is_no_release_year()
     {
         var upload = new Release { Year = 2019, YearKind = YearKind.Upload };
 
+        Assert.Equal(["uploaded 2019"], ReleaseLine.Describe(upload, [], Fill()));
+    }
+
+    [Fact]
+    public void The_label_shown_is_only_the_files_own_tag()
+    {
+        var tagged = new Release { Album = "Homework", Organization = "Soma" };
+
         Assert.Equal(
-            ["uploaded 2019"],
-            ReleaseLine.Describe(upload, Fill(label: "Virgin")).Take(1)
+            ["Homework", "1997 (from MusicBrainz)", "label Soma"],
+            ReleaseLine.Describe(tagged, [], Fill(1997))
         );
     }
 
     [Fact]
-    public void A_release_year_and_a_label_tag_in_the_file_win_over_the_fill()
+    public async Task A_match_gives_the_year_the_release_and_a_saved_cover()
     {
-        var tagged = new Release
-        {
-            Album = "Homework",
-            Year = 1997,
-            YearKind = YearKind.Release,
-            Organization = "Soma",
-        };
-
-        var line = ReleaseLine.Describe(tagged, Fill(1999, "Virgin"));
-
-        Assert.Equal(["Homework", "1997", "label Soma"], line);
-    }
-
-    [Fact]
-    public void An_empty_label_and_no_year_in_the_file_are_filled_while_its_album_stays()
-    {
-        var tagged = new Release { Album = "Homework", Organization = "" };
-
-        var line = ReleaseLine.Describe(tagged, Fill(1999, "Virgin"));
-
-        Assert.Equal(
-            ["Homework", "1999 (from MusicBrainz)", "label Virgin (from MusicBrainz)"],
-            line
-        );
-    }
-
-    [Fact]
-    public void A_file_with_a_year_but_no_label_takes_only_the_label_from_the_fill()
-    {
-        var tagged = new Release { Year = 1997, YearKind = YearKind.Release };
-
-        var line = ReleaseLine.Describe(tagged, Fill(1999, "Virgin"));
-
-        Assert.Equal(["1997", "label Virgin (from MusicBrainz)"], line);
-    }
-
-    [Fact]
-    public async Task A_match_gives_the_year_the_labelled_release_and_a_saved_cover()
-    {
-        var lookup = Lookup(new Sources("Virgin"));
+        var lookup = Lookup(new Sources());
 
         var fill = await lookup.AskAsync(
             "abc123",
@@ -181,25 +172,14 @@ public sealed class ReleaseFillTests : IDisposable
 
         Assert.Equal(ReleaseFillOutcome.Filled, fill.Outcome);
         Assert.Equal(1999, fill.Year);
-        Assert.Equal("Virgin", fill.Label);
         Assert.Equal("Album", fill.ReleaseType);
         Assert.True(File.Exists(Path.Combine(_root, "covers", fill.CoverFile!)));
     }
 
     [Fact]
-    public async Task No_label_is_none()
-    {
-        var fill = await Lookup(new Sources("[no label]"))
-            .AskAsync("abc123", "Daft Punk", "Around the World", TimeSpan.FromSeconds(240), At, Ct);
-
-        Assert.Null(fill.Label);
-        Assert.Equal(1999, fill.Year);
-    }
-
-    [Fact]
     public async Task A_release_with_no_cover_art_is_still_filled_without_a_cover()
     {
-        var fill = await Lookup(new Sources("Virgin", HttpStatusCode.NotFound))
+        var fill = await Lookup(new Sources(HttpStatusCode.NotFound))
             .AskAsync("abc123", "Daft Punk", "Around the World", TimeSpan.FromSeconds(240), At, Ct);
 
         Assert.Equal(ReleaseFillOutcome.Filled, fill.Outcome);
@@ -209,7 +189,7 @@ public sealed class ReleaseFillTests : IDisposable
     [Fact]
     public async Task A_track_of_another_length_matches_nothing_and_asks_nothing_more()
     {
-        var sources = new Sources("Virgin");
+        var sources = new Sources();
 
         var fill = await Lookup(sources)
             .AskAsync("abc123", "Daft Punk", "Around the World", TimeSpan.FromSeconds(122), At, Ct);
@@ -221,20 +201,19 @@ public sealed class ReleaseFillTests : IDisposable
     [Fact]
     public async Task A_busy_musicbrainz_is_asked_again_and_the_track_is_filled()
     {
-        var sources = new Sources("Virgin", busy: 3);
+        var sources = new Sources(busy: 3);
 
         var fill = await Lookup(sources)
             .AskAsync("abc123", "Daft Punk", "Around the World", TimeSpan.FromSeconds(240), At, Ct);
 
         Assert.Equal(ReleaseFillOutcome.Filled, fill.Outcome);
-        Assert.Equal("Virgin", fill.Label);
         Assert.Equal(4, sources.Asked.TakeWhile(url => url == sources.Asked[0]).Count());
     }
 
     [Fact]
     public async Task Musicbrainz_busy_through_every_retry_is_no_answer()
     {
-        var sources = new Sources("Virgin", busy: int.MaxValue);
+        var sources = new Sources(busy: int.MaxValue);
 
         var fill = await Lookup(sources)
             .AskAsync("abc123", "Daft Punk", "Around the World", TimeSpan.FromSeconds(240), At, Ct);
@@ -246,7 +225,7 @@ public sealed class ReleaseFillTests : IDisposable
     [Fact]
     public async Task An_unreachable_source_is_no_answer_which_is_asked_again()
     {
-        var fill = await Lookup(new Sources("Virgin", reachable: false))
+        var fill = await Lookup(new Sources(reachable: false))
             .AskAsync("abc123", "Daft Punk", "Around the World", TimeSpan.FromSeconds(240), At, Ct);
 
         Assert.Equal(ReleaseFillOutcome.NoAnswer, fill.Outcome);
@@ -258,7 +237,7 @@ public sealed class ReleaseFillTests : IDisposable
     {
         var store = new ReleaseFillStore(_ledger);
 
-        store.Record(Fill(1999, "Virgin") with { Attempts = 0, RecordingId = "rec" });
+        store.Record(Fill(1999) with { Attempts = 0, RecordingId = "rec" });
         store.Record(new ReleaseFill("key", ReleaseFillOutcome.NoAnswer, At, 0));
 
         var reread = new ReleaseFillStore(_ledger).Read()["key"];

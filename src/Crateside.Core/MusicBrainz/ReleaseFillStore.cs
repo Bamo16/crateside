@@ -19,7 +19,6 @@ public sealed record ReleaseFill(
     string? RecordingId = null,
     string? ReleaseId = null,
     int? Year = null,
-    string? Label = null,
     string? ReleaseType = null,
     string? CoverFile = null
 )
@@ -75,7 +74,6 @@ public sealed class ReleaseFillStore(LedgerStore ledger)
                         RecordingId = fill.RecordingId,
                         ReleaseId = fill.ReleaseId,
                         Year = fill.Year,
-                        Label = fill.Label,
                         ReleaseType = fill.ReleaseType,
                         CoverFile = fill.CoverFile,
                     }
@@ -115,7 +113,6 @@ public sealed class ReleaseFillStore(LedgerStore ledger)
                     row.RecordingId,
                     row.ReleaseId,
                     row.Year,
-                    row.Label,
                     row.ReleaseType,
                     row.CoverFile
                 ),

@@ -20,6 +20,11 @@ public static class StemTagReader
             return;
 
         foreach (var saved in kept.Entries)
+        {
+            // Saved before the year was read: left to be read from the file.
+            if (saved.Year is not { } year)
+                continue;
+
             Cache.TryAdd(
                 saved.Path,
                 new Entry(
@@ -30,11 +35,13 @@ public static class StemTagReader
                         Title = saved.Title,
                         Artist = saved.Artist,
                         Duration = saved.Duration,
+                        Year = year is 0 ? null : year,
                         Provenance = StemProvenance.Parse(saved.Comment),
                     },
                     saved.Comment
                 )
             );
+        }
     }
 
     /// <summary>Writes the tags read since the last save, leaving out files that are gone.</summary>
@@ -54,7 +61,8 @@ public static class StemTagReader
                 pair.Value.Tags.Title,
                 pair.Value.Tags.Artist,
                 pair.Value.Tags.Duration,
-                pair.Value.Comment
+                pair.Value.Comment,
+                pair.Value.Tags.Year ?? 0
             ))
             .ToList();
 
@@ -161,6 +169,7 @@ public static class StemTagReader
                     Artist = NullIfBlank(file.Tag.FirstPerformer),
                     Duration =
                         file.Properties.Duration > TimeSpan.Zero ? file.Properties.Duration : null,
+                    Year = file.Tag.Year > 0 ? (int)file.Tag.Year : null,
                     Provenance = StemProvenance.Parse(comment),
                 },
                 comment
@@ -196,6 +205,7 @@ public sealed record StemTags
     public string? Title { get; init; }
     public string? Artist { get; init; }
     public TimeSpan? Duration { get; init; }
+    public int? Year { get; init; }
 
     /// <summary>Null when the stem carries no StemForge provenance comment.</summary>
     public StemProvenance? Provenance { get; init; }
@@ -211,7 +221,8 @@ internal sealed record StemTagRecord(
     string? Title,
     string? Artist,
     TimeSpan? Duration,
-    string? Comment
+    string? Comment,
+    int? Year = null
 );
 
 internal sealed record StemTagFile(List<StemTagRecord> Entries);

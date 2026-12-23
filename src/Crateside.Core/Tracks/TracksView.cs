@@ -555,6 +555,7 @@ public sealed record TracksView
             // attached source could not be told from a stem cut alongside it.
             SourceTrackKey = file.SourceTrackKey ?? sourceTrackKey,
             IsPremium = file.IsPremium,
+            TagYear = StemTagReader.Read(file.Path)?.Year,
         };
     }
 

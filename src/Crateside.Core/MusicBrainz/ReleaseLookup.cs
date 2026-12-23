@@ -16,8 +16,6 @@ public sealed class ReleaseLookup(
 {
     public const string ClientName = "release-lookup";
 
-    private const string NoLabel = "[no label]";
-
     /// <summary>
     /// What MusicBrainz says of the track, with the cover saved; <see cref="ReleaseFillOutcome.NoAnswer"/>
     /// when a source could not be reached, which is worth asking again.
@@ -50,7 +48,6 @@ public sealed class ReleaseLookup(
                 match = RecordingMatcher.Original(picked, earlier.RootElement);
             }
 
-            var label = match.Release is { } release ? await LabelOfAsync(release.Id, ct) : null;
             var cover = match.Release is { } front
                 ? await SaveCoverAsync(trackKey, front.Id, ct)
                 : null;
@@ -63,7 +60,6 @@ public sealed class ReleaseLookup(
                 match.RecordingId,
                 match.Release?.Id,
                 match.Year,
-                label,
                 match.Release?.Type,
                 cover
             );
@@ -88,27 +84,6 @@ public sealed class ReleaseLookup(
             $"https://musicbrainz.org/ws/2/recording?query={query}&limit=10&fmt=json",
             ct
         );
-    }
-
-    private async Task<string?> LabelOfAsync(string releaseId, CancellationToken ct)
-    {
-        using var release = await GetJsonAsync(
-            $"https://musicbrainz.org/ws/2/release/{releaseId}?inc=labels&fmt=json",
-            ct
-        );
-
-        return release.RootElement.TryGetProperty("label-info", out var infos)
-            ? infos
-                .EnumerateArray()
-                .Select(info =>
-                    info.TryGetProperty("label", out var label)
-                    && label.ValueKind is JsonValueKind.Object
-                    && label.TryGetProperty("name", out var name)
-                        ? name.GetString()
-                        : null
-                )
-                .FirstOrDefault(name => name is { Length: > 0 } && name != NoLabel)
-            : null;
     }
 
     /// <summary>The cover's file name in the covers folder; null when the release has no front cover.</summary>

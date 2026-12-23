@@ -34,6 +34,40 @@ public sealed class StemTagReaderTests : IDisposable
     }
 
     [Fact]
+    public void The_year_tag_is_read()
+    {
+        Assert.Null(StemTagReader.Read(_path)?.Year);
+
+        using (var file = TagLib.File.Create(_path))
+        {
+            file.Tag.Year = 1982;
+            file.Save();
+        }
+
+        Assert.Equal(1982, StemTagReader.Read(_path)?.Year);
+    }
+
+    [Fact]
+    public void Tags_saved_before_the_year_was_read_are_read_again()
+    {
+        var cache = Path.Combine(Path.GetDirectoryName(_path)!, "stem-tags.json");
+        Title("Real");
+        var info = new FileInfo(_path);
+        File.WriteAllText(
+            cache,
+            $$"""
+            {"entries":[{"path":{{System.Text.Json.JsonSerializer.Serialize(
+                _path
+            )}},"length":{{info.Length}},"written":"{{info.LastWriteTimeUtc:O}}","title":"Kept"}]}
+            """
+        );
+
+        StemTagReader.Load(cache);
+
+        Assert.Equal("Real", StemTagReader.Read(_path)?.Title);
+    }
+
+    [Fact]
     public void A_deleted_file_reads_as_nothing()
     {
         Title("Gone");
@@ -55,7 +89,7 @@ public sealed class StemTagReaderTests : IDisposable
             $$"""
             {"entries":[{"path":{{System.Text.Json.JsonSerializer.Serialize(
                 _path
-            )}},"length":{{info.Length}},"written":"{{info.LastWriteTimeUtc:O}}","title":"Kept","comment":"stemforge/0.3.1.0 | preset: Drums | source: https://www.youtube.com/watch?v=dQw4w9WgXcQ"}]}
+            )}},"length":{{info.Length}},"written":"{{info.LastWriteTimeUtc:O}}","title":"Kept","year":0,"comment":"stemforge/0.3.1.0 | preset: Drums | source: https://www.youtube.com/watch?v=dQw4w9WgXcQ"}]}
             """
         );
 
@@ -76,7 +110,7 @@ public sealed class StemTagReaderTests : IDisposable
             $$"""
             {"entries":[{"path":{{System.Text.Json.JsonSerializer.Serialize(
                 _path
-            )}},"length":{{info.Length}},"written":"{{info.LastWriteTimeUtc:O}}","title":"Kept"}]}
+            )}},"length":{{info.Length}},"written":"{{info.LastWriteTimeUtc:O}}","title":"Kept","year":0}]}
             """
         );
         StemTagReader.Load(cache);

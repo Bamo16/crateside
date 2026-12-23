@@ -3584,12 +3584,6 @@
             ],
             "format": "int32"
           },
-          "label": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
           "releaseType": {
             "type": [
               "null",
@@ -6240,6 +6234,16 @@
               "string"
             ],
             "description": "The key Ableton holds on this file — from the tag store while staged, from its index once\r\nin the library (ADR 0013) — or null when it holds none."
+          },
+          "tagYear": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The year in the file's tags; null when it has none.",
+            "format": "int32"
           },
           "isKeyTagged": {
             "type": "boolean",

@@ -95,3 +95,33 @@ those tags are expected on them and the fill narrows to what a download lacks.
   or none recorded (every cover kept before this change), looks again, once. So a MusicBrainz cover
   kept before the embedded cover won (Sireneh, `I-S_KVXMyjg`) gives way, while a track whose audio
   has no usable picture is not probed on each request.
+
+## Amended, 2026-12-23: the year is the earliest of the source's and MusicBrainz's, and no label is filled
+
+**The year** is the earliest release year among what the source said, the year tags of the track's
+files and the fill. A tie goes to the source. An upload date is not a release year, and a year before
+1890 or past next year is dropped. This replaces "the source wins" for the year only; album, label
+tag and cover are unchanged. crateside now reads the files' year tag, so a year StemForge writes into
+a YouTube download counts.
+
+Measured on 2026-12-23 over the 596 YouTube uploads in Bamo's library, with `stemforge-cli fill-tags
+--dry-run` for yt-dlp's year and the ledger for MusicBrainz's: 337 have both, 256 agree and 81
+differ. 215 have only yt-dlp's year, 19 only MusicBrainz's, 25 neither. On the 62 differing songs
+whose year is well known (judged from general knowledge, not a second database):
+
+| rule | exact | within a year | off by 5 or more |
+|---|---|---|---|
+| earliest of the two | 45 | 54 | 5 |
+| yt-dlp first | 33 | 46 | 12 |
+| MusicBrainz first | 24 | 39 | 16 |
+
+yt-dlp errs late on remasters and compilations (N.W.A – *Straight Outta Compton*, `9OJStAZz1bc`:
+2002 against 1988); MusicBrainz errs late when the length match lands on a reissue (Chamillionaire –
+*Ridin'*, `F_TuSBUXgmE`: 2020 against 2005). Neither often errs early. Where it does, a later version
+is dated by its original (Gloria Gaynor's 1982 *Never Can Say Goodbye* as 1974).
+
+**No label is taken from MusicBrainz**, asked for or shown; a label tag in a file still shows. 285 of
+356 matched library songs had one. Most of a sample of 40 were plausible, some were a licensee or a
+parent company, and under an unchanged rule 92 of 436 recordings gave a different earliest release a
+few days after the fill (2026-12-07), so the label moves with MusicBrainz's data. Nobody needs it
+enough to check it. The ledger's `Label` column stays, unwritten.

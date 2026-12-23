@@ -120,7 +120,13 @@ public sealed record TrackRow
     /// <summary>The release in short phrases for a header line, from the source and MusicBrainz together.</summary>
     [JsonIgnore]
     public IReadOnlyList<string> ReleaseLine =>
-        MusicBrainz.ReleaseLine.Describe(Release, ReleaseFill);
+        MusicBrainz.ReleaseLine.Describe(Release, TagYears, ReleaseFill);
+
+    /// <summary>The year the song came out, from its source, its files' tags and MusicBrainz (ADR 0118).</summary>
+    [JsonIgnore]
+    public int? ReleaseYear => MusicBrainz.ReleaseLine.YearOf(Release, TagYears, ReleaseFill)?.Year;
+
+    private IEnumerable<int?> TagYears => Samples.Select(sample => sample.TagYear);
 
     /// <summary>The names the search compares, folded when the row is built; null reads them on demand.</summary>
     internal SearchNames? SearchNames { get; init; }
@@ -728,6 +734,9 @@ public sealed record TrackSample
     /// in the library (ADR 0013) — or null when it holds none.
     /// </summary>
     public string? AbletonKey { get; init; }
+
+    /// <summary>The year in the file's tags; null when it has none.</summary>
+    public int? TagYear { get; init; }
 
     /// <summary>Whether Ableton has a key on the file.</summary>
     public bool IsKeyTagged => AbletonKey is not null;

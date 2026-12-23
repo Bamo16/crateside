@@ -293,6 +293,8 @@ internal sealed class ReleaseFillRow
     public string? RecordingId { get; set; }
     public string? ReleaseId { get; set; }
     public int? Year { get; set; }
+
+    // Not written since ADR 0118's label was dropped; kept so no migration is needed.
     public string? Label { get; set; }
     public string? ReleaseType { get; set; }
     public string? CoverFile { get; set; }

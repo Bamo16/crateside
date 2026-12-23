@@ -316,7 +316,7 @@
         </div>;
 
     /// <summary>The year, where the release has one; the rest of the release line goes to the rail.</summary>
-    private int? Year => _row?.Release?.ReleaseYear ?? _row?.ReleaseFill?.Year;
+    private int? Year => _row?.ReleaseYear;
 
     private IReadOnlyList<string> ReleaseFacts =>
         [.. _row?.ReleaseLine.Where(phrase => Year is not { } year || !phrase.StartsWith(year.ToString(), StringComparison.Ordinal)) ?? []];

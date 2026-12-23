@@ -7,25 +7,69 @@ public static class ReleaseLine
 {
     public const string FromMusicBrainz = "(from MusicBrainz)";
 
+    private const int FirstRecordedYear = 1890;
+
     /// <summary>
-    /// The release in short phrases for a header line: the source's value wins, an upload date counts
-    /// as no year, and a field filled from MusicBrainz says so.
+    /// The release in short phrases for a header line: the source's album and label tag, and the year
+    /// <see cref="YearOf"/> picks. A year filled from MusicBrainz says so.
     /// </summary>
-    public static IReadOnlyList<string> Describe(Release? source, ReleaseFill? fill)
+    public static IReadOnlyList<string> Describe(
+        Release? source,
+        IEnumerable<int?> tagYears,
+        ReleaseFill? fill
+    )
     {
         var own = source ?? new Release();
-        var filledYear = own.ReleaseYear is null && fill is { Year: { } };
+        var year = YearOf(source, tagYears, fill);
+        var shown = year switch
+        {
+            { FromMusicBrainz: false, Year: var sourced } => own with
+            {
+                Year = sourced,
+                YearKind = YearKind.Release,
+            },
+            { FromMusicBrainz: true } => own with { Year = null, YearKind = null },
+            null => own,
+        };
 
         return
         [
-            .. (filledYear ? own with { Year = null, YearKind = null } : own).Describe(),
+            .. shown.Describe(),
             .. new[]
             {
-                filledYear ? $"{fill!.Year} {FromMusicBrainz}" : null,
-                own is { Organization: { Length: > 0 } organization } ? $"label {organization}"
-                : fill is { Label: { Length: > 0 } label } ? $"label {label} {FromMusicBrainz}"
-                : null,
+                year is { FromMusicBrainz: true } filled
+                    ? $"{filled.Year} {FromMusicBrainz}"
+                    : null,
+                own is { Organization: { Length: > 0 } organization }
+                    ? $"label {organization}"
+                    : null,
             }.OfType<string>(),
         ];
     }
+
+    /// <summary>
+    /// The earliest release year among the source's, its files' tags and MusicBrainz's, a tie going
+    /// to the source; an upload date is not a release year (ADR 0118).
+    /// </summary>
+    public static ReleaseYear? YearOf(
+        Release? source,
+        IEnumerable<int?> tagYears,
+        ReleaseFill? fill
+    )
+    {
+        var latest = DateTime.UtcNow.Year + 1;
+        bool IsCredible(int? year) => year >= FirstRecordedYear && year <= latest;
+
+        var sourced = tagYears.Append(source?.ReleaseYear).Where(IsCredible).Min();
+
+        return fill?.Year is { } filled
+            && IsCredible(filled)
+            && (sourced is null || filled < sourced)
+                ? new ReleaseYear(filled, true)
+            : sourced is { } own ? new ReleaseYear(own, false)
+            : null;
+    }
 }
+
+/// <summary>A release year and whether MusicBrainz is where it came from.</summary>
+public sealed record ReleaseYear(int Year, bool FromMusicBrainz);
