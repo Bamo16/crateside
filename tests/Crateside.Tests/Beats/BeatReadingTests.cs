@@ -311,6 +311,28 @@ public sealed class BeatReadingTests
     }
 
     [Fact]
+    public void The_final_frame_printed_by_the_1_11_0_release_is_read()
+    {
+        var text = File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "beatdetect-1.11.0-final-frame.txt")
+        );
+        Assert.Contains("lavfi.beatdetect.version=1.11.0", text);
+
+        var detected = BeatReader.Parse(text);
+
+        Assert.Equal(119.99261, detected.Bpm);
+        Assert.Equal(0.686, detected.Confidence);
+        Assert.Equal(500.0308, detected.BeatIntervalMs);
+        Assert.Equal(488.53, detected.BeatOffsetMs);
+        Assert.Equal(488.53, detected.DownbeatOffsetMs);
+        Assert.Equal(0.381, detected.DownbeatConfidence);
+        Assert.Equal(4, detected.BeatsPerBar);
+        Assert.Equal(new BeatCandidate(119.921, 0.725, 459.2), detected.Candidates[1]);
+        Assert.Equal(5, detected.Candidates.Count);
+        Assert.Equal([new TempoSegment(0, 39975, 119.99261)], detected.Segments);
+    }
+
+    [Fact]
     public void Keys_the_parser_does_not_know_are_ignored() =>
         Assert.Equal(
             120,
