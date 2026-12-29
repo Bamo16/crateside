@@ -149,11 +149,13 @@ public sealed class BackingRunner(
     /// </summary>
     /// <param name="index">Live's index of the root, which holds an addition before the store does; null reads the store alone.</param>
     /// <param name="writtenOf">A song's keywords crateside has written; an owned keyword outside it is the person's.</param>
+    /// <param name="seenWithoutOf">A song's files seen without a keyword it no longer wants; that keyword there is the person's.</param>
     public IReadOnlyList<LiveEdit> LiveEdits(
         string root,
         KeyLedger ledger,
         FolderInfo? index,
-        Func<string, IReadOnlySet<string>> writtenOf
+        Func<string, IReadOnlySet<string>> writtenOf,
+        Func<string, IReadOnlySet<string>>? seenWithoutOf = null
     )
     {
         if (!Directory.Exists(root))
@@ -191,12 +193,17 @@ public sealed class BackingRunner(
             var song = ledger.SongFor(trackKey) ?? trackKey;
             var stem = $"{trackKey}|{provenance.Preset ?? provenance.Model ?? provenance.Label}";
             var written = writtenOf(song);
+            var cleared = seenWithoutOf?.Invoke(song);
 
             edits.AddRange(
                 present
                     .Where(keyword =>
                         IsDescriptive(keyword)
-                        && (VocalVocabulary.IsKeyword(keyword) || !written.Contains(keyword))
+                        && (
+                            VocalVocabulary.IsKeyword(keyword)
+                            || !written.Contains(keyword)
+                            || cleared?.Contains(SeenEntries.Of(path, keyword)) is true
+                        )
                     )
                     .Select(keyword => new LiveEdit(song, stem, keyword, Removed: false))
             );
@@ -211,6 +218,71 @@ public sealed class BackingRunner(
         }
 
         return edits;
+    }
+
+    /// <summary>
+    /// The files that hold none of a keyword their song no longer wants, in the tag store and in Live's
+    /// index alike. Only where the index has followed the store does a later appearance say the person
+    /// added it (ADR 0131).
+    /// </summary>
+    /// <param name="index">Live's index of the root; null, one that could not be read, sees nothing.</param>
+    public IReadOnlyList<SeenFile> SeenWithout(
+        string root,
+        KeyLedger ledger,
+        FolderInfo? index,
+        Func<string, IReadOnlyList<string>> retiredOf
+    )
+    {
+        if (index is null || !Directory.Exists(root))
+            return [];
+
+        FolderInfo backed;
+
+        try
+        {
+            backed = folderInfo.Read(root);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+
+        var seen = new List<SeenFile>();
+
+        foreach (var path in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+        {
+            if (
+                !SampleFiles.IsAudio(path)
+                || ProvenanceOf(path) is not { SourceTrackKey: { } trackKey }
+            )
+                continue;
+
+            var song = ledger.SongFor(trackKey) ?? trackKey;
+            var retired = retiredOf(song);
+
+            if (retired.Count is 0)
+                continue;
+
+            var stored = backed.TryGet(path, out var held) ? Owned(held) : [];
+
+            // A root Live does not index has only its store to say what a file holds.
+            if (
+                index.Entries.Count > 0
+                && (!index.TryGet(path, out var indexed) || !stored.SetEquals(Owned(indexed)))
+            )
+                continue;
+
+            seen.AddRange(
+                retired
+                    .Where(keyword => !stored.Contains(keyword))
+                    .Select(keyword => new SeenFile(song, path, keyword))
+            );
+        }
+
+        return seen;
+
+        static HashSet<string> Owned(FileTags tags) =>
+            tags.Keywords.Where(IsOwned).ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>

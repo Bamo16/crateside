@@ -222,6 +222,48 @@ public sealed class GenreStore(LedgerStore ledger)
         }
     }
 
+    /// <summary>
+    /// Keeps which files were seen without a genre no longer wanted, so one that turns up there again is
+    /// the person's (ADR 0131); an entry for a genre wanted again is dropped.
+    /// </summary>
+    public void SeeWithout(ILookup<string, string> seen)
+    {
+        lock (_gate)
+        {
+            var records = _cached ??= Load();
+            var changed = records
+                .Values.Select(record =>
+                    (
+                        Record: record,
+                        Entries: SeenEntries.Kept(
+                            record.SeenWithout,
+                            seen[record.Song],
+                            record.Retired.Select(GenreVocabulary.Keyword)
+                        )
+                    )
+                )
+                .Where(song => !song.Entries.SequenceEqual(song.Record.SeenWithout))
+                .Select(song => song.Record with { SeenWithout = song.Entries })
+                .ToArray();
+
+            if (changed.Length is 0)
+                return;
+
+            foreach (var record in changed)
+                records[record.Song] = record;
+
+            ledger.Save(context =>
+            {
+                foreach (var record in changed)
+                    context.Upsert(
+                        context.Genres,
+                        row => row.Song == record.Song,
+                        GenreRow.From(record)
+                    );
+            });
+        }
+    }
+
     /// <summary>The records as <see cref="FollowSongs"/> would leave them, without saving.</summary>
     public IReadOnlyDictionary<string, GenreRecord> ReadFollowed(Func<string, string?> songFor)
     {
@@ -298,6 +340,7 @@ public sealed class GenreStore(LedgerStore ledger)
             Tagged = [.. held.Tagged.Union(moved.Tagged)],
             Rejected = [.. held.Rejected.Union(moved.Rejected)],
             RemovalsSeen = [.. held.RemovalsSeen.Union(moved.RemovalsSeen)],
+            SeenWithout = [.. held.SeenWithout.Union(moved.SeenWithout)],
         };
     }
 
@@ -361,6 +404,9 @@ public sealed record GenreRecord
 
     /// <summary>Each removal already acted on, per stem file, so a choice made since is not undone by the same removal.</summary>
     public IReadOnlyList<string> RemovalsSeen { get; init; } = [];
+
+    /// <summary>Each file and keyword seen without a genre crateside no longer wants.</summary>
+    public IReadOnlyList<string> SeenWithout { get; init; } = [];
 
     /// <summary>Where each of the person's genres was given. A genre of theirs it does not name was kept before this was recorded (#193).</summary>
     public IReadOnlyDictionary<string, AnswerOrigin> Origins { get; init; } =

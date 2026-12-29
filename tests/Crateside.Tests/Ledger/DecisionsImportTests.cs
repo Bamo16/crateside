@@ -96,6 +96,7 @@ public sealed class DecisionsImportTests : IDisposable
                     Tagged = [],
                     Rejected = [],
                     RemovalsSeen = [],
+                    SeenWithout = [],
                     Origins = actual.Origins,
                 },
                 actual with
@@ -105,6 +106,7 @@ public sealed class DecisionsImportTests : IDisposable
                     Tagged = [],
                     Rejected = [],
                     RemovalsSeen = [],
+                    SeenWithout = [],
                 }
             );
             Assert.Empty(actual.Origins);

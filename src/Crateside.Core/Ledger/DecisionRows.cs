@@ -127,6 +127,7 @@ internal sealed class GenreRow
 
     public string Rejected { get; set; } = "[]";
     public string RemovalsSeen { get; set; } = "[]";
+    public string SeenWithout { get; set; } = "[]";
 
     /// <summary>Where each of the person's genres was given, as a JSON object by genre; a genre it does not name is unknown (#193).</summary>
     public string Origins { get; set; } = "{}";
@@ -144,6 +145,7 @@ internal sealed class GenreRow
             Tagged = Json(record.Tagged),
             Rejected = Json(record.Rejected),
             RemovalsSeen = Json(record.RemovalsSeen),
+            SeenWithout = Json(record.SeenWithout),
             Origins = JsonSerializer.Serialize(
                 record.Origins.ToDictionary(
                     pair => pair.Key,
@@ -166,6 +168,7 @@ internal sealed class GenreRow
             Tagged = List(Tagged),
             Rejected = List(Rejected),
             RemovalsSeen = List(RemovalsSeen),
+            SeenWithout = List(SeenWithout),
             Origins = (
                 JsonSerializer.Deserialize(
                     Origins,
@@ -201,6 +204,7 @@ internal sealed class FamiliarityRow
 
     public string Rejected { get; set; } = "[]";
     public string RemovalsSeen { get; set; } = "[]";
+    public string SeenWithout { get; set; } = "[]";
 
     public static FamiliarityRow From(FamiliarityRecord record) =>
         new()
@@ -216,6 +220,7 @@ internal sealed class FamiliarityRow
             Tagged = Json(record.Tagged),
             Rejected = Json(record.Rejected),
             RemovalsSeen = Json(record.RemovalsSeen),
+            SeenWithout = Json(record.SeenWithout),
         };
 
     public FamiliarityRecord ToRecord() =>
@@ -232,6 +237,7 @@ internal sealed class FamiliarityRow
             Tagged = List(Tagged),
             Rejected = List(Rejected),
             RemovalsSeen = List(RemovalsSeen),
+            SeenWithout = List(SeenWithout),
         };
 
     private static string Json(IReadOnlyList<string> values) =>

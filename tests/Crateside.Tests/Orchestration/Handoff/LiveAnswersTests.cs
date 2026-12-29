@@ -358,6 +358,89 @@ public sealed class LiveAnswersTests : IDisposable
         Assert.Equal(["Key|C", "Type|Vocal"], Keywords(Vocal));
     }
 
+    [Fact]
+    public void A_genre_crateside_no_longer_wants_is_the_persons_when_added_again()
+    {
+        DropPop();
+        Store(Instrumental, "Key|A", "Key|Minor");
+        Store(Vocal, "Key|A", "Key|Minor", "Genres|Pop");
+
+        Pass();
+        Assert.DoesNotContain("Genres|Pop", Keywords(Vocal));
+        Pass();
+        Store(Vocal, "Key|A", "Key|Minor", "Genres|Pop");
+        Pass();
+
+        Assert.Equal(["Jazz", "Pop"], _genres.Read()[Song].Genres);
+        Assert.Contains("Genres|Pop", Keywords(Vocal));
+        Assert.Contains("Genres|Pop", Keywords(Instrumental));
+        Assert.Empty(_genres.Read()[Song].SeenWithout);
+    }
+
+    [Fact]
+    public void A_familiarity_crateside_no_longer_wants_is_the_persons_when_added_again()
+    {
+        Measure(listeners: 5000, pageviews: 30000);
+        _familiarity.Settle(Song, "Niche");
+        Store(Vocal, "Key|A", "Key|Minor", "Familiarity|Mainstream");
+
+        Pass();
+        Pass();
+        Store(Vocal, "Key|A", "Key|Minor", "Familiarity|Niche", "Familiarity|Mainstream");
+        Pass();
+
+        Assert.Equal("Mainstream", _familiarity.Read()[Song].Settled);
+        Assert.Equal(AnswerOrigin.Live, _familiarity.Read()[Song].SettledOrigin);
+    }
+
+    [Fact]
+    public void A_leftover_Lives_index_still_holds_is_not_taken_for_an_answer()
+    {
+        DropPop();
+        Store(Vocal, "Key|A", "Key|Minor");
+        Store(Instrumental, "Key|A", "Key|Minor");
+        var stale = new FolderInfo(
+            _root,
+            [new() { RelativePath = Vocal, Keywords = ["Key|A", "Key|Minor", "Genres|Pop"] }]
+        );
+
+        Pass(stale);
+        Pass(stale);
+
+        Assert.Equal(["Jazz"], _genres.Read()[Song].Genres);
+    }
+
+    [Fact]
+    public void A_leftover_never_seen_gone_is_taken_off_and_not_adopted()
+    {
+        DropPop();
+        Store(Vocal, "Key|A", "Key|Minor", "Genres|Pop");
+
+        Pass();
+
+        Assert.Equal(["Jazz"], _genres.Read()[Song].Genres);
+        Assert.DoesNotContain("Genres|Pop", Keywords(Vocal));
+    }
+
+    private void DropPop()
+    {
+        _genres.Hear(Song, new GenreHearing(["pop"], null), At);
+        _genres.MarkTagged([(Song, ["Pop"])]);
+        _genres.Hear(Song, new GenreHearing(["jazz"], null), At);
+    }
+
+    /// <summary>One pass in the worker's order.</summary>
+    private void Pass(FolderInfo? index = null)
+    {
+        var seen = index ?? new FolderInfo(_root, []);
+
+        _answers.Record(
+            _runner.LiveEdits(_root, Ledger(), index, _answers.WrittenFor, _answers.SeenWithout)
+        );
+        _answers.SeeWithout(_runner.SeenWithout(_root, Ledger(), seen, _answers.RetiredFor));
+        Back();
+    }
+
     private void Keyed(string confidence, string mode = "aeolian", bool backKeys = true) =>
         _runner.Run(_root, Ledger(confidence, mode), backKeys: backKeys);
 

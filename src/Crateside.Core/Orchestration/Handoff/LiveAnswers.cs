@@ -41,6 +41,43 @@ public sealed class LiveAnswers(
         );
     }
 
+    /// <summary>The song's genres and familiarity crateside wrote before and no longer wants, as keywords.</summary>
+    public IReadOnlyList<string> RetiredFor(string song) =>
+        [
+            .. genres.Read().GetValueOrDefault(song)?.Retired.Select(GenreVocabulary.Keyword) ?? [],
+            .. familiarity
+                .Read()
+                .GetValueOrDefault(song)
+                ?.Retired.Select(FamiliarityVocabulary.Keyword)
+                ?? [],
+        ];
+
+    /// <summary>
+    /// The files seen without a keyword the song still does not want, as <see cref="SeenEntries"/> names
+    /// them: the keyword on one of them is the person's, not crateside's leftover (ADR 0131).
+    /// </summary>
+    public IReadOnlySet<string> SeenWithout(string song)
+    {
+        var retired = RetiredFor(song);
+
+        return (genres.Read().GetValueOrDefault(song)?.SeenWithout ?? [])
+            .Concat(familiarity.Read().GetValueOrDefault(song)?.SeenWithout ?? [])
+            .Where(entry => retired.Any(keyword => SeenEntries.IsOf(entry, keyword)))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    public void SeeWithout(IEnumerable<SeenFile> seen)
+    {
+        var entries = seen.ToLookup(
+            file => file.Song,
+            file => SeenEntries.Of(file.Path, file.Keyword),
+            StringComparer.OrdinalIgnoreCase
+        );
+
+        genres.SeeWithout(entries);
+        familiarity.SeeWithout(entries);
+    }
+
     /// <summary>Records each edit as the person's answer; returns how many changed something.</summary>
     public int Record(IEnumerable<LiveEdit> edits)
     {

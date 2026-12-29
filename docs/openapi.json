@@ -2004,6 +2004,13 @@
               "type": "string"
             },
             "description": "Each removal already acted on, per stem file, so a choice made since is not undone by the same removal."
+          },
+          "seenWithout": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Each file and keyword seen without a value crateside no longer wants."
           }
         },
         "description": "One song's familiarity: measured, settled, or both."
@@ -2258,6 +2265,13 @@
               "type": "string"
             },
             "description": "Each removal already acted on, per stem file, so a choice made since is not undone by the same removal."
+          },
+          "seenWithout": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Each file and keyword seen without a genre crateside no longer wants."
           },
           "origins": {
             "type": "object",

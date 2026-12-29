@@ -121,6 +121,7 @@ public sealed class BackingWorker(
 
         // Before anything is written, so an answer given in Live outranks what this pass would write.
         RecordLiveAnswers(ledger, libraryIndex);
+        SeeRetiredGone(ledger, libraryIndex);
         SettleMeters(ledger, libraryIndex);
         MarkOddFromWarps(ledger);
 
@@ -240,12 +241,39 @@ public sealed class BackingWorker(
         }
     }
 
+    /// <summary>Before this pass writes, so what it reads is what Live has had time to follow.</summary>
+    private void SeeRetiredGone(KeyLedger ledger, FolderInfo? libraryIndex) =>
+        answers.SeeWithout(
+            runner
+                .SeenWithout(_paths.LibraryFolder, ledger, libraryIndex, answers.RetiredFor)
+                .Concat(
+                    runner.SeenWithout(
+                        _paths.StagingFolder,
+                        ledger,
+                        ReadIndex(_paths.StagingFolder),
+                        answers.RetiredFor
+                    )
+                )
+        );
+
     private void RecordLiveAnswers(KeyLedger ledger, FolderInfo? libraryIndex)
     {
         var edits = runner
-            .LiveEdits(_paths.LibraryFolder, ledger, libraryIndex, answers.WrittenFor)
+            .LiveEdits(
+                _paths.LibraryFolder,
+                ledger,
+                libraryIndex,
+                answers.WrittenFor,
+                answers.SeenWithout
+            )
             .Concat(
-                runner.LiveEdits(_paths.StagingFolder, ledger, index: null, answers.WrittenFor)
+                runner.LiveEdits(
+                    _paths.StagingFolder,
+                    ledger,
+                    index: null,
+                    answers.WrittenFor,
+                    answers.SeenWithout
+                )
             );
 
         var recorded = answers.Record(edits);
@@ -288,11 +316,13 @@ public sealed class BackingWorker(
     }
 
     // Null when it cannot be read: read as empty, an imported file would lose its Collections.
-    private FolderInfo? ReadLibraryIndex()
+    private FolderInfo? ReadLibraryIndex() => ReadIndex(_paths.LibraryFolder);
+
+    private FolderInfo? ReadIndex(string root)
     {
         try
         {
-            return index.Read(_paths.LibraryFolder);
+            return index.Read(root);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
