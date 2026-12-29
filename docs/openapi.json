@@ -1863,6 +1863,14 @@
               "string"
             ]
           },
+          "readAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the page was read; null for a copy made before readings were timed (ADR 0132).",
+            "format": "date-time"
+          },
           "tab": {
             "oneOf": [
               {
@@ -2165,6 +2173,20 @@
             ],
             "description": "The share of the synced video, 0 to 1, that the sections synced to it span together; null when none is.",
             "format": "double"
+          },
+          "lastEdited": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the page was last edited, and by whom, as the site states them (ADR 0132).",
+            "format": "date-time"
+          },
+          "lastEditor": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "isThin": {
             "type": "boolean",

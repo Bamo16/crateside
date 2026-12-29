@@ -431,7 +431,19 @@ public static class ServiceRegistration
         services.AddSingleton<PageChoiceStore>();
         services.AddSingleton<PageChoices>();
         services.AddSingleton<PageFacts>();
+        services.AddSingleton<TaggedVerdicts>();
+        services.AddSingleton<SpacedPageClients>(sp => new(sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(sp => new PageChecks(
+            sp.GetRequiredService<LedgerStore>(),
+            new SourcePages(
+                sp.GetRequiredService<SpacedPageClients>(),
+                sp.GetRequiredService<TimeProvider>()
+            ),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<TaggedVerdicts>().Mark
+        ));
         services.AddHostedService<VerdictBasisWorker>();
+        services.AddHostedService<PageCheckWorker>();
         services.AddSingleton<PersonsKey>();
         services.AddSingleton<JudgeSessions>();
         services.AddSingleton<JudgeDetection>();

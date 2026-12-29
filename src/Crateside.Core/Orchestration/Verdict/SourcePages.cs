@@ -44,8 +44,11 @@ public interface ISourcePages
 /// Hooktheory, Musicnotes and Ultimate Guitar by artist and title: one request a site, two for
 /// Musicnotes, whose search carries no key.
 /// </summary>
-public sealed partial class SourcePages(IHttpClientFactory clients) : ISourcePages
+public sealed partial class SourcePages(IHttpClientFactory clients, TimeProvider? clock = null)
+    : ISourcePages
 {
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
     public const string ClientName = "source-pages";
 
     private const int MaxPassed = 20;
@@ -81,8 +84,7 @@ public sealed partial class SourcePages(IHttpClientFactory clients) : ISourcePag
     )
     {
         var bare = BareTitle(title);
-
-        return
+        IReadOnlyList<SiteLookup> found =
         [
             await LookUpAsync(
                 "Hooktheory",
@@ -91,7 +93,60 @@ public sealed partial class SourcePages(IHttpClientFactory clients) : ISourcePag
             await LookUpAsync("Musicnotes", () => MusicnotesAsync(artist, bare, ct)),
             await LookUpAsync("Ultimate Guitar", () => UltimateGuitarAsync(artist, bare, ct)),
         ];
+        var at = _clock.GetUtcNow();
+
+        return
+        [
+            .. found.Select(site =>
+                site with
+                {
+                    Pages = [.. site.Pages.Select(page => page with { ReadAt = at })],
+                    Candidates = site.Candidates is { } candidates
+                        ? [.. candidates.Select(page => page with { ReadAt = at })]
+                        : null,
+                }
+            ),
+        ];
     }
+
+    /// <summary>A TheoryTab checked against its last edit date; a refusal or an unreachable site throws.</summary>
+    public async Task<PageCheckRead> CheckHooktheoryAsync(
+        string address,
+        DateTimeOffset? storedEdit,
+        CancellationToken ct = default
+    )
+    {
+        if (
+            CountedAddress(address) is not PageAddress.Counted("Hooktheory", var url)
+            || await GetAsync(url, ct) is not { } page
+            || HooktheoryPageReader.Read(page) is not { Sections.Count: > 0 } song
+        )
+            return new PageCheckRead.Nothing();
+
+        if (
+            storedEdit is { } stored
+            && song.Contributors?.LastEditor?.Date == stored.ToUnixTimeMilliseconds()
+        )
+            return new PageCheckRead.Unchanged();
+
+        Dictionary<string, string> scores = [];
+
+        foreach (var section in song.Sections)
+        {
+            if (await GetAsync(ScoreUrl(section.Hash!), ct) is { } body)
+                scores[section.Hash!] = body;
+        }
+
+        return new PageCheckRead.Read(
+            HooktheoryPage(url, page, scores) with
+            {
+                ReadAt = _clock.GetUtcNow(),
+            }
+        );
+    }
+
+    private static string ScoreUrl(string hash) =>
+        $"https://api.hooktheory.com/v1/songs/public/{hash}?fields=ID,xmlData,song,jsonData";
 
     internal static string BareTitle(string title) =>
         PartTail.Replace(BracketedTail.Replace(title, string.Empty), string.Empty).Trim()
@@ -461,10 +516,7 @@ public sealed partial class SourcePages(IHttpClientFactory clients) : ISourcePag
     {
         try
         {
-            return await GetAsync(
-                $"https://api.hooktheory.com/v1/songs/public/{hash}?fields=ID,xmlData,song,jsonData",
-                ct
-            );
+            return await GetAsync(ScoreUrl(hash), ct);
         }
         catch (Exception ex)
             when (ex
@@ -663,7 +715,7 @@ public sealed partial class SourcePages(IHttpClientFactory clients) : ISourcePag
                 { Keys: [] } => new PageFetch.Refused(
                     "That page states no key, so there is nothing in it for the rules to count."
                 ),
-                _ => new PageFetch.Found(page),
+                _ => new PageFetch.Found(page with { ReadAt = _clock.GetUtcNow() }),
             };
         }
         catch (Exception ex)
@@ -900,6 +952,10 @@ public sealed record FetchedPage
     public string? Arrangement { get; init; }
     public IReadOnlyList<PageKey> Keys { get; init; } = [];
     public string? Note { get; init; }
+
+    /// <summary>When the page was read; null for a copy made before readings were timed (ADR 0132).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? ReadAt { get; init; }
 
     /// <summary>A TheoryTab's contributors, sections and sync, where the page is one.</summary>
     public HooktheoryTab? Tab { get; init; }

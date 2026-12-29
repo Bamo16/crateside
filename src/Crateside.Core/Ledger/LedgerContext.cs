@@ -37,6 +37,14 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
 
     public DbSet<TaggedRunRow> TaggedRuns => Set<TaggedRunRow>();
 
+    public DbSet<PageReadingRow> PageReadings => Set<PageReadingRow>();
+
+    public DbSet<PageCheckRow> PageChecks => Set<PageCheckRow>();
+
+    public DbSet<PageSeenRow> PagesSeen => Set<PageSeenRow>();
+
+    public DbSet<RelatedRecordingRow> RelatedRecordings => Set<RelatedRecordingRow>();
+
     public DbSet<TrackInstructionRow> TrackInstructions => Set<TrackInstructionRow>();
 
     public DbSet<IntakeRow> Intake => Set<IntakeRow>();
@@ -62,6 +70,7 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
         conventions.Properties<DecidedBy>().HaveConversion<string>();
         conventions.Properties<PageChoiceKind>().HaveConversion<string>();
         conventions.Properties<TrackMark>().HaveConversion<string>();
+        conventions.Properties<RecordingRelation>().HaveConversion<string>();
         conventions.Properties<Lrclib.LrclibAnswer>().HaveConversion<string>();
         conventions.Properties<MusicBrainz.ReleaseFillOutcome>().HaveConversion<string>();
         // Round-trip text in UTC, so that ordering by the column is ordering in time.
@@ -213,6 +222,22 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
             tagged.HasKey(row => row.RunId);
             tagged.Property(row => row.RunId).ValueGeneratedNever();
         });
+
+        model.Entity<PageReadingRow>(reading => reading.ToTable("PageReadings"));
+
+        model.Entity<PageCheckRow>(check =>
+        {
+            check.ToTable("PageChecks");
+            check.HasKey(row => row.Url);
+        });
+
+        model.Entity<PageSeenRow>(seen =>
+        {
+            seen.ToTable("PageSeen");
+            seen.HasKey(row => new { row.TrackKey, row.Url });
+        });
+
+        model.Entity<RelatedRecordingRow>(related => related.ToTable("RelatedRecordings"));
 
         model.Entity<ReleaseFillRow>(fill =>
         {
@@ -488,6 +513,11 @@ internal sealed class SourceRow
 
     /// <summary>The labels of the sections the source covered; null when it did not say.</summary>
     public List<string>? Sections { get; set; }
+
+    /// <summary>How the judge said the page's recording relates to the track's; null for the track's own.</summary>
+    public RecordingRelation? Relation { get; set; }
+
+    public int? Shift { get; set; }
 }
 
 internal sealed class CandidateRow

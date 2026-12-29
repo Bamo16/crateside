@@ -21,7 +21,8 @@ public sealed class VerdictRunner(
     JudgeAvailability availability,
     PageLookups pages,
     IOptions<JudgeOptions> options,
-    ILogger<VerdictRunner> log
+    ILogger<VerdictRunner> log,
+    PageChecks? checks = null
 ) : IVerdictJudge
 {
     public const string VerdictFileName = "verdict.json";
@@ -41,6 +42,35 @@ public sealed class VerdictRunner(
         Action<JudgeStep> onStep,
         CancellationToken ct = default
     ) => RunAsync(order, direction, onStep, ct);
+
+    /// <summary>The pages the judge is handed, each TheoryTab among them checked for an edit first (ADR 0132).</summary>
+    internal async Task<IReadOnlyList<SiteLookup>> CheckedAsync(
+        string trackKey,
+        IReadOnlyList<SiteLookup> found,
+        CancellationToken ct
+    )
+    {
+        var lookups = pages.Effective(trackKey, found);
+
+        if (checks is null)
+            return lookups;
+
+        var outcome = await checks.CheckAsync(
+            lookups
+                .Where(site => site.Site is "Hooktheory")
+                .SelectMany(site => site.Pages.Concat(site.Candidates ?? []))
+                .Select(page => page.Url),
+            ct
+        );
+
+        if (outcome is PageCheckOutcome.Stopped stopped)
+            log.LogInformation(
+                "Pages could not be checked before judging: {Reason}",
+                stopped.Reason
+            );
+
+        return pages.Effective(trackKey, found);
+    }
 
     /// <summary>Judges one track, from the windows the user gave where there is a <paramref name="direction"/> (#116).</summary>
     public async Task<VerdictResult> RunAsync(
@@ -93,7 +123,7 @@ public sealed class VerdictRunner(
         File.Delete(verdictPath);
 
         var found = await pages.LookUpForJudgeAsync(order, ct);
-        var lookups = pages.Effective(order.TrackKey, found);
+        var lookups = await CheckedAsync(order.TrackKey, found, ct);
 
         step(new JudgeStep.Judging());
 

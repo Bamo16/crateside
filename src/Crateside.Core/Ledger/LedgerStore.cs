@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Crateside.Core.Audit;
+using Crateside.Core.Orchestration.Verdict;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -160,6 +161,73 @@ public sealed class LedgerStore : IDisposable
             return ids.Count;
         }
     }
+
+    /// <summary>Every checked page's last check, by normalized address.</summary>
+    internal Dictionary<
+        string,
+        (DateTimeOffset CheckedAt, DateTimeOffset? EditedAt)
+    > PageChecksByUrl() =>
+        Query(context =>
+            context
+                .PageChecks.AsNoTracking()
+                .ToDictionary(row => row.Url, row => (row.CheckedAt, row.EditedAt))
+        );
+
+    internal void SavePageCheck(string url, DateTimeOffset checkedAt, DateTimeOffset? editedAt) =>
+        Save(context =>
+            context.Upsert(
+                context.PageChecks,
+                row => row.Url == url,
+                new PageCheckRow
+                {
+                    Url = url,
+                    CheckedAt = checkedAt,
+                    EditedAt = editedAt,
+                }
+            )
+        );
+
+    /// <summary>Adds a reading of a page and drops the read ledger, since every basis that counts it may change.</summary>
+    internal void AddPageReading(string url, FetchedPage page, DateTimeOffset at)
+    {
+        Save(context =>
+            context.PageReadings.Add(
+                new PageReadingRow
+                {
+                    Url = url,
+                    At = at,
+                    Page = JsonSerializer.Serialize(
+                        page,
+                        SiteLookupJsonContext.Default.FetchedPage
+                    ),
+                }
+            )
+        );
+        Invalidate();
+    }
+
+    /// <summary>The newest reading a check made of each page, by normalized address.</summary>
+    internal Dictionary<string, FetchedPage> CheckedReadings() =>
+        Query(context =>
+        {
+            var newest = new Dictionary<string, FetchedPage>();
+
+            foreach (
+                var row in context.PageReadings.AsNoTracking().AsEnumerable().OrderBy(r => r.At)
+            )
+            {
+                if (
+                    JsonSerializer.Deserialize(
+                        row.Page,
+                        SiteLookupJsonContext.Default.FetchedPage
+                    ) is
+                    { } page
+                )
+                    newest[row.Url] = page;
+            }
+
+            return newest;
+        });
 
     /// <summary>Drops the read ledger so the next read derives every basis again, after a page choice or fetched page changes one.</summary>
     internal void Invalidate()

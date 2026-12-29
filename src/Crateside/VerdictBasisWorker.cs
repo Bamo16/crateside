@@ -1,7 +1,3 @@
-using AbleKit.Tags;
-using Crateside.Core;
-using Crateside.Core.Ableton;
-using Crateside.Core.Audit;
 using Crateside.Core.Ledger;
 using Crateside.Core.Orchestration.Verdict;
 using Crateside.Core.Watching;
@@ -14,10 +10,7 @@ namespace Crateside;
 /// </summary>
 public sealed class VerdictBasisWorker(
     PageFacts facts,
-    LedgerStore ledger,
-    CratesidePaths paths,
-    FileIndexReader index,
-    FolderInfoReader folderInfo,
+    TaggedVerdicts tagged,
     FileChanges changes,
     ILogger<VerdictBasisWorker> logger
 ) : BackgroundService
@@ -31,7 +24,7 @@ public sealed class VerdictBasisWorker(
         var listener = changes.Listen();
 
         // Before anything can change a basis: what the stems carry now was tagged under it.
-        MarkTagged();
+        tagged.Mark();
 
         try
         {
@@ -59,26 +52,7 @@ public sealed class VerdictBasisWorker(
                 return;
             }
 
-            MarkTagged();
-        }
-    }
-
-    private void MarkTagged()
-    {
-        try
-        {
-            var report = TagAudit.Run(
-                ledger.Read(),
-                [AuditRoot.Written(paths.StagingFolder), AuditRoot.Mirrored(paths.LibraryFolder)],
-                TagAudit.Using(index, folderInfo)
-            );
-
-            if (ledger.MarkTagged(report.Stems) is > 0 and var marked)
-                logger.LogInformation("Recorded {Count} verdicts as tagged", marked);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Which verdicts the stems are tagged with could not be read");
+            tagged.Mark();
         }
     }
 }

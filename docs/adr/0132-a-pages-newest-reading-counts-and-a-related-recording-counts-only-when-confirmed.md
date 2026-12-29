@@ -46,7 +46,7 @@ the original of a speed-up) as if they were the track's
   The worker waits a day before asking again; a judge session goes on with the readings held.
 - A page that is gone, or that reads with no key at all, adds no reading, so a change in the site's markup
   cannot empty every basis.
-- `Crateside:PageChecks=false` turns both kinds of check off, for a test or demo instance.
+- An instance with its workers off (`Workers:Disabled`, a demo or test instance) makes neither check.
 
 ## Page changed
 

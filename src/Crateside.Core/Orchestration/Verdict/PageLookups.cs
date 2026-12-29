@@ -116,7 +116,41 @@ public sealed class PageLookups(
 
     /// <summary>The pages as the rules and the judge are to read them: the lookup's, with the person's choices applied (ADR 0078).</summary>
     public IReadOnlyList<SiteLookup> Effective(string trackKey, IReadOnlyList<SiteLookup> found) =>
-        choices is null ? found : PageChoiceEffect.Apply(found, choices.ActiveFor(trackKey));
+        Newest(
+            choices is null ? found : PageChoiceEffect.Apply(found, choices.ActiveFor(trackKey))
+        );
+
+    /// <summary>Each page as a check last read it, where that is newer than the copy held (ADR 0132).</summary>
+    private IReadOnlyList<SiteLookup> Newest(IReadOnlyList<SiteLookup> lookups)
+    {
+        var readings = store.CheckedReadings();
+
+        if (readings.Count is 0)
+            return lookups;
+
+        FetchedPage Read(FetchedPage page) =>
+            readings.TryGetValue(VerdictBasisReader.Normal(page.Url), out var newest)
+            && !(page.ReadAt >= newest.ReadAt)
+                ? newest with
+                {
+                    Note = page.Note,
+                    Chosen = page.Chosen,
+                }
+                : page;
+
+        return
+        [
+            .. lookups.Select(site =>
+                site with
+                {
+                    Pages = [.. site.Pages.Select(Read)],
+                    Candidates = site.Candidates is { } candidates
+                        ? [.. candidates.Select(Read)]
+                        : null,
+                }
+            ),
+        ];
+    }
 
     /// <summary>What an earlier lookup kept for this track, or null when there is none.</summary>
     public IReadOnlyList<SiteLookup>? CachedFor(WorkOrder order) => CachedFor(order.TrackKey);

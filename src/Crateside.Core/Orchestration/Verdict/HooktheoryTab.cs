@@ -23,6 +23,11 @@ public sealed record HooktheoryTab
     /// <summary>The share of the synced video, 0 to 1, that the sections synced to it span together; null when none is.</summary>
     public double? Coverage { get; init; }
 
+    /// <summary>When the page was last edited, and by whom, as the site states them (ADR 0132).</summary>
+    public DateTimeOffset? LastEdited { get; init; }
+
+    public string? LastEditor { get; init; }
+
     /// <summary>One contributor and one or two sections; Rule 1 of the judge's prompt does not cap on such a page (ADR 0062).</summary>
     public bool IsThin => Contributors is [_] && Sections.Count is 1 or 2;
 }
@@ -112,6 +117,10 @@ internal static partial class HooktheoryPageReader
                 ),
             ],
             Sections = sections,
+            LastEdited = song.Contributors?.LastEditor?.Date is { } edited
+                ? DateTimeOffset.FromUnixTimeMilliseconds(edited)
+                : null,
+            LastEditor = song.Contributors?.LastEditor?.Name,
             AllKeys =
                 song.SectionStats is { } stats && stats.TryGetValue("all", out var all)
                     ? string.Join(", ", (all.AllKeys ?? []).Select(key => string.Join(' ', key)))
@@ -331,7 +340,12 @@ internal static partial class HooktheoryPageReader
 
     internal sealed record YoutubeDto(string? Id, double? SyncStart, double? SyncEnd);
 
-    internal sealed record ContributorsDto(IReadOnlyList<string>? Names);
+    internal sealed record ContributorsDto(IReadOnlyList<string>? Names)
+    {
+        public EditorDto? LastEditor { get; init; }
+    }
+
+    internal sealed record EditorDto(string? Name, long? Date);
 
     internal sealed record SectionStatsDto(IReadOnlyList<IReadOnlyList<string>>? AllKeys);
 }

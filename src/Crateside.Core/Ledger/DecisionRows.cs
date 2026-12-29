@@ -291,6 +291,45 @@ internal sealed class RefreshedPageRow
     public string Cited { get; set; } = "[]";
 }
 
+/// <summary>What a page stated when a check read it; only ever added (ADR 0132).</summary>
+internal sealed class PageReadingRow
+{
+    public long Id { get; set; }
+    public string Url { get; set; } = string.Empty;
+    public DateTimeOffset At { get; set; }
+
+    /// <summary>The fetched page, as JSON.</summary>
+    public string Page { get; set; } = string.Empty;
+}
+
+/// <summary>When a page was last checked, and the last edit date it had then (ADR 0132).</summary>
+internal sealed class PageCheckRow
+{
+    public string Url { get; set; } = string.Empty;
+    public DateTimeOffset CheckedAt { get; set; }
+    public DateTimeOffset? EditedAt { get; set; }
+}
+
+/// <summary>When the user last pressed Seen on a track's changed page (ADR 0132).</summary>
+internal sealed class PageSeenRow
+{
+    public string TrackKey { get; set; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
+    public DateTimeOffset At { get; set; }
+}
+
+/// <summary>A page the user confirmed is about a related recording (ADR 0132).</summary>
+internal sealed class RelatedRecordingRow
+{
+    public long Id { get; set; }
+    public string TrackKey { get; set; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
+    public RecordingRelation Relation { get; set; }
+    public int Shift { get; set; }
+    public DateTimeOffset At { get; set; }
+    public DateTimeOffset? UndoneAt { get; set; }
+}
+
 internal sealed class ReleaseFillRow
 {
     public string TrackKey { get; set; } = string.Empty;

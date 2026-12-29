@@ -14,7 +14,7 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229022520_TaggedRuns";
+    public override string LastMigrationId => "20261229040356_PageReadings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -227,6 +227,23 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
                 b.ToTable("MeasuringExclusions");
             });
 
+        modelBuilder.Entity("Crateside.Core.Ledger.PageCheckRow", b =>
+            {
+                b.Property<string>("Url")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CheckedAt")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("EditedAt")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Url");
+
+                b.ToTable("PageChecks");
+            });
+
         modelBuilder.Entity("Crateside.Core.Ledger.PageChoiceRow", b =>
             {
                 b.Property<long>("Id")
@@ -280,6 +297,46 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
                 b.ToTable("PageContributors");
             });
 
+        modelBuilder.Entity("Crateside.Core.Ledger.PageReadingRow", b =>
+            {
+                b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("At")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Page")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Url")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("PageReadings");
+            });
+
+        modelBuilder.Entity("Crateside.Core.Ledger.PageSeenRow", b =>
+            {
+                b.Property<string>("TrackKey")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Url")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("At")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("TrackKey", "Url");
+
+                b.ToTable("PageSeen");
+            });
+
         modelBuilder.Entity("Crateside.Core.Ledger.PlaylistSettingsRow", b =>
             {
                 b.Property<int>("Id")
@@ -325,6 +382,39 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
                 b.HasKey("TrackKey", "Origin");
 
                 b.ToTable("RefreshedPages");
+            });
+
+        modelBuilder.Entity("Crateside.Core.Ledger.RelatedRecordingRow", b =>
+            {
+                b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("At")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Relation")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Shift")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("TrackKey")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("UndoneAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Url")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("RelatedRecordings");
             });
 
         modelBuilder.Entity("Crateside.Core.Ledger.ReleaseFillRow", b =>
@@ -670,8 +760,14 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
                         b1.Property<string>("Note")
                             .HasColumnType("TEXT");
 
+                        b1.Property<string>("Relation")
+                            .HasColumnType("TEXT");
+
                         b1.PrimitiveCollection<string>("Sections")
                             .HasColumnType("TEXT");
+
+                        b1.Property<int?>("Shift")
+                            .HasColumnType("INTEGER");
 
                         b1.Property<string>("States")
                             .HasColumnType("TEXT");
