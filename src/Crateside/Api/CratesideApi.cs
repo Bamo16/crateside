@@ -128,9 +128,17 @@ public static class CratesideApi
                 "Confirm that a page is about a related recording, so it counts with its keys moved by the shift; recorded under who asked."
             );
         tracks
+            .MapPut("/{trackKey}/pages/own", OwnPageAsync)
+            .WithName("ConfirmOwnRecording")
+            .WithSummary(
+                "Say that a page proposed as a related recording is about the track's own, so it counts as any page does; taken back with DELETE pages/related; recorded under who asked."
+            );
+        tracks
             .MapDelete("/{trackKey}/pages/related", UnrelatePageAsync)
             .WithName("ClearRelatedRecording")
-            .WithSummary("Take back a confirmed related recording; recorded under who asked.");
+            .WithSummary(
+                "Take back a confirmed related recording, or that a page is the track's own; recorded under who asked."
+            );
 
         tracks
             .MapPost("/{trackKey}/measuring-exclusions", MarkNotFitAsync)
@@ -391,6 +399,16 @@ public static class CratesideApi
         IPageRequests pages,
         CancellationToken ct
     ) => ChangePageAsync(trackKey, tracks, row => pages.RelateAsync(row, request, ct), ct);
+
+    private static Task<
+        Results<Ok<PageRecorded>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > OwnPageAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        [FromBody] PageSeenRequest request,
+        TracksService tracks,
+        IPageRequests pages,
+        CancellationToken ct
+    ) => ChangePageAsync(trackKey, tracks, row => pages.OwnRecordingAsync(row, request, ct), ct);
 
     private static Task<
         Results<Ok<PageRecorded>, NotFound<ProblemDetails>, ProblemHttpResult>

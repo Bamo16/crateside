@@ -72,7 +72,8 @@ Actions (each records who asked, and is in the song's activity):
 |---|---|---|
 | *Seen* | `POST /api/tracks/{trackKey}/pages/seen` (`url`) | `summary` |
 | confirm a related recording | `PUT …/pages/related` (`url`, `relation`, `shift`) | `summary`; 409 with a reason when refused |
-| take it back | `DELETE …/pages/related` (`url`) | `summary` |
+| *This recording*, on a proposed page | `PUT …/pages/own` (`url`); the page then has `ownRecording` true and no `related` | `summary`; 409 when the page is not proposed |
+| take either back | `DELETE …/pages/related` (`url`) | `summary` |
 
 ## States
 
@@ -147,8 +148,7 @@ list above. *Changed since the verdict* must be visible on the song page without
 
 A **Page changed** filter with its count, among the existing filter chips. It is not a track mark and
 maps to no Ableton Collection. At the first pass after this ships it holds three tracks of about 700,
-and on most days none. The filter does not exist in the API yet (`filter=PageChanged` is part of the
-build).
+and on most days none. The API has it (`filter=PageChanged`); the page shows no chip for it yet.
 
 ## Decided, not up for design
 

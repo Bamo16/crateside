@@ -182,7 +182,7 @@ again); shows the `summary`. Not labelled *Undo*, which pages already use for *N
   counted page given a row there, the judge's own included. Today a judge-cited page has no row, so it
   could show no change, *Seen* or *Related recording…*.
 - **A proposal that is wrong the other way** (the page is this recording): a *This recording* action on a
-  proposed page confirms it as the track's own. The API has none today; the build adds it.
+  proposed page confirms it as the track's own. The API has it: `PUT pages/own`.
 - **Needs attention** leaves a changed page out. It is a note to read, and nothing is wrong with the
   track's files.
 

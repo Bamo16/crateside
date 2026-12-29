@@ -53,6 +53,64 @@ public sealed class PageApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_proposed_page_is_said_to_be_the_tracks_own_and_taken_back()
+    {
+        var body = new { requestedBy = "maintainer", url = SyntheticCrateside.TheoryTab };
+
+        using var unproposed = await SendAsync(HttpMethod.Put, "own", body);
+
+        Assert.Equal(HttpStatusCode.Conflict, unproposed.StatusCode);
+
+        _crateside.Ledger.Record(
+            new RunRecord
+            {
+                RecordedAt = new DateTimeOffset(2027, 1, 5, 0, 0, 0, TimeSpan.Zero),
+                Song = "Proposed",
+                SourceUrl = $"https://music.youtube.com/watch?v={SyntheticCrateside.Judged}",
+                Confidence = KeyConfidence.High,
+                Center = new("C", DiatonicMode.Ionian),
+                Sources =
+                [
+                    new RunSource
+                    {
+                        Url = SyntheticCrateside.TheoryTab,
+                        Kind = SourceKind.Authoritative,
+                        StatesKey = "C major",
+                        Relation = RecordingRelation.Sample,
+                    },
+                ],
+            }
+        );
+
+        using var said = await SendAsync(HttpMethod.Put, "own", body);
+        var answer = await said.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, said.StatusCode);
+        Assert.Contains("\"summary\"", answer);
+        Assert.Null(Related());
+        Assert.Equal(
+            UserActionKind.PageOwnRecording,
+            Assert.Single(_crateside.Actions.For(SyntheticCrateside.Judged)).Kind
+        );
+
+        using var cleared = await SendAsync(HttpMethod.Delete, "related", body);
+
+        Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
+        Assert.Equal(new PageRelation(RecordingRelation.Sample, 0, false), Related());
+    }
+
+    [Fact]
+    public async Task The_page_changed_filter_is_accepted()
+    {
+        using var response = await _crateside.Client.GetAsync(
+            "/api/tracks?filter=PageChanged",
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task A_request_that_names_nobody_an_uncited_page_or_a_wide_shift_is_refused()
     {
         using var nobody = await SendAsync(

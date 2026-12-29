@@ -19,6 +19,12 @@ public interface IPageRequests
         CancellationToken ct
     );
 
+    Task<PageRequestOutcome> OwnRecordingAsync(
+        TrackRow row,
+        PageSeenRequest request,
+        CancellationToken ct
+    );
+
     Task<PageRequestOutcome> UnrelateAsync(
         TrackRow row,
         PageSeenRequest request,
@@ -72,6 +78,32 @@ public sealed class PageRequests(
         return Ruled(row, outcome, UserActionKind.PageRelated, request.Url!, request.RequestedBy!);
     }
 
+    public async Task<PageRequestOutcome> OwnRecordingAsync(
+        TrackRow row,
+        PageSeenRequest request,
+        CancellationToken ct
+    )
+    {
+        if (Refusal(row, request.RequestedBy, request.Url) is { } refused)
+            return refused;
+
+        if (!IsProposed(row.TrackKey, request.Url!))
+            return new PageRequestOutcome.Refused(
+                StatusCodes.Status409Conflict,
+                "That page is not proposed as a related recording."
+            );
+
+        var outcome = await choices.OwnRecordingAsync(BarJudging.OrderFor(row), request.Url!, ct);
+
+        return Ruled(
+            row,
+            outcome,
+            UserActionKind.PageOwnRecording,
+            request.Url!,
+            request.RequestedBy!
+        );
+    }
+
     public async Task<PageRequestOutcome> UnrelateAsync(
         TrackRow row,
         PageSeenRequest request,
@@ -91,6 +123,10 @@ public sealed class PageRequests(
             request.RequestedBy!
         );
     }
+
+    private bool IsProposed(string trackKey, string url) =>
+        ledger.Read().TryGetLatestByTrackKey(trackKey, out var run)
+        && run.Basis?.Page(url)?.Related is { Confirmed: false };
 
     private PageRequestOutcome Ruled(
         TrackRow row,

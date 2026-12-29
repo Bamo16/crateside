@@ -95,6 +95,15 @@ A flag left standing does nothing but show: no grade, tag, Collection, park or j
   purpose: an address under another artist is as often a composer, a game or an arranger. A related page it
   misses keeps counting until the user marks it. A cover is the same song and is not taken for one.
 
+### Amendment, 2026-12-29: a proposed page can be the track's own
+
+A proposal can be wrong the other way: the page is about this recording. On a page proposed by the judge
+the user says so (*This recording*, `PUT pages/own`), and it then counts as any page does: its own keys, no
+shift, and no relation (`ownRecording` in the basis). It is kept beside the confirmations, taken back the
+same way (`DELETE pages/related`, which leaves the page proposed again), and like a confirmation it sets the
+page-changed baseline. It holds when the page is read again, and when a later judge run proposes the same
+page again. A tagged verdict it puts below the tag line stays tagged, as above.
+
 ## The basis line under the user's call
 
 The line names the pages: `your call, with Hooktheory; against 2 detectors (C major)`, or

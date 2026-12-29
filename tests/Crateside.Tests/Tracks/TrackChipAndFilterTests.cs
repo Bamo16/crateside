@@ -269,4 +269,44 @@ public sealed class TrackChipAndFilterTests
             ]
         );
     }
+
+    [Fact]
+    public void A_row_whose_counted_page_changed_is_under_Page_changed()
+    {
+        static TrackRow With(PageChange? change) =>
+            Base with
+            {
+                Verdict = new LedgerRun
+                {
+                    Timestamp = DateTimeOffset.Parse("2026-11-03T00:00:00+00:00"),
+                    Song = "rob dougan - furious angels",
+                    Confidence = KeyConfidence.High,
+                    Center = new TonalCenter("A", DiatonicMode.Aeolian),
+                    DecidedBy = DecidedBy.Judge,
+                    Basis = new VerdictBasis
+                    {
+                        Row = 2,
+                        Confidence = KeyConfidence.High,
+                        Pages =
+                        [
+                            new BasisPage(
+                                "Hooktheory",
+                                "https://www.hooktheory.com/theorytab/view/a/b",
+                                PageTier.Gold,
+                                PageStance.Agrees,
+                                null,
+                                3
+                            )
+                            {
+                                Change = change,
+                            },
+                        ],
+                    },
+                },
+            };
+
+        List<TrackRow> rows = [With(new PageChange("mode", [], null, null)), With(null), Base];
+
+        Assert.Equal(1, rows.Count(TrackFilter.PageChanged));
+    }
 }

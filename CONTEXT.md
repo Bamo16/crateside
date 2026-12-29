@@ -431,7 +431,8 @@ by hand; everything below describes candidates against it.
   track's music comes from: the original of a speed-up, the song a track samples or interpolates. It
   carries the relation and the **shift** in semitones between the two (0 when the music is used as it
   is). Shown, not counted, until the person confirms it by matching pitch or tempo; then it counts,
-  transposed by the shift.
+  transposed by the shift. Or the person says it is the track's own recording after all, and it
+  counts as any page does.
 - **Index** — Ableton's own file database, `Live-files-<schema>.db` under
   `%LOCALAPPDATA%\Ableton\Live Database`. The authoritative tag state, and the thing the
   browser shows. Read-only to crateside, and read while Live is running

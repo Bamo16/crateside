@@ -189,15 +189,17 @@ public sealed class LedgerStore : IDisposable
         Query(context =>
             context
                 .RelatedRecordings.AsNoTracking()
-                .Where(row => row.TrackKey == trackKey && row.UndoneAt == null)
-                .ToDictionary(row => row.Url, row => (row.Relation, row.Shift))
+                .Where(row =>
+                    row.TrackKey == trackKey && row.UndoneAt == null && row.Relation != null
+                )
+                .ToDictionary(row => row.Url, row => (row.Relation!.Value, row.Shift))
         );
 
-    /// <summary>Records the user's related recording for a page, replacing any before it.</summary>
+    /// <summary>Records what a page is about, a null relation being the track's own recording; replaces any before it.</summary>
     internal void Relate(
         string trackKey,
         string url,
-        RecordingRelation relation,
+        RecordingRelation? relation,
         int shift,
         DateTimeOffset at
     )
@@ -221,7 +223,7 @@ public sealed class LedgerStore : IDisposable
         Invalidate();
     }
 
-    /// <summary>Takes a page's related recording back; false when none was in force.</summary>
+    /// <summary>Takes back what was said a page is about; false when nothing was in force.</summary>
     internal bool Unrelate(string trackKey, string url, DateTimeOffset at)
     {
         var any = false;

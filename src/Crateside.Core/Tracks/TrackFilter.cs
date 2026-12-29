@@ -22,6 +22,9 @@ public enum TrackFilter
     /// <summary>Stopped, parked, or carrying a finding.</summary>
     NeedsAttention,
 
+    /// <summary>A counted page states another key than the verdict was recorded on (ADR 0132).</summary>
+    PageChanged,
+
     /// <summary>Not warped yet, and beatdetect reads the tempo drifting: expect a hard warp (#75).</summary>
     TempoDrifts,
 
@@ -92,6 +95,7 @@ public static class TrackFilters
                 || row.WaitingForPerson
                 || row.NotSureEvidence is not null
                 || row.AwaitingRename > 0,
+            TrackFilter.PageChanged => row.PageChanged,
             TrackFilter.TempoDrifts => row.TempoDrifts,
             TrackFilter.OffItsTempo => row.OffItsTempo,
             TrackFilter.ClipOffBarLine => row.ClipStartsOffBarLine,

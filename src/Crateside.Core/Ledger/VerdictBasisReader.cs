@@ -183,14 +183,19 @@ internal static class VerdictBasisReader
                 .Where(page => !rejected.Contains(page.Key))
                 .Select(page => Newest(page.Value, timeline, found))
                 .Select(page =>
-                    page with
-                    {
-                        Related =
-                            trackKey is not null
-                            && confirmed.TryGetValue((trackKey, Normal(page.Url)), out var said)
-                                ? new(said.Relation, said.Shift, true)
-                                : proposed.GetValueOrDefault((trackKey, Normal(page.Url))),
-                    }
+                    trackKey is not null
+                    && confirmed.TryGetValue((trackKey, Normal(page.Url)), out var said)
+                        ? page with
+                        {
+                            Related = said.Relation is { } relation
+                                ? new(relation, said.Shift, true)
+                                : null,
+                            OwnRecording = said.Relation is null,
+                        }
+                        : page with
+                        {
+                            Related = proposed.GetValueOrDefault((trackKey, Normal(page.Url))),
+                        }
                 )
                 .Select(page =>
                     page with

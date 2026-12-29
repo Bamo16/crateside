@@ -72,6 +72,9 @@ public sealed record BasisPage(
     /// <summary>Set where the page describes a related recording: proposed by the judge, or confirmed by the user (ADR 0132).</summary>
     public PageRelation? Related { get; init; }
 
+    /// <summary>The user said a page proposed as a related recording is the track's own (ADR 0132).</summary>
+    public bool OwnRecording { get; init; }
+
     /// <summary>How the newest reading differs from the baseline; null when it does not (ADR 0132).</summary>
     public PageChange? Change { get; init; }
 
@@ -104,11 +107,14 @@ public sealed record VerdictBasis
     public bool NotSure { get; init; }
 
     /// <summary>Whether <paramref name="url"/> is one of the verdict's pages.</summary>
-    public bool HasPage(string url)
+    public bool HasPage(string url) => Page(url) is not null;
+
+    /// <summary>The verdict's page at <paramref name="url"/>, or null.</summary>
+    public BasisPage? Page(string url)
     {
         var page = VerdictBasisReader.Normal(url);
 
-        return Pages.Any(held => VerdictBasisReader.Normal(held.Url) == page);
+        return Pages.FirstOrDefault(held => VerdictBasisReader.Normal(held.Url) == page);
     }
 
     /// <summary>For a call that is not sure: what later evidence names another key, or null (ADR 0127).</summary>
@@ -295,6 +301,7 @@ public sealed record VerdictBasis
                         )
                         {
                             Related = page.Related,
+                            OwnRecording = page.OwnRecording,
                         }
                         : null
                 )
@@ -536,6 +543,7 @@ internal sealed record BasisPageInput(
 )
 {
     public PageRelation? Related { get; init; }
+    public bool OwnRecording { get; init; }
 }
 
 /// <summary>Everything the calculation reads of a verdict.</summary>

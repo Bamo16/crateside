@@ -33,7 +33,7 @@ The Tracks page's rows, narrowed by the page's own filters:
 
 | query | means |
 |---|---|
-| `filter` | `Unfinished` (when not given), `InStaging`, `AutoWarp`, `InFlight`, `NeedsAttention`, `TempoDrifts`, `OffItsTempo`, `ClipOffBarLine`, `NotSure` or `All`, spelled exactly so; any other value is a 400 |
+| `filter` | `Unfinished` (when not given), `InStaging`, `AutoWarp`, `InFlight`, `NeedsAttention`, `PageChanged`, `TempoDrifts`, `OffItsTempo`, `ClipOffBarLine`, `NotSure` or `All`, spelled exactly so; any other value is a 400 |
 | `search` | names or a video ID; like the page's search, it looks through every track and ignores `filter` and `familiarity`. Case, accents and punctuation do not matter (`jay z` finds JAŸ-Z), spaces do not matter between words (`poplock`), and words match in any order across a track's names (`huey lock`). A video ID or a pasted YouTube link puts that track first, and a name holding the whole search as words in order comes before one with the words scattered. A key is not searched |
 | `familiarity` | only rows whose familiarity is tagged as this |
 
@@ -818,11 +818,12 @@ what an agent marked. crateside's own tuning reading leaves a marked stretch out
 - The answer (200) is the track's record as `GET /api/measuring-exclusions` lists it, with
   `wholeTrack` false and no stretches when nothing is marked. An unknown track is a 404.
 
-## `POST /api/tracks/{trackKey}/pages/seen`, and `PUT` and `DELETE .../pages/related`
+## `POST /api/tracks/{trackKey}/pages/seen`, and `PUT .../pages/own`, `PUT` and `DELETE .../pages/related`
 
 What is said about one of the verdict's pages (ADR 0132). `url` is the page's address as `basis` gives
 it, and `requestedBy` names who asks, as for `rejudge`; both are recorded in the song's activity
-(`PageSeen`, `PageRelated`, `PageUnrelated`).
+(`PageSeen`, `PageRelated`, `PageUnrelated`,
+`PageOwnRecording`).
 
 ```json
 { "requestedBy": "maintainer", "url": "https://www.hooktheory.com/theorytab/view/artist/song" }
@@ -832,7 +833,9 @@ it, and `requestedBy` names who asks, as for `rejudge`; both are recorded in the
 - **`PUT pages/related`** also takes `relation` (`sample`, `interpolation`, `speed-up` or `other`) and
   `shift` (-11 to 11 semitones from the page's recording to this one). The page then counts with its keys
   moved by the shift, and the rules rule again where the verdict was theirs.
-- **`DELETE pages/related`** takes the confirmation back.
+- **`PUT pages/own`** says that a page proposed as a related recording is about the track's own, so it
+  counts as any page does (`ownRecording` in `basis`); a page that is not proposed is a 409.
+- **`DELETE pages/related`** takes either back.
 
 The answer (200) gives `videoId`, `url` and a `summary` of what came of it. A missing name, `url`,
 `relation` or `shift` is a 400, an unknown track or a page the verdict does not cite a 404, and a choice

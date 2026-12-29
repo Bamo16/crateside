@@ -746,8 +746,60 @@
         "tags": [
           "Tracks"
         ],
-        "summary": "Take back a confirmed related recording; recorded under who asked.",
+        "summary": "Take back a confirmed related recording, or that a page is the track's own; recorded under who asked.",
         "operationId": "ClearRelatedRecording",
+        "parameters": [
+          {
+            "name": "trackKey",
+            "in": "path",
+            "description": "The track key, as in /song/{trackKey}.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageSeenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageRecorded"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tracks/{trackKey}/pages/own": {
+      "put": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Say that a page proposed as a related recording is about the track's own, so it counts as any page does; taken back with DELETE pages/related; recorded under who asked.",
+        "operationId": "ConfirmOwnRecording",
         "parameters": [
           {
             "name": "trackKey",
@@ -1373,6 +1425,10 @@
                 "$ref": "#/components/schemas/PageRelation"
               }
             ]
+          },
+          "ownRecording": {
+            "type": "boolean",
+            "description": "The user said a page proposed as a related recording is the track's own (ADR 0132)."
           },
           "change": {
             "oneOf": [
@@ -5901,6 +5957,7 @@
           "AutoWarp",
           "InFlight",
           "NeedsAttention",
+          "PageChanged",
           "TempoDrifts",
           "OffItsTempo",
           "ClipOffBarLine",

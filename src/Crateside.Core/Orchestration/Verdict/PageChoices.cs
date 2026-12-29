@@ -98,6 +98,19 @@ public sealed class PageChoices(
         return await RuleAgainAsync(order, ct);
     }
 
+    /// <summary>Says a page proposed as a related recording is the track's own, so it counts as any page does (ADR 0132).</summary>
+    public async Task<PageChoiceOutcome> OwnRecordingAsync(
+        WorkOrder order,
+        string url,
+        CancellationToken ct = default
+    )
+    {
+        ledger.Relate(order.TrackKey, url, null, 0, time.GetUtcNow());
+        store.Announce(order.TrackKey);
+
+        return await RuleAgainAsync(order, ct);
+    }
+
     public async Task<PageChoiceOutcome> UnrelateAsync(
         WorkOrder order,
         string url,
@@ -105,7 +118,9 @@ public sealed class PageChoices(
     )
     {
         if (!ledger.Unrelate(order.TrackKey, url, time.GetUtcNow()))
-            return new PageChoiceOutcome.Refused("That page is not marked as a related recording.");
+            return new PageChoiceOutcome.Refused(
+                "Nothing was said about which recording that page is about."
+            );
 
         store.Announce(order.TrackKey);
 

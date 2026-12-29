@@ -324,13 +324,13 @@ internal sealed class PageSeenRow
     public DateTimeOffset At { get; set; }
 }
 
-/// <summary>A page the user confirmed is about a related recording (ADR 0132).</summary>
+/// <summary>What the user said a page is about: a related recording, or with no relation the track's own (ADR 0132).</summary>
 internal sealed class RelatedRecordingRow
 {
     public long Id { get; set; }
     public string TrackKey { get; set; } = string.Empty;
     public string Url { get; set; } = string.Empty;
-    public RecordingRelation Relation { get; set; }
+    public RecordingRelation? Relation { get; set; }
     public int Shift { get; set; }
     public DateTimeOffset At { get; set; }
     public DateTimeOffset? UndoneAt { get; set; }

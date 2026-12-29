@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Crateside.Core.Audit;
 using Crateside.Core.Ledger;
 using Crateside.Core.Orchestration.Verdict;
 using Microsoft.Extensions.Time.Testing;
@@ -216,6 +217,96 @@ public sealed class PageChangeTests : IDisposable
         Assert.Equal(new PageRelation(RecordingRelation.Interpolation, 0, false), page.Related);
         Assert.Empty(basis.CountedPages);
     }
+
+    [Fact]
+    public void A_proposal_said_to_be_the_tracks_own_counts_through_a_new_reading_and_a_new_run()
+    {
+        const string track = "ownRecord11";
+        ProposedByTheJudge(track, "2027-01-05T12:00:00Z");
+
+        _clock.SetUtcNow(DateTimeOffset.Parse("2027-01-06T12:00:00Z"));
+        _ledger.Relate(track, Url("the-emotions/best-of-my-love"), null, 0, _clock.GetUtcNow());
+
+        AssertOwn(Basis(track), PageStance.Agrees);
+
+        _clock.Advance(TimeSpan.FromDays(31));
+        Read("the-emotions/best-of-my-love", "D major");
+
+        AssertOwn(Basis(track), PageStance.StatesAnother);
+        Assert.True(Basis(track).PageChanged);
+
+        ProposedByTheJudge(track, "2027-03-01T12:00:00Z");
+
+        AssertOwn(Basis(track), PageStance.StatesAnother);
+
+        _ledger.Unrelate(track, Url("the-emotions/best-of-my-love"), _clock.GetUtcNow());
+
+        var page = Assert.Single(Basis(track).Pages);
+
+        Assert.Equal((false, false), (page.IsCounted, page.OwnRecording));
+    }
+
+    [Fact]
+    public void A_tagged_verdict_stays_tagged_when_its_own_page_counts_against_it()
+    {
+        const string track = "ownTagged11";
+        ProposedByTheJudge(track, "2027-01-05T12:00:00Z", KeyConfidence.High, stated: "D major");
+
+        Assert.Equal(
+            1,
+            _ledger.MarkTagged([
+                new TaggedStem
+                {
+                    Path = "a.flac",
+                    FileName = "a.flac",
+                    Root = "Staging",
+                    SourceTrackKey = track,
+                    AppliedKey = "C major",
+                },
+            ])
+        );
+
+        _ledger.Relate(track, Url("the-emotions/best-of-my-love"), null, 0, _clock.GetUtcNow());
+
+        var basis = Basis(track);
+
+        Assert.Equal((true, KeyConfidence.High), (basis.KeptTagged, basis.Confidence));
+    }
+
+    private void AssertOwn(VerdictBasis basis, PageStance stance)
+    {
+        var page = Assert.Single(basis.Pages);
+
+        Assert.Equal((true, true, stance), (page.IsCounted, page.OwnRecording, page.Stance));
+        Assert.Null(page.Related);
+    }
+
+    private void ProposedByTheJudge(
+        string track,
+        string at,
+        KeyConfidence confidence = KeyConfidence.Unknown,
+        string stated = "C major"
+    ) =>
+        _ledger.Record(
+            new RunRecord
+            {
+                RecordedAt = DateTimeOffset.Parse(at),
+                Song = track,
+                SourceUrl = $"https://music.youtube.com/watch?v={track}",
+                Confidence = confidence,
+                Center = new("C", DiatonicMode.Ionian),
+                Sources =
+                [
+                    new RunSource
+                    {
+                        Url = Url("the-emotions/best-of-my-love"),
+                        Kind = SourceKind.Authoritative,
+                        StatesKey = stated,
+                        Relation = RecordingRelation.Interpolation,
+                    },
+                ],
+            }
+        );
 
     [Theory]
     [InlineData("F harmonicMinor")]

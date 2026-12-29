@@ -165,4 +165,5 @@ public enum UserActionKind
     PageSeen,
     PageRelated,
     PageUnrelated,
+    PageOwnRecording,
 }
