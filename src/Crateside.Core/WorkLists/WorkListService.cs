@@ -287,6 +287,7 @@ public sealed class WorkListService(
             .Runs.Select(run => run.SourceTrackKey)
             .OfType<string>()
             .Concat(processed.StemsByTrackKey.Keys)
+            .Concat(movedToLibrary ?? Enumerable.Empty<string>())
             .Distinct(StringComparer.Ordinal)
             .Where(trackKey =>
                 bySong.ContainsKey(Song(trackKey)) || movedToLibrary?.Contains(trackKey) is true

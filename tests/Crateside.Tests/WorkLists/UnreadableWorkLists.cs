@@ -15,7 +15,8 @@ internal static class UnreadableWorkLists
         string directory,
         LedgerStore ledger,
         IntakeStore intake,
-        out CachedPlaylist playlist
+        out CachedPlaylist playlist,
+        Core.Orchestration.Jobs.ActionLog? actions = null
     )
     {
         string PathIn(string name) => Path.Combine(directory, name);
@@ -52,7 +53,8 @@ internal static class UnreadableWorkLists
             new BumpedTrack(),
             intake,
             playlist,
-            new PlaylistConsumer(playlist, settings, authorizer, intake, TimeProvider.System)
+            new PlaylistConsumer(playlist, settings, authorizer, intake, TimeProvider.System),
+            actions: actions
         );
     }
 }
