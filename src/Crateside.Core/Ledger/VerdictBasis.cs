@@ -69,6 +69,12 @@ public sealed record BasisPage(
 {
     public bool IsCounted => Tier is not PageTier.Bronze;
 
+    /// <summary>How the newest reading differs from the baseline; null when it does not (ADR 0132).</summary>
+    public PageChange? Change { get; init; }
+
+    /// <summary>Every reading held of the page, oldest first; the last is the one counted (ADR 0132).</summary>
+    public IReadOnlyList<PageReading> History { get; init; } = [];
+
     public string Why =>
         Site is "Hooktheory"
             ? $"Hooktheory, {(Contributors is { } n ? $"{n} contributor{(n is 1 ? "" : "s")}" : "contributors unknown")}: {Tier.ToString().ToLowerInvariant()}"
@@ -112,6 +118,9 @@ public sealed record VerdictBasis
 
     public IEnumerable<BasisPage> CountedPages => Pages.Where(page => page.IsCounted);
 
+    /// <summary>A counted page states another key or number than the verdict was recorded on (ADR 0132).</summary>
+    public bool PageChanged => CountedPages.Any(page => page.Change is not null);
+
     public int DetectorsAgreeing =>
         Readings.Count(reading => reading.Stance is DetectorStance.Agrees);
 
@@ -130,6 +139,24 @@ public sealed record VerdictBasis
         OverDissent ? "over a dissent"
         : CountedPages.Any(page => page.Stance is PageStance.Agrees) ? "page-backed"
         : "detectors only";
+
+    /// <summary>The basis with what is known of each page's history, and its line saying so where one changed.</summary>
+    internal VerdictBasis WithPages(IReadOnlyList<BasisPage> pages)
+    {
+        var basis = this with { Pages = pages };
+        var changed = basis
+            .CountedPages.Where(page => page.Change is not null)
+            .Select(page => page.Site)
+            .Distinct()
+            .ToList();
+
+        return changed.Count is 0
+            ? basis
+            : basis with
+            {
+                Line = $"{Line}, {string.Join(" + ", changed)} changed since the verdict",
+            };
+    }
 
     /// <param name="recorded">The decider's own grade; where it gave none that tags, the verdict was tagged as MEDIUM.</param>
     internal VerdictBasis KeptAsNotSure(KeyConfidence recorded) =>
@@ -352,22 +379,29 @@ public sealed record VerdictBasis
             .Readings.Where(reading => reading.Stance is DetectorStance.Dissents)
             .ToList();
 
-        if (basis.NotSure)
-            return (
-                    against.Count is 0
-                        ? "your call, not sure"
-                        : $"your call, not sure, against {Plural(against.Count, "detector")} ({string.Join(", ", against.Select(reading => reading.Key).Distinct())})"
-                )
+        if (basis.YourCall || basis.NotSure)
+        {
+            var backing = basis
+                .CountedPages.Where(page => page.Stance is PageStance.Agrees)
+                .Select(page => page.Site)
+                .Distinct()
+                .ToList();
+            var call = basis.NotSure ? "your call, not sure" : "your call";
+
+            if (backing.Count > 0)
+                call += $", with {string.Join(" + ", backing)}";
+
+            if (against.Count > 0)
+                call +=
+                    $"{(backing.Count > 0 ? ";" : ",")} against {Plural(against.Count, "detector")} ({string.Join(", ", against.Select(reading => reading.Key).Distinct())})";
+
+            return call
                 + string.Concat(
                     basis
                         .CountedPages.Where(page => page.Stance is PageStance.StatesAnother)
-                        .Select(page => $", {page.Site} states {page.StatedKey}")
+                        .Select(page => $"; {page.Site} states {page.StatedKey}")
                 );
-
-        if (basis.YourCall)
-            return against.Count is 0
-                ? "your call"
-                : $"your call, against {Plural(against.Count, "detector")} ({string.Join(", ", against.Select(reading => reading.Key).Distinct())})";
+        }
 
         var counted = basis.CountedPages.Where(page => page.Stance is PageStance.Agrees).ToList();
         var parts = new List<string>();

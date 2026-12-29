@@ -180,6 +180,18 @@ public static partial class ModeText
     private static string Tonic(TonalCenter center) => center.Tonic.Replace('#', '♯');
 
     // Semitones from a mode's tonic up to the tonic of the major scale it shares notes with.
+    /// <summary>The number of the collection a center's mode is in, on the Camelot wheel.</summary>
+    internal static int CamelotNumber(TonalCenter center)
+    {
+        var parent = (center.Chromatic + ToParentMajor(center.Mode)) % 12;
+
+        return int.Parse(
+            MusicKey
+                .AllKeys.Single(key => key.Mode is Mode.Major && key.Chromatic == parent)
+                .CamelotCode[..^1]
+        );
+    }
+
     private static int ToParentMajor(DiatonicMode mode) =>
         mode switch
         {

@@ -162,6 +162,26 @@ public sealed class LedgerStore : IDisposable
         }
     }
 
+    /// <summary>Keeps that the user has seen how a page stands now, so only a later change is flagged (ADR 0132).</summary>
+    internal void MarkSeen(string trackKey, string url, DateTimeOffset at)
+    {
+        var page = VerdictBasisReader.Normal(url);
+
+        Save(context =>
+            context.Upsert(
+                context.PagesSeen,
+                row => row.TrackKey == trackKey && row.Url == page,
+                new PageSeenRow
+                {
+                    TrackKey = trackKey,
+                    Url = page,
+                    At = at,
+                }
+            )
+        );
+        Invalidate();
+    }
+
     /// <summary>Every checked page's last check, by normalized address.</summary>
     internal Dictionary<
         string,

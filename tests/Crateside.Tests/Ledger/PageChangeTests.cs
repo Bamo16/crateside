@@ -1,0 +1,264 @@
+using System.Text.Json;
+using Crateside.Core.Ledger;
+using Crateside.Core.Orchestration.Verdict;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Crateside.Tests.Ledger;
+
+/// <summary>
+/// The three verdicts #269 was found on: what each was recorded on and its detectors' keys as the ledger
+/// holds them, and the pages as Hooktheory served them on 2026-12-28.
+/// </summary>
+public sealed class PageChangeTests : IDisposable
+{
+    private const string ReadyToGo = "qp8fzSh1cRs";
+    private const string Caramelldansen = "UwTt2Ox_0AE";
+    private const string Lollipop = "D-GVWI2_XOA";
+
+    private readonly string _folder = Path.Combine(
+        Path.GetTempPath(),
+        "crateside-tests",
+        Guid.NewGuid().ToString("n")
+    );
+    private readonly FakeTimeProvider _clock = new(
+        new DateTimeOffset(2026, 12, 29, 0, 0, 0, TimeSpan.Zero)
+    );
+    private readonly LedgerStore _ledger;
+    private readonly PageChecks _checks;
+
+    public PageChangeTests()
+    {
+        _ledger = new LedgerStore(Path.Combine(_folder, "ledger.db"), _clock);
+        _checks = new PageChecks(
+            _ledger,
+            new SourcePages(new FixedHttpClientFactory(new HttpClient(new Fixtures())), _clock),
+            _clock,
+            () => { }
+        );
+
+        Record(
+            ReadyToGo,
+            "2026-08-10",
+            new("D", DiatonicMode.Ionian),
+            "republica/ready-to-go",
+            "D major",
+            DiatonicMode.Mixolydian,
+            ("D major", 0.795),
+            ("D minor", 0.653),
+            ("D minor", 0.928)
+        );
+        Record(
+            Caramelldansen,
+            "2026-09-27",
+            new("F#", DiatonicMode.Ionian),
+            "caramell/caramelldansen",
+            "F# major",
+            null,
+            ("F# major", 0.848),
+            ("F# major", 0.995),
+            ("F# major", 0.948)
+        );
+        Record(
+            Lollipop,
+            "2026-09-11",
+            new("D", DiatonicMode.Aeolian),
+            "lil-wayne/lollipop",
+            "D minor",
+            null,
+            ("D minor", 0.863),
+            ("D minor", 0.832),
+            ("D minor", 0.859)
+        );
+    }
+
+    [Fact]
+    public async Task The_first_pass_flags_all_three_and_grades_two_down()
+    {
+        Assert.False(Basis(ReadyToGo).PageChanged);
+        Assert.Equal(
+            (4, 3, 3),
+            (Basis(ReadyToGo).Row, Basis(Caramelldansen).Row, Basis(Lollipop).Row)
+        );
+
+        await Pass();
+
+        Assert.All(
+            [ReadyToGo, Caramelldansen, Lollipop],
+            track => Assert.True(Basis(track).PageChanged)
+        );
+        Assert.Equal(
+            (8, 7, 3),
+            (Basis(ReadyToGo).Row, Basis(Caramelldansen).Row, Basis(Lollipop).Row)
+        );
+        Assert.Equal(
+            ["2 steps", "3+ steps", "mode"],
+            new[] { ReadyToGo, Caramelldansen, Lollipop }.Select(track => Change(track).Kind)
+        );
+        Assert.Equal(
+            new SectionChange("Chorus", "D minor", "D dorian"),
+            Assert.Single(Change(Lollipop).Sections)
+        );
+        Assert.Equal("saverofthewo", Change(ReadyToGo).Editor);
+        Assert.EndsWith("Hooktheory changed since the verdict", Basis(Lollipop).Line);
+
+        // Tagged before the change, so it keeps its grade and reads as not sure.
+        Assert.True(Basis(ReadyToGo).KeptTagged);
+        Assert.Equal(KeyConfidence.High, Basis(ReadyToGo).Confidence);
+    }
+
+    [Fact]
+    public async Task Seen_clears_the_flag_and_a_later_change_raises_it_again()
+    {
+        await Pass();
+        _ledger.MarkSeen(Lollipop, Url("lil-wayne/lollipop"), _clock.GetUtcNow());
+
+        Assert.False(Basis(Lollipop).PageChanged);
+
+        _clock.Advance(TimeSpan.FromDays(31));
+        Read("lil-wayne/lollipop", "F major");
+
+        Assert.True(Basis(Lollipop).PageChanged);
+    }
+
+    [Fact]
+    public async Task A_page_that_goes_back_to_the_baseline_clears_the_flag()
+    {
+        await Pass();
+        _ledger.MarkSeen(Lollipop, Url("lil-wayne/lollipop"), _clock.GetUtcNow());
+        _clock.Advance(TimeSpan.FromDays(31));
+        Read("lil-wayne/lollipop", "F major");
+        _clock.Advance(TimeSpan.FromDays(31));
+        Read("lil-wayne/lollipop", "D minor", "D dorian");
+
+        Assert.False(Basis(Lollipop).PageChanged);
+    }
+
+    [Fact]
+    public async Task A_new_run_after_the_reading_clears_the_flag()
+    {
+        await Pass();
+        _clock.Advance(TimeSpan.FromDays(1));
+        Record(
+            ReadyToGo,
+            "2027-01-02",
+            new("D", DiatonicMode.Aeolian),
+            "republica/ready-to-go",
+            "D minor",
+            null,
+            ("D major", 0.795),
+            ("D minor", 0.653),
+            ("D minor", 0.928)
+        );
+
+        Assert.False(Basis(ReadyToGo).PageChanged);
+    }
+
+    private Task Pass() => _checks.CheckAsync(_checks.Due(), TestContext.Current.CancellationToken);
+
+    private VerdictBasis Basis(string track)
+    {
+        Assert.True(_ledger.Read().TryGetLatestByTrackKey(track, out var run));
+
+        return run.Basis!;
+    }
+
+    private PageChange Change(string track) =>
+        Assert.Single(Basis(track).Pages, page => page.Change is not null).Change!;
+
+    private static string Url(string page) => $"https://www.hooktheory.com/theorytab/view/{page}";
+
+    private void Read(string page, params string[] keys) =>
+        _ledger.AddPageReading(
+            VerdictBasisReader.Normal(Url(page)),
+            new FetchedPage
+            {
+                Site = "Hooktheory",
+                Url = Url(page),
+                Keys = [.. keys.Select((key, index) => new PageKey(key, $"Part {index}", null))],
+                ReadAt = _clock.GetUtcNow(),
+            },
+            _clock.GetUtcNow()
+        );
+
+    private void Record(
+        string track,
+        string date,
+        TonalCenter center,
+        string page,
+        string states,
+        DiatonicMode? mode,
+        (string Key, double Confidence) keydetect,
+        (string Key, double Confidence) madmom,
+        (string Key, double Confidence) essentia
+    ) =>
+        _ledger.Record(
+            new RunRecord
+            {
+                RecordedAt = DateTimeOffset.Parse(date + "T12:00:00+00:00"),
+                Song = track,
+                SourceUrl = $"https://music.youtube.com/watch?v={track}",
+                Confidence = KeyConfidence.High,
+                Center = center,
+                Sources =
+                [
+                    new RunSource
+                    {
+                        Url = Url(page),
+                        Kind = SourceKind.Authoritative,
+                        StatesKey = states,
+                        StatesMode = mode,
+                    },
+                ],
+                Evidence = JsonSerializer.Serialize(
+                    new
+                    {
+                        algorithms = new
+                        {
+                            ffmpeg_keydetect = new
+                            {
+                                key = keydetect.Key,
+                                r = keydetect.Confidence,
+                            },
+                            madmom = new { key = madmom.Key, confidence = madmom.Confidence },
+                            essentia_edma = new
+                            {
+                                key = essentia.Key,
+                                confidence = essentia.Confidence,
+                            },
+                        },
+                    }
+                ),
+            }
+        );
+
+    public void Dispose()
+    {
+        _checks.Dispose();
+        _ledger.Dispose();
+
+        if (Directory.Exists(_folder))
+            Directory.Delete(_folder, recursive: true);
+    }
+
+    private sealed class Fixtures : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            var body = request.RequestUri!.Host is "api.hooktheory.com"
+                ? "{}"
+                : File.ReadAllText(
+                    Path.Combine(
+                        AppContext.BaseDirectory,
+                        "Fixtures",
+                        "SourcePages",
+                        $"hooktheory-{request.RequestUri.Segments[^1]}.html"
+                    )
+                );
+
+            return Task.FromResult(new HttpResponseMessage { Content = new StringContent(body) });
+        }
+    }
+}

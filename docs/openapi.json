@@ -1209,6 +1209,24 @@
           "isCounted": {
             "type": "boolean"
           },
+          "change": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How the newest reading differs from the baseline; null when it does not (ADR 0132).",
+                "$ref": "#/components/schemas/PageChange"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageReading"
+            },
+            "description": "Every reading held of the page, oldest first; the last is the one counted (ADR 0132)."
+          },
           "why": {
             "type": "string"
           }
@@ -3107,6 +3125,40 @@
         },
         "description": "One stretch as the review shows it."
       },
+      "PageChange": {
+        "required": [
+          "kind",
+          "sections",
+          "editedAt",
+          "editor"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SectionChange"
+            }
+          },
+          "editedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "editor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "How a counted page's newest reading differs from its baseline (ADR 0132)."
+      },
       "PageChoiceKind": {
         "enum": [
           "Rejected",
@@ -3143,6 +3195,26 @@
           }
         },
         "description": "A key as the page writes it, with the section it covers where the page says."
+      },
+      "PageReading": {
+        "required": [
+          "at",
+          "page"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "page": {
+            "$ref": "#/components/schemas/FetchedPage"
+          },
+          "isTimed": {
+            "type": "boolean"
+          }
+        },
+        "description": "A page as it was read at one time; an untimed one predates timed readings and is ordered by what held it (ADR 0132)."
       },
       "PageStance": {
         "enum": [
@@ -4260,6 +4332,35 @@
           }
         },
         "description": "A part of a song with its own tonal center; `Start` is seconds into the track, null on verdicts from before ADR 0064."
+      },
+      "SectionChange": {
+        "required": [
+          "section",
+          "was",
+          "now"
+        ],
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "was": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "now": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A section's key in the baseline and in the newest reading; a null side states none."
       },
       "SectionSupport": {
         "enum": [
@@ -6736,6 +6837,10 @@
             "items": {
               "$ref": "#/components/schemas/BasisPage"
             }
+          },
+          "pageChanged": {
+            "type": "boolean",
+            "description": "A counted page states another key or number than the verdict was recorded on (ADR 0132)."
           },
           "detectorsAgreeing": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",

@@ -36,35 +36,44 @@ internal static class VerdictBasisReader
             .Where(removal => removal.UndoneAt == null)
             .AsEnumerable()
             .ToLookup(removal => removal.TrackKey, removal => Normal(removal.Source));
+        var seen = context
+            .PagesSeen.AsNoTracking()
+            .AsEnumerable()
+            .ToDictionary(row => (row.TrackKey, Normal(row.Url)), row => row.At);
+        var rows = context
+            .Runs.AsNoTracking()
+            .Select(run => new
+            {
+                run.Id,
+                run.Evidence,
+                run.Lookups,
+                run.SourceUrl,
+                Sources = run.Sources.Select(source => new
+                {
+                    source.Url,
+                    source.Kind,
+                    source.States,
+                    source.StatesKey,
+                    source.StatesMode,
+                }),
+            })
+            .AsEnumerable()
+            .Where(run => runs.ContainsKey(run.Id))
+            .ToList();
+        var looked = rows.ToDictionary(run => run.Id, run => ReadLookups(run.Lookups));
+        var timeline = PageTimeline.Read(
+            context,
+            rows.Select(run => (runs[run.Id].Timestamp, looked[run.Id]))
+        );
         var result = new Dictionary<long, VerdictBasis>();
 
-        foreach (
-            var run in context
-                .Runs.AsNoTracking()
-                .Select(run => new
-                {
-                    run.Id,
-                    run.Evidence,
-                    run.Lookups,
-                    run.SourceUrl,
-                    Sources = run.Sources.Select(source => new
-                    {
-                        source.Url,
-                        source.Kind,
-                        source.States,
-                        source.StatesKey,
-                    }),
-                })
-                .AsEnumerable()
-        )
+        foreach (var run in rows)
         {
-            if (!runs.TryGetValue(run.Id, out var held))
-                continue;
+            var held = runs[run.Id];
 
             var trackKey = TrackKeys.TryParse(run.SourceUrl, out var parsed) ? parsed : null;
             var pages = new Dictionary<string, BasisPageInput>();
-            var lookups = ReadLookups(run.Lookups);
-            var found = lookups.SelectMany(Found).ToList();
+            var found = looked[run.Id].SelectMany(Found).ToList();
 
             foreach (
                 var source in run.Sources.Where(source =>
@@ -125,14 +134,15 @@ internal static class VerdictBasisReader
 
             var inputs = pages
                 .Where(page => !rejected.Contains(page.Key))
+                .Select(page => Newest(page.Value, timeline))
                 .Select(page =>
-                    page.Value with
+                    page with
                     {
                         Contributors =
-                            page.Value.Site is "Hooktheory"
-                            && contributors.TryGetValue(page.Key, out var stored)
-                                ? Math.Max(stored, page.Value.Contributors ?? 0)
-                                : page.Value.Contributors,
+                            page.Site is "Hooktheory"
+                            && contributors.TryGetValue(Normal(page.Url), out var stored)
+                                ? Math.Max(stored, page.Contributors ?? 0)
+                                : page.Contributors,
                     }
                 )
                 .ToList();
@@ -160,18 +170,78 @@ internal static class VerdictBasisReader
                 || held.Timestamp < SwitchOver
                     && held.RecordedConfidence is KeyConfidence.High or KeyConfidence.Medium;
 
-            result[run.Id] =
+            if (
                 taggedBefore
                 && basis.Confidence is KeyConfidence.Low
                 && held.DecidedBy is not DecidedBy.Person
-                    ? basis.KeptAsNotSure(held.RecordedConfidence)
-                    : basis;
+            )
+                basis = basis.KeptAsNotSure(held.RecordedConfidence);
+
+            result[run.Id] = basis.WithPages([
+                .. basis.Pages.Select(page =>
+                {
+                    var url = Normal(page.Url);
+
+                    if (timeline.Of(url) is not { Count: > 0 } history)
+                        return page;
+
+                    var since = held.Timestamp;
+
+                    if (
+                        trackKey is not null
+                        && seen.TryGetValue((trackKey, url), out var at)
+                        && at > since
+                    )
+                        since = at;
+
+                    var source = run.Sources.FirstOrDefault(source =>
+                        source.Url is { } cited && Normal(cited) == url
+                    );
+                    var statement = Statement(
+                        source?.StatesKey ?? source?.States,
+                        source?.StatesMode
+                    );
+                    var baseline = timeline.At(url, since);
+
+                    if (baseline is null && statement is null)
+                        baseline = history[0];
+
+                    return page with
+                    {
+                        History = history,
+                        Change = page.IsCounted
+                            ? PageChange.Between(history[^1], baseline, statement, since)
+                            : null,
+                    };
+                }),
+            ]);
         }
 
         return result;
     }
 
     public const string EarSite = "Your ear";
+
+    /// <summary>The page with the keys its newest reading states; a page never read keeps what was said of it (ADR 0132).</summary>
+    private static BasisPageInput Newest(BasisPageInput page, PageTimeline timeline)
+    {
+        if (page.Url.Length is 0 || timeline.Of(page.Url) is not [.., var newest])
+            return page;
+
+        var tab = ContributorsOf(newest.Page);
+
+        return page with
+        {
+            Keys = KeysOf(newest.Page),
+            PublishedKey = newest.Page.Keys.Any(key => key.Section is ObservedKey),
+            Contributors = tab is { } now
+                ? Math.Max(now, page.Contributors ?? 0)
+                : page.Contributors,
+        };
+    }
+
+    private static string? Statement(string? key, DiatonicMode? mode) =>
+        mode is { } named && key?.Split(' ') is [var tonic, ..] ? $"{tonic} {named}" : key;
 
     private static IEnumerable<FetchedPage> Found(SiteLookup lookup) =>
         lookup.Status is LookupStatus.Found ? lookup.Pages : [];
@@ -272,7 +342,7 @@ internal static class VerdictBasisReader
         }
     }
 
-    private static IReadOnlyList<SiteLookup> ReadLookups(string? json)
+    internal static IReadOnlyList<SiteLookup> ReadLookups(string? json)
     {
         try
         {
