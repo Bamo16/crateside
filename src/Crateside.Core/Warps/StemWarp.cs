@@ -230,7 +230,11 @@ public sealed class StemWarpReader(
             (_, { IsUnwarped: true }, _) => new WarpOwner.Unwarped(changed, ours?.WarpOffBecause),
             (_, { IsAutoWarp: true }, _) => new WarpOwner.AutoWarp(changed),
             (_, { Shift: { } shift }, _) => new WarpOwner.Shifted(changed, shift),
-            (_, { From: { } from }, _) => new WarpOwner.Borrowed(from, changed),
+            // A loan whose lender is gone is the only copy of the user's warp left, so it reads as theirs (#235).
+            (_, { From: { } from }, _) when File.Exists(from) => new WarpOwner.Borrowed(
+                from,
+                changed
+            ),
             (_, _, true) => new WarpOwner.Yours(
                 changed,
                 written.LentTo(audioPath),

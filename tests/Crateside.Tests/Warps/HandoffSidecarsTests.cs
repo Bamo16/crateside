@@ -155,4 +155,21 @@ public sealed class HandoffSidecarsTests : IDisposable
         var ready = Assert.IsType<SidecarPlan.Ready>(plan);
         Assert.Equal(sibling, ready.Sidecar.From);
     }
+
+    [Fact]
+    public void A_loan_whose_lender_is_gone_reads_as_the_users_warp()
+    {
+        var stem = Path.Combine(_root, "working", "Song (Instrumental - Clean).flac");
+        File.WriteAllBytes(stem, [1, 2, 3]);
+        new AnalysisFile
+        {
+            Audio = AudioAnalysis.FromSamples(new float[88_200], 2, [], 3),
+            Warp = new Warp { Markers = [new(0.1, 0), new(0.4, 1)] },
+            IsDefaultClipSaved = true,
+        }.Write($"{stem}.asd");
+        _written.RecordBorrowed(stem, Path.Combine(_root, "gone", "Song.flac"));
+        var reader = new StemWarpReader(_written, _origins, new LiveAnalyses());
+
+        Assert.IsType<WarpOwner.Yours>(reader.Read(stem).Owner);
+    }
 }
