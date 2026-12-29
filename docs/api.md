@@ -44,7 +44,9 @@ and for any request without a `search`.
 `confidence` is calculated from the verdict's `basis` (ADR 0119); `recordedConfidence` on the verdict is
 what the decider wrote, `Unknown` where the judge wrote none. A track's detail carries `basis` on its
 verdict (readings with their stance, pages with tier and stance, `yourCall`, `overDissent`,
-`placedSecondCentre`, `corpus`, `line`), and each row carries `basisWord` and `basisLine`.
+`placedSecondCentre`, `corpus`, `keptTagged`, `line`), and each row carries `basisWord` and `basisLine`.
+`keptTagged` is a verdict already tagged that the calculation now puts at LOW: its `confidence` stays the
+one it was tagged under, its key stays tagged and `basisWord` ends `, not sure` (ADR 0119).
 
 A key the user chose without being sure is `notSure` on the verdict, on the basis (with `newEvidenceAgainst`,
 the reason a later page or reading names another key, else null) and on each row (with `notSureEvidence`)

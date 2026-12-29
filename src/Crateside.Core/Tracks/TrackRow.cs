@@ -597,8 +597,13 @@ public sealed record TrackRow
                             : string.Empty
                     ),
             { Verdict.DecidedBy: Ledger.DecidedBy.Person, Key: { } key } => $"Your call: {key}.",
+            {
+                Verdict: { DecidedBy: Ledger.DecidedBy.Rules, Basis.KeptTagged: true },
+                Key: { } key
+            } => $"Ruled {key} by crateside, not sure.",
             { Verdict.DecidedBy: Ledger.DecidedBy.Rules, Key: { } key } =>
                 $"Ruled {key} by crateside, {Spoken(Confidence)} confidence.",
+            { Verdict.Basis.KeptTagged: true, Key: { } key } => $"Judged {key}, not sure.",
             { Key: { } key } => $"Judged {key}, {Spoken(Confidence)} confidence.",
             _ =>
                 $"Judged, and the verdict came back {Spoken(Confidence)} — no key worth tagging with.",

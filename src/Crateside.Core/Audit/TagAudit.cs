@@ -105,6 +105,9 @@ public sealed record AuditRoot(string Path, bool TagStoreIsWhole)
 /// <summary>What the audit found, as different readings of the same stem list.</summary>
 public sealed partial class TagAuditReport(IReadOnlyList<TaggedStem> stems)
 {
+    /// <summary>Every stem the audit read.</summary>
+    public IReadOnlyList<TaggedStem> Stems => stems;
+
     /// <summary>
     /// Applied key and current verdict both present and different. Either the tag is wrong or
     /// the verdict superseded it; the audit does not claim to know which.

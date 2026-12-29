@@ -260,7 +260,8 @@ then the details folded under it.
 
 All three **decided 2026-12-03 (Bamo)**; the build is ADR 0119.
 
-1. **The switch-over: decided, as recommended.** 113 verdicts drop below the tag line: they lose their
+1. **The switch-over** (replaced 2026-12-28 by ADR 0119's amendment: tagged verdicts stay tagged and
+   read as not sure; there is no review list). **Decided then, as recommended.** 113 verdicts drop below the tag line: they lose their
    key on the Tracks page and gain the Key caveat in Live (key tags already written stay). Their pages
    are refreshed and their missing detectors read first, then recounted; the rest go to Bamo once as a
    review list with each basis and a blank for his call. Nothing parks before he has seen it; after

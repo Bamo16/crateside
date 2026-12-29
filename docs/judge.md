@@ -8,6 +8,8 @@ the file and records it in the [ledger](ledger.md). Decided in
 ## Rules first
 
 The rules' thresholds below decide who rules; the confidence of any verdict is calculated from its basis (ADR 0119).
+A verdict already tagged stays tagged when that calculation later puts it below the tag line, and reads as not sure;
+a new verdict at LOW parks (ADR 0119, amended 2026-12-28).
 
 The judge is the second thing asked. Once a track's evidence is complete and its pages are looked
 up, `VerdictRules` rules on it if it can (ADR 0076), recording a run with `DecidedBy = Rules` and

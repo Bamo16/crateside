@@ -8,17 +8,16 @@ namespace Crateside.Core.Ledger;
 /// <summary>Reads each run's stored parts into a <see cref="VerdictBasis"/> (ADR 0119).</summary>
 internal static class VerdictBasisReader
 {
-    /// <summary>Runs recorded before this moment come from the judge's own confidence; those below the tag line stay tagged until the review list has been seen (ADR 0119).</summary>
+    /// <summary>Runs recorded before this moment come from the judge's own confidence, and its HIGH or MEDIUM tagged them (ADR 0119).</summary>
     public static readonly DateTimeOffset SwitchOver = new(2026, 12, 4, 0, 0, 0, TimeSpan.Zero);
 
     private const string ObservedKey = "Original Published Key";
 
-    /// <summary>The basis of every run in <paramref name="runs"/> (by run id), with the held ones marked.</summary>
+    /// <summary>The basis of every run in <paramref name="runs"/> (by run id), with those kept tagged marked.</summary>
     public static Dictionary<long, VerdictBasis> Read(
         LedgerContext context,
         IReadOnlyDictionary<long, LedgerRun> runs,
-        bool earCounts,
-        bool reviewed
+        bool earCounts
     )
     {
         var contributors = context
@@ -26,6 +25,7 @@ internal static class VerdictBasisReader
             .Where(row => row.Contributors != null)
             .ToDictionary(row => Normal(row.Url), row => row.Contributors!.Value);
         var refreshed = Refreshed(context);
+        var tagged = context.TaggedRuns.AsNoTracking().Select(row => row.RunId).ToHashSet();
         var choices = context
             .PageChoices.AsNoTracking()
             .Where(choice => choice.UndoneAt == null)
@@ -155,16 +155,16 @@ internal static class VerdictBasisReader
             );
             var basis = VerdictBasis.Derive(input);
 
+            var taggedBefore =
+                tagged.Contains(run.Id)
+                || held.Timestamp < SwitchOver
+                    && held.RecordedConfidence is KeyConfidence.High or KeyConfidence.Medium;
+
             result[run.Id] =
-                !reviewed
-                && held.Timestamp < SwitchOver
-                && held.RecordedConfidence is KeyConfidence.High or KeyConfidence.Medium
+                taggedBefore
                 && basis.Confidence is KeyConfidence.Low
-                    ? basis with
-                    {
-                        Confidence = held.RecordedConfidence,
-                        HeldForReview = true,
-                    }
+                && held.DecidedBy is not DecidedBy.Person
+                    ? basis.KeptAsNotSure(held.RecordedConfidence)
                     : basis;
         }
 

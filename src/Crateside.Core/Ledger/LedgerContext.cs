@@ -35,6 +35,8 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
 
     public DbSet<RefreshedPageRow> RefreshedPages => Set<RefreshedPageRow>();
 
+    public DbSet<TaggedRunRow> TaggedRuns => Set<TaggedRunRow>();
+
     public DbSet<TrackInstructionRow> TrackInstructions => Set<TrackInstructionRow>();
 
     public DbSet<IntakeRow> Intake => Set<IntakeRow>();
@@ -203,6 +205,13 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
         {
             refreshed.ToTable("RefreshedPages");
             refreshed.HasKey(row => new { row.TrackKey, row.Origin });
+        });
+
+        model.Entity<TaggedRunRow>(tagged =>
+        {
+            tagged.ToTable("TaggedRuns");
+            tagged.HasKey(row => row.RunId);
+            tagged.Property(row => row.RunId).ValueGeneratedNever();
         });
 
         model.Entity<ReleaseFillRow>(fill =>

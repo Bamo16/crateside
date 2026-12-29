@@ -2,7 +2,8 @@
 
 - Status: Accepted; amended by [ADR 0127](0127-a-call-of-the-users-opens-the-gate-and-says-how-sure-they-are.md) on
   2026-12-15: row 1 is a sure call only, a not-sure call is graded by the rows below it, and a call of the
-  user's opens the tag gate whatever its confidence
+  user's opens the tag gate whatever its confidence; amended 2026-12-28: the switch-over no longer waits
+  on a review list (see the end)
 - Date: 2026-12-04
 - For [#214](https://github.com/Bamo16/crateside/issues/214) (a verdict shows what it rests on, and its
   confidence is calculated from that). Design: `docs/design/briefs/31-verdict-basis.md`, whose three calls
@@ -97,7 +98,7 @@ under it. Tracks shows the word in place of the grade: *page-backed*, *detectors
 *your call*. `/api/tracks/{id}` carries `basis`, `/api/tracks` carries `basisWord` and `basisLine`. The grade
 stays where something acts on it: tag or park, the Key caveat Collection, research selection.
 
-**The switch-over** (calls 1 to 3). Verdicts recorded before 2026-12-04 that were tagged and that the
+**The switch-over** (calls 1 to 3; superseded 2026-12-28, see the amendment at the end). Verdicts recorded before 2026-12-04 that were tagged and that the
 calculation puts below the tag line **stay tagged until the maintainer has seen the review list**
 (`basis-review-list.md` beside the ledger; `basis-review.json` beside it records that he did). Until then
 their basis says so. A first start after this change (`BasisSwitchOverWorker`) reads the lookups made again
@@ -118,3 +119,33 @@ own. Nothing is re-judged.
   links down to the Evidence section (`#evidence`) and carries the readings as its hover text, one per
   line; the Evidence section lists the same readings under its heading. An unfold grew the header, whose
   tiles are sized from the cover.
+
+## Amendment 2026-12-28: a tagged verdict stays tagged, and reads as not sure (#214)
+
+The maintainer's decision. **A verdict that was already tagged, and that the calculation puts below the
+tag line, stays tagged for good and reads as not sure.** It is never parked and its Key tag is never
+removed because of the calculation. The review list (`basis-review-list.md`), its record of having been
+seen (`basis-review.json`) and the hold that waited on them are gone; crateside reads and writes neither
+file, and deletes neither.
+
+**Already tagged, or new.** A verdict (one run) was already tagged when either holds:
+
+1. it was recorded before 2026-12-04 with a recorded confidence of HIGH or MEDIUM, which tagged it then;
+2. crateside has seen its key on one of its track's stems in Staging or the library, while the
+   calculation cleared the tag line or the run's own recorded confidence was HIGH or MEDIUM (a verdict of
+   the rules that a later rule change put below the line after it was tagged). This is kept in the ledger
+   (`TaggedRuns`, by run) and never removed.
+
+Both are facts about the past, so no later reading, page or rule change can park a verdict that is
+tagged and out. Any other verdict is new: below the line it parks, as before. A re-judge is a new run and
+a new verdict, whatever the run before it was. `VerdictBasisWorker` records the second fact at start,
+after a file changes and every ten minutes, from the tags the stems carry, so it covers every way a key
+was written. A verdict whose evidence moves it below the line before crateside has looked is new.
+
+**What such a verdict is.** It stays the judge's or the rules': `DecidedBy` and the recorded confidence
+are unchanged and it is not a call of the user's. It is only shown as not sure. Its grade stays the one it
+was tagged under (the recorded HIGH or MEDIUM, MEDIUM where the judge wrote none), so the tag gate, the Key
+caveat Collection and everything else that acts on a grade treat it as before. The basis word reads the
+word it would have had plus `, not sure` (`detectors only, not sure`), the basis line starts `not sure, `,
+the song page's confidence reads `not sure`, and `basis.keptTagged` says so in the API, where `basis.row`
+is still the row that put it below the line.

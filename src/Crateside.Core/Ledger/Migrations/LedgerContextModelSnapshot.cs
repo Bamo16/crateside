@@ -14,7 +14,7 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204142518_OriginPerAnswer";
+    public override string LastMigrationId => "20261229022520_TaggedRuns";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -508,6 +508,20 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TrackKey");
 
                 b.ToTable("SourceRemovals");
+            });
+
+        modelBuilder.Entity("Crateside.Core.Ledger.TaggedRunRow", b =>
+            {
+                b.Property<long>("RunId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("At")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("RunId");
+
+                b.ToTable("TaggedRuns");
             });
 
         modelBuilder.Entity("Crateside.Core.Ledger.TrackInstructionRow", b =>

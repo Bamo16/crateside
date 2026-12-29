@@ -431,7 +431,7 @@ public static class ServiceRegistration
         services.AddSingleton<PageChoiceStore>();
         services.AddSingleton<PageChoices>();
         services.AddSingleton<PageFacts>();
-        services.AddHostedService<BasisSwitchOverWorker>();
+        services.AddHostedService<VerdictBasisWorker>();
         services.AddSingleton<PersonsKey>();
         services.AddSingleton<JudgeSessions>();
         services.AddSingleton<JudgeDetection>();

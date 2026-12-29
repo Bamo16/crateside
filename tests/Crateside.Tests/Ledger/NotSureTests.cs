@@ -388,7 +388,9 @@ public sealed class NotSureTests
                 BrowserCollections.TrackMarksFor(run).Contains(BrowserCollection.KeyCaveat)
             );
             Assert.Null(run.Basis?.NewEvidenceAgainst);
-            Assert.DoesNotContain("not sure", run.Basis?.Line ?? string.Empty);
+            // A verdict kept tagged below the line reads as not sure with no call behind it.
+            if (run.Basis?.KeptTagged != true)
+                Assert.DoesNotContain("not sure", run.Basis?.Line ?? string.Empty);
         }
     }
 

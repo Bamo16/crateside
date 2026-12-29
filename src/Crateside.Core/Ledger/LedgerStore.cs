@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Crateside.Core.Audit;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -115,14 +116,50 @@ public sealed class LedgerStore : IDisposable
         }
     }
 
-    /// <summary>Where the maintainer's sight of the review list is recorded: until it is, a verdict the calculation puts below the tag line keeps its tag (ADR 0119).</summary>
-    public string? ReviewPath =>
-        IsFile
-            ? Path.Combine(
-                Path.GetDirectoryName(Path.GetFullPath(_databasePath))!,
-                "basis-review.json"
-            )
-            : null;
+    /// <summary>
+    /// Records each latest verdict whose key a stem carries and that clears the tag line, by the
+    /// calculation or by its own recorded grade, so that it stays tagged (ADR 0119); returns how many were new.
+    /// </summary>
+    public int MarkTagged(IEnumerable<TaggedStem> stems)
+    {
+        lock (_gate)
+        {
+            var ledger = Read();
+            var ids = new HashSet<long>();
+
+            foreach (var stem in stems)
+            {
+                if (
+                    stem.AppliedKey is { } applied
+                    && ledger.TryGetLatestByTrackKey(stem.SourceTrackKey, out var run)
+                    && applied.Equals(run.Key, StringComparison.OrdinalIgnoreCase)
+                    && (
+                        run.HasTaggableKey
+                        || run.RecordedConfidence is KeyConfidence.High or KeyConfidence.Medium
+                    )
+                )
+                    ids.Add(run.RunId);
+            }
+
+            if (ids.Count is 0)
+                return 0;
+
+            using var context = Context();
+
+            ids.ExceptWith(context.TaggedRuns.Select(row => row.RunId));
+
+            if (ids.Count is 0)
+                return 0;
+
+            context.TaggedRuns.AddRange(
+                ids.Select(id => new TaggedRunRow { RunId = id, At = _time.GetUtcNow() })
+            );
+            context.SaveChanges();
+            _snapshot = null;
+
+            return ids.Count;
+        }
+    }
 
     /// <summary>Drops the read ledger so the next read derives every basis again, after a page choice or fetched page changes one.</summary>
     internal void Invalidate()
@@ -525,6 +562,7 @@ public sealed class LedgerStore : IDisposable
                 row => new LedgerRun
                 {
                     Timestamp = row.RecordedAt,
+                    RunId = row.Id,
                     Song = row.Song,
                     Artist = row.Artist,
                     Title = row.Title,
@@ -551,9 +589,7 @@ public sealed class LedgerStore : IDisposable
         foreach (var (id, classified) in Classified(context, runs))
             runs[id] = runs[id] with { Sections = classified };
 
-        var reviewed = ReviewPath is { } review && File.Exists(review);
-
-        foreach (var (id, basis) in VerdictBasisReader.Read(context, runs, EarCounts, reviewed))
+        foreach (var (id, basis) in VerdictBasisReader.Read(context, runs, EarCounts))
             runs[id] = runs[id] with { Basis = basis, Confidence = basis.Confidence };
 
         var restated = context

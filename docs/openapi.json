@@ -2722,7 +2722,7 @@
           },
           "hasTaggableKey": {
             "type": "boolean",
-            "description": "Whether this run produced a key the user would actually tag with: a call of the user's, sure\r\nor not, or a calculated HIGH or MEDIUM. A LOW verdict may carry candidates, but is no answer (ADR 0127)."
+            "description": "Whether this run produced a key the user would actually tag with: a call of the user's, sure\r\nor not, or a HIGH or MEDIUM. A LOW verdict may carry candidates, but is no answer (ADR 0127)."
           }
         },
         "description": "One recorded verdict for a song, or a restatement carrying one over to another upload."
@@ -6702,9 +6702,9 @@
               }
             ]
           },
-          "heldForReview": {
+          "keptTagged": {
             "type": "boolean",
-            "description": "The calculation puts a tagged verdict below the tag line, and it stays tagged until the maintainer has seen the review list (ADR 0119)."
+            "description": "The calculation puts an already tagged verdict below the tag line: it keeps the grade it was tagged under and reads as not sure (ADR 0119)."
           },
           "countedPages": {
             "type": "array",

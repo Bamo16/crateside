@@ -92,7 +92,7 @@
                 <div class="cell">
                     <span class="label">Confidence</span>
                     <div class="line">
-                        <span class="mono value conf @KeyText.ConfidenceTone(Confidence)">@KeyText.Confidence(Confidence)</span>
+                        <span class="mono value conf @(Verdict?.Basis is { KeptTagged: true } ? "weak" : KeyText.ConfidenceTone(Confidence))">@(Verdict?.Basis is { KeptTagged: true } ? "not sure" : KeyText.Confidence(Confidence))</span>
                     </div>
                     <span class="note">
                         @if (HasEvidenceSection)

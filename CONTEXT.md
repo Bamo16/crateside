@@ -143,6 +143,9 @@ the views, and running the workflow.
   **judge's part**. Derived when the verdict is read and shown on the song page as its word, under the
   confidence word (page-backed, detectors only, over a dissent, your call; the Tracks page uses the same
   words), with each reading listed under *Why this key*.
+- **Kept tagged** — a verdict that was already tagged and that the calculation now puts below the tag
+  line. It keeps the grade it was tagged under, never parks, and reads as not sure; it is still the judge's
+  or the rules', not a call of the user's ([ADR 0119](docs/adr/0119-a-verdict-shows-what-it-rests-on-and-its-confidence-is-calculated-from-that.md)).
 - **Agrees / dissents / unread** — a detector's stance on a verdict's key. A missing reading is unread,
   never a dissent. A **confident dissent** is madmom dissenting at 0.80 or more.
 - **Page tier** — gold, silver or bronze: keydetect-harness's ranking of a page, set by its site and what

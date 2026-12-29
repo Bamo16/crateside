@@ -142,10 +142,10 @@
                             <dt>Basis</dt>
                             <dd>@word</dd>
                         }
-                        @if (basis.HeldForReview)
+                        @if (basis.KeptTagged)
                         {
-                            <dt>Held</dt>
-                            <dd>the calculation puts it below the tag line; it stays tagged until you have seen the review list</dd>
+                            <dt>Not sure</dt>
+                            <dd>the calculation puts it below the tag line; it was already tagged, so it stays tagged</dd>
                         }
                         @foreach (var line in KeyText.BasisReadings(basis))
                         {

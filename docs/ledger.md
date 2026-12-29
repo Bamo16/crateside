@@ -87,6 +87,9 @@ restores both. They change; a run does not.
 - **RefreshedPages**: the pages a later lookup found for a judged track, by `TrackKey` and `Origin`
   (`refresh` or `working set`), as the lookup's JSON in `Lookups` and `Cited`. Read into a basis; no run
   is rewritten.
+- **TaggedRuns**: the runs (`RunId`, `At`) whose key crateside has seen on a stem in Staging or the
+  library. Such a verdict stays tagged if the calculation later puts it below the tag line (ADR 0119);
+  rows are never removed.
 - **ReleaseFills**: what MusicBrainz said of a track's release ([ADR 0118](adr/0118-release-year-label-and-cover-are-filled-from-musicbrainz.md)),
   by `TrackKey`: `Outcome` (`Filled`, `NoMatch`, `NoAnswer`), `AskedAt`, `Attempts` (three unanswered
   tries settle it), and for a match `RecordingId`, `ReleaseId` (the song's first official album, single or EP),

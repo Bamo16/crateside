@@ -107,8 +107,8 @@ public sealed record VerdictBasis
 
     public CorpusConfidence? Corpus { get; init; }
 
-    /// <summary>The calculation puts a tagged verdict below the tag line, and it stays tagged until the maintainer has seen the review list (ADR 0119).</summary>
-    public bool HeldForReview { get; init; }
+    /// <summary>The calculation puts an already tagged verdict below the tag line: it keeps the grade it was tagged under and reads as not sure (ADR 0119).</summary>
+    public bool KeptTagged { get; init; }
 
     public IEnumerable<BasisPage> CountedPages => Pages.Where(page => page.IsCounted);
 
@@ -123,9 +123,22 @@ public sealed record VerdictBasis
         Confidence is KeyConfidence.Withheld ? null
         : NotSure ? "your call, not sure"
         : YourCall ? "your call"
-        : OverDissent ? "over a dissent"
+        : KeptTagged ? $"{Grounds}, not sure"
+        : Grounds;
+
+    private string Grounds =>
+        OverDissent ? "over a dissent"
         : CountedPages.Any(page => page.Stance is PageStance.Agrees) ? "page-backed"
         : "detectors only";
+
+    /// <param name="recorded">The decider's own grade; where it gave none that tags, the verdict was tagged as MEDIUM.</param>
+    internal VerdictBasis KeptAsNotSure(KeyConfidence recorded) =>
+        this with
+        {
+            Confidence = recorded is KeyConfidence.High ? KeyConfidence.High : KeyConfidence.Medium,
+            KeptTagged = true,
+            Line = $"not sure, {Line}",
+        };
 
     /// <summary>The confidence the rows give, from a verdict's stored parts.</summary>
     internal static VerdictBasis Derive(BasisInput input)

@@ -267,6 +267,13 @@ internal sealed class PageContributorRow
     public DateTimeOffset FetchedAt { get; set; }
 }
 
+/// <summary>A run whose key crateside has seen on a filed or staged stem; never removed (ADR 0119).</summary>
+internal sealed class TaggedRunRow
+{
+    public long RunId { get; set; }
+    public DateTimeOffset At { get; set; }
+}
+
 /// <summary>The pages a later lookup found for a judged track, kept beside its runs; none of its runs is rewritten (ADR 0119).</summary>
 internal sealed class RefreshedPageRow
 {

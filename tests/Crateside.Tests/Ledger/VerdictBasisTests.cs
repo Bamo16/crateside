@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Crateside.Core.Audit;
 using Crateside.Core.Ledger;
 using Crateside.Core.Orchestration.Verdict;
 using Crateside.Core.Pairing;
@@ -281,64 +282,187 @@ public sealed class VerdictBasisTests
         Assert.True(run.HasTaggableKey);
     }
 
-    [Fact]
-    public void A_tagged_verdict_below_the_line_stays_tagged_until_the_review_list_has_been_seen()
+    [Theory]
+    // Tagged before the switch-over by its own grade: stays tagged, not sure.
+    [InlineData(
+        "2026-10-01",
+        KeyConfidence.Medium,
+        0.9,
+        KeyConfidence.Medium,
+        true,
+        "over a dissent, not sure"
+    )]
+    // Recorded after it, and below the line: parks.
+    [InlineData(
+        "2026-12-10",
+        KeyConfidence.Medium,
+        0.9,
+        KeyConfidence.Low,
+        false,
+        "over a dissent"
+    )]
+    // Never tagged, being LOW when recorded: parks.
+    [InlineData("2026-10-01", KeyConfidence.Low, 0.9, KeyConfidence.Low, false, "over a dissent")]
+    public void A_verdict_below_the_line_keeps_its_tag_only_when_it_was_tagged_before(
+        string recorded,
+        KeyConfidence grade,
+        double r,
+        KeyConfidence graded,
+        bool tagged,
+        string word
+    )
     {
-        var folder = Path.Combine(
+        using var scratch = new ScratchLedger();
+        scratch.Record(recorded, grade, Keydetect(r));
+
+        var run = scratch.Latest();
+
+        Assert.Equal(graded, run.Confidence);
+        Assert.Equal(tagged, run.HasTaggableKey);
+        Assert.Equal(tagged, run.Basis!.KeptTagged);
+        Assert.Equal(word, run.Basis.Word);
+        Assert.Equal(tagged, run.Basis.Line.StartsWith("not sure, ", StringComparison.Ordinal));
+        Assert.False(run.NotSure);
+        Assert.Equal(DecidedBy.Judge, run.DecidedBy);
+    }
+
+    [Fact]
+    public void A_verdict_above_the_line_reads_as_it_did()
+    {
+        using var scratch = new ScratchLedger();
+        scratch.Record("2026-10-01", KeyConfidence.Medium, Detectors());
+
+        var run = scratch.Latest();
+
+        Assert.True(run.HasTaggableKey);
+        Assert.False(run.Basis!.KeptTagged);
+        Assert.Equal("detectors only", run.Basis.Word);
+    }
+
+    [Fact]
+    public void A_verdict_seen_on_a_stem_stays_tagged_when_later_evidence_puts_it_below_the_line()
+    {
+        using var scratch = new ScratchLedger();
+        scratch.Record("2026-12-10", KeyConfidence.Unknown, Detectors());
+        var above = scratch.Latest();
+        Assert.True(above.HasTaggableKey);
+
+        Assert.Equal(1, scratch.Store.MarkTagged([Stem(above, "F# minor")]));
+        Assert.Equal(0, scratch.Store.MarkTagged([Stem(above, "F# minor")]));
+
+        scratch.Reread(Keydetect(0.9));
+
+        var below = scratch.Latest();
+        Assert.Equal(KeyConfidence.Medium, below.Confidence);
+        Assert.True(below.HasTaggableKey);
+        Assert.True(below.Basis!.KeptTagged);
+    }
+
+    [Fact]
+    public void A_stem_already_carrying_the_key_keeps_a_verdict_that_recorded_a_tagging_grade()
+    {
+        using var scratch = new ScratchLedger();
+        scratch.Record("2026-12-16", KeyConfidence.Medium, Keydetect(0.9));
+        var parked = scratch.Latest();
+        Assert.False(parked.HasTaggableKey);
+
+        Assert.Equal(1, scratch.Store.MarkTagged([Stem(parked, "F# minor")]));
+
+        Assert.True(scratch.Latest().HasTaggableKey);
+    }
+
+    [Fact]
+    public void A_stem_carrying_another_key_marks_nothing()
+    {
+        using var scratch = new ScratchLedger();
+        scratch.Record("2026-12-10", KeyConfidence.Unknown, Detectors());
+
+        Assert.Equal(0, scratch.Store.MarkTagged([Stem(scratch.Latest(), "C major")]));
+    }
+
+    private static TaggedStem Stem(LedgerRun run, string applied) =>
+        new()
+        {
+            Path = "a.flac",
+            FileName = "a.flac",
+            Root = "staging",
+            SourceTrackKey = run.SourceTrackKey!,
+            LedgerKey = run.Key,
+            HasTaggableVerdict = run.HasTaggableKey,
+            Confidence = run.Confidence,
+            AppliedKey = applied,
+        };
+
+    private static string Keydetect(double r) =>
+        new JsonObject
+        {
+            ["algorithms"] = new JsonObject
+            {
+                ["ffmpeg_keydetect"] = new JsonObject { ["key"] = "F# minor", ["r"] = r },
+            },
+        }.ToJsonString();
+
+    private static string Detectors()
+    {
+        var algorithms = new JsonObject();
+
+        foreach (var name in new[] { "ffmpeg_keydetect", "madmom", "essentia_edma" })
+            algorithms[name] = new JsonObject
+            {
+                ["key"] = "F# minor",
+                ["r"] = 0.9,
+                ["confidence"] = 0.9,
+            };
+
+        return new JsonObject { ["algorithms"] = algorithms }.ToJsonString();
+    }
+
+    private sealed class ScratchLedger : IDisposable
+    {
+        private readonly string _folder = Path.Combine(
             Path.GetTempPath(),
             "crateside-tests",
             Guid.NewGuid().ToString("n")
         );
 
-        try
-        {
-            using var store = new LedgerStore(
-                Path.Combine(folder, "ledger.db"),
-                new FakeTimeProvider()
-            );
-            var evidence = new JsonObject
-            {
-                ["algorithms"] = new JsonObject
-                {
-                    ["ffmpeg_keydetect"] = new JsonObject { ["key"] = "F# minor", ["r"] = 0.9 },
-                },
-            }.ToJsonString();
+        public ScratchLedger() =>
+            Store = new LedgerStore(Path.Combine(_folder, "ledger.db"), new FakeTimeProvider());
 
-            store.Record(
+        public LedgerStore Store { get; }
+
+        public void Record(string date, KeyConfidence grade, string evidence) =>
+            Store.Record(
                 new RunRecord
                 {
-                    RecordedAt = DateTimeOffset.Parse("2026-10-01T00:00:00+00:00"),
+                    RecordedAt = DateTimeOffset.Parse(date + "T00:00:00+00:00"),
                     Song = "a - b",
                     Artist = "A",
                     Title = "B",
                     SourceUrl = "https://music.youtube.com/watch?v=NSLYAT7sjAA",
-                    Confidence = KeyConfidence.Medium,
+                    Confidence = grade,
                     Center = new("F#", DiatonicMode.Aeolian),
                     Evidence = evidence,
                 }
             );
 
-            Assert.True(store.Read().TryGetLatestBySong("a - b", out var held));
-            Assert.Equal(KeyConfidence.Medium, held.Confidence);
-            Assert.True(held.Basis!.HeldForReview);
-            Assert.Single(BasisReviewList.Held(store.Read()));
-            Assert.Contains(
-                "| `NSLYAT7sjAA` |",
-                BasisReviewList.Markdown(BasisReviewList.Held(store.Read()))
-            );
-
-            File.WriteAllText(store.ReviewPath!, "{}");
-            store.Invalidate();
-
-            Assert.True(store.Read().TryGetLatestBySong("a - b", out var seen));
-            Assert.Equal(KeyConfidence.Low, seen.Confidence);
-            Assert.False(seen.HasTaggableKey);
-            Assert.Empty(BasisReviewList.Held(store.Read()));
-        }
-        finally
+        /// <summary>Changes what the run's detectors read, as a later reading or rule change does.</summary>
+        public void Reread(string evidence)
         {
-            if (Directory.Exists(folder))
-                Directory.Delete(folder, recursive: true);
+            Store.Save(context => context.Runs.Single().Evidence = evidence);
+            Store.Invalidate();
+        }
+
+        public LedgerRun Latest()
+        {
+            Assert.True(Store.Read().TryGetLatestBySong("a - b", out var run));
+
+            return run;
+        }
+
+        public void Dispose()
+        {
+            Store.Dispose();
+            Directory.Delete(_folder, recursive: true);
         }
     }
 

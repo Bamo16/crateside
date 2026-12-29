@@ -84,13 +84,6 @@ public sealed class CratesidePaths
         set;
     }
 
-    /// <summary>The verdicts the calculation puts below the tag line, for the maintainer to answer once (ADR 0119); beside the ledger, as <c>basis-review.json</c> records that it was seen.</summary>
-    public string BasisReviewListFile
-    {
-        get => field ?? Local("basis-review-list.md");
-        set;
-    }
-
     /// <summary>The ffmpeg builds crateside knows for each filter, and the one it pins for each.</summary>
     public string KnownBuildsFile
     {

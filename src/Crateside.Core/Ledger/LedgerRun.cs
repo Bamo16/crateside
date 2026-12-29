@@ -7,6 +7,10 @@ public sealed record LedgerRun
 {
     public required DateTimeOffset Timestamp { get; init; }
 
+    /// <summary>The stored run's row; a restatement carries the run it restates.</summary>
+    [JsonIgnore]
+    public long RunId { get; init; }
+
     /// <summary>
     /// The song identity — normalized <c>artist - title</c>, lowercased, stem suffix
     /// stripped. What a supersede is filed under.
@@ -98,7 +102,7 @@ public sealed record LedgerRun
 
     /// <summary>
     /// Whether this run produced a key the user would actually tag with: a call of the user's, sure
-    /// or not, or a calculated HIGH or MEDIUM. A LOW verdict may carry candidates, but is no answer (ADR 0127).
+    /// or not, or a HIGH or MEDIUM. A LOW verdict may carry candidates, but is no answer (ADR 0127).
     /// </summary>
     public bool HasTaggableKey =>
         Key is not null
