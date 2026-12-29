@@ -176,7 +176,7 @@ proposal the user thinks is the track's own recording has no action today (decis
 again); shows the `summary`. Not labelled *Undo*, which pages already use for *Not this song*.
 **Reuse.** The row's action button.
 
-## Decisions for Bamo
+## Decisions for the maintainer
 
 - **Where "under the page" is.** Recommended: the *Pages the lookup found* row, with that list renamed
   *Pages* and every counted page given a row there, the judge's own included. Today a judge-cited page has
