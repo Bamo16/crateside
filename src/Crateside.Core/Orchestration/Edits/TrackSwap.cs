@@ -230,7 +230,8 @@ public sealed class TrackSwap(
                 offer.TrackKey,
                 carry.Kind,
                 carry.ClipStartSeconds,
-                ClipStartPending: carry.Kind is CarryKind.ClipStartOnly
+                // Markers that could not be carried leave the clip start, which waits the same way.
+                ClipStartPending: carry.Kind is not CarryKind.HandWarp
                     && carry.ClipStartSeconds is not null,
                 beat,
                 notes,

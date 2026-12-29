@@ -76,7 +76,21 @@ public sealed class SwapCarriesWarpTests : IDisposable
         await AssertLentAsync();
     }
 
-    private void Swap(string cutFrom)
+    [Fact]
+    public void A_clip_start_waits_for_the_new_auto_warp_when_the_markers_are_not_carried()
+    {
+        var carries = new SwapCarryStore();
+
+        Swap(
+            cutFrom: Playlist,
+            new CarryPlan(CarryKind.Nothing, 43.785, [], [], "The warp is not carried."),
+            carries
+        );
+
+        Assert.True(carries.Of(NewKey)!.ClipStartPending);
+    }
+
+    private void Swap(string cutFrom, CarryPlan? plan = null, SwapCarryStore? carries = null)
     {
         var old = Stem(_paths.StagingFolder, cutFrom);
         new AnalysisFile
@@ -117,7 +131,14 @@ public sealed class SwapCarriesWarpTests : IDisposable
                     SampleRate = 44_100,
                     WindowSeconds = 1,
                 },
-                new CarryPlan(CarryKind.HandWarp, null, [new(0.375, 0), new(0.675, 1)], [], null),
+                plan
+                    ?? new CarryPlan(
+                        CarryKind.HandWarp,
+                        null,
+                        [new(0.375, 0), new(0.675, 1)],
+                        [],
+                        null
+                    ),
                 default!,
                 default
             )
@@ -133,7 +154,8 @@ public sealed class SwapCarriesWarpTests : IDisposable
             staged,
             TimeProvider.System,
             keptWarps: _kept,
-            offers: offers
+            offers: offers,
+            carries: carries
         ).Apply(Playlist, $"https://music.youtube.com/watch?v={NewKey}", carry: true);
 
         Assert.Null(outcome.Problem);

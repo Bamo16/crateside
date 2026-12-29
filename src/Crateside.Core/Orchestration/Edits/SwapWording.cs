@@ -51,6 +51,9 @@ public static class SwapWording
             case { WhyNot: { } why }:
                 lines.Add(why);
 
+                if (offer.Plan.ClipStartSeconds is not null)
+                    lines.Add("Your clip start follows onto the new auto warp's nearest bar line.");
+
                 break;
         }
 
@@ -84,11 +87,11 @@ public static class SwapWording
             {
                 CarryKind.HandWarp =>
                     "Carried from the old upload: your hand warp, marker by marker.",
-                CarryKind.ClipStartOnly when carried.ClipStartBeat is { } beat => string.Create(
+                not CarryKind.HandWarp when carried.ClipStartBeat is { } beat => string.Create(
                     CultureInfo.InvariantCulture,
                     $"Carried from the old upload: your clip start, on beat {beat:0.##} of the new auto warp."
                 ),
-                CarryKind.ClipStartOnly when carried.ClipStartPending =>
+                not CarryKind.HandWarp when carried.ClipStartPending =>
                     "Carried from the old upload: your clip start, put on the new auto warp when the stems are handed off.",
                 _ => "Carried from the old upload: nothing of your warp.",
             }
