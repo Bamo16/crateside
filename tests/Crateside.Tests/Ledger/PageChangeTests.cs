@@ -217,6 +217,79 @@ public sealed class PageChangeTests : IDisposable
         Assert.Empty(basis.CountedPages);
     }
 
+    [Theory]
+    [InlineData("F harmonicMinor")]
+    [InlineData("Scoring")]
+    public void A_newest_reading_with_a_scale_or_no_key_leaves_the_page_counting(string written)
+    {
+        const string track = "harmonicGds";
+
+        _ledger.Record(
+            new RunRecord
+            {
+                RecordedAt = _clock.GetUtcNow(),
+                Song = track,
+                SourceUrl = $"https://music.youtube.com/watch?v={track}",
+                Confidence = KeyConfidence.High,
+                Center = new("F", DiatonicMode.Aeolian),
+                Sources =
+                [
+                    new RunSource
+                    {
+                        Url = Url("ciara/goodies"),
+                        Kind = SourceKind.Authoritative,
+                        StatesKey = "F minor",
+                    },
+                ],
+            }
+        );
+        Read("ciara/goodies", written);
+
+        var page = Assert.Single(Basis(track).Pages);
+
+        Assert.Equal((true, PageStance.Agrees), (page.IsCounted, page.Stance));
+        Assert.False(Basis(track).PageChanged);
+    }
+
+    [Fact]
+    public void A_page_unchanged_since_the_run_read_it_counts_as_it_did()
+    {
+        const string track = "unchanged11";
+        var page = new FetchedPage
+        {
+            Site = "Hooktheory",
+            Url = Url("korn/freak-on-a-leash"),
+            Keys = [new("D phrygianDominant", "Verse", null), new("A major", "Bridge", null)],
+        };
+
+        _ledger.Record(
+            new RunRecord
+            {
+                RecordedAt = _clock.GetUtcNow(),
+                Song = track,
+                SourceUrl = $"https://music.youtube.com/watch?v={track}",
+                Confidence = KeyConfidence.High,
+                Center = new("D", DiatonicMode.Ionian),
+                Sources =
+                [
+                    new RunSource
+                    {
+                        Url = page.Url,
+                        Kind = SourceKind.Authoritative,
+                        StatesKey = "D minor",
+                        StatesMode = DiatonicMode.Phrygian,
+                    },
+                ],
+                Lookups = JsonSerializer.Serialize<IReadOnlyList<SiteLookup>>(
+                    [new("Hooktheory", LookupStatus.Found, [page])],
+                    SiteLookupJsonContext.Default.IReadOnlyListSiteLookup
+                ),
+            }
+        );
+
+        Assert.Equal(PageStance.StatesAnother, Assert.Single(Basis(track).Pages).Stance);
+    }
+
     private Task Pass() => _checks.CheckAsync(_checks.Due(), TestContext.Current.CancellationToken);
 
     private VerdictBasis Basis(string track)

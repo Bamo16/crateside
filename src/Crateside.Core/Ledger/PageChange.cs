@@ -96,12 +96,15 @@ public sealed record PageChange(
                 .Select(entry => (entry.Section, entry.Text, entry.Value!.Value)),
         ];
 
+    /// <summary>A scale with no diatonic collection, as its collapsed key.</summary>
+    internal static string Plain(string text) =>
+        text.Replace("harmonicMinor", "minor", StringComparison.OrdinalIgnoreCase)
+            .Replace("phrygianDominant", "major", StringComparison.OrdinalIgnoreCase);
+
     private static Stated? Parse(string? text)
     {
         // A scale with no diatonic collection takes the collapsed key's number.
-        var plain = text
-            ?.Replace("harmonicMinor", "minor", StringComparison.OrdinalIgnoreCase)
-            .Replace("phrygianDominant", "major", StringComparison.OrdinalIgnoreCase);
+        var plain = text is null ? null : Plain(text);
 
         if (RecordTimeCheck.KeyOf(plain) is not { } key)
             return null;

@@ -26,7 +26,10 @@ the original of a speed-up) as if they were the track's
   TheoryTab its last editor and last edit date. Readings are only ever added.
 - **One per address counts: the newest.** Every verdict's basis, the pages the rules and the judge are
   handed included, takes a page's keys from its newest reading. The calculation of ADR 0119 is unchanged.
-  Where a page has no reading (the judge cited it and nothing has fetched it), what the judge stated counts.
+  Where a page has no reading (the judge cited it and nothing has fetched it), or its newest reading
+  states nothing crateside reads as a key, what the judge stated counts. A newest reading that says what
+  the run itself read changes nothing. Otherwise a harmonic minor or phrygian dominant counts as its
+  collapsed key, as a run's statement does.
 - **Where readings are.** Page checks add them to `PageReadings`. The copies crateside already held are
   readings too, and none is moved or removed: the runs' lookups, `RefreshedPages` and the pages the user
   chose. Those made before this change carry no read time. They count as older than any timed reading,

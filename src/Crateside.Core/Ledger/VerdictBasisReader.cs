@@ -181,7 +181,7 @@ internal static class VerdictBasisReader
 
             var inputs = pages
                 .Where(page => !rejected.Contains(page.Key))
-                .Select(page => Newest(page.Value, timeline))
+                .Select(page => Newest(page.Value, timeline, found))
                 .Select(page =>
                     page with
                     {
@@ -290,22 +290,44 @@ internal static class VerdictBasisReader
         TrackKeys.TryParse(sourceUrl, out var parsed) ? parsed : null;
 
     /// <summary>The page with the keys its newest reading states; a page never read keeps what was said of it (ADR 0132).</summary>
-    private static BasisPageInput Newest(BasisPageInput page, PageTimeline timeline)
+    private static BasisPageInput Newest(
+        BasisPageInput page,
+        PageTimeline timeline,
+        IReadOnlyList<FetchedPage> found
+    )
     {
         if (page.Url.Length is 0 || timeline.Of(page.Url) is not [.., var newest])
+            return page;
+
+        var read = found.FirstOrDefault(seen => Normal(seen.Url) == Normal(page.Url));
+
+        // Unchanged since the run read it, so what the run made of it stands.
+        if (read is not null && Written(read).SequenceEqual(Written(newest.Page)))
+            return page;
+
+        // A harmonic minor or phrygian dominant reads as its collapsed key, as a run's statement does.
+        List<string> keys = [.. KeysOf(newest.Page).Select(PageChange.Plain)];
+
+        // "Scoring" and the like state nothing: what was said of the page stands.
+        if (!keys.Any(Reads))
             return page;
 
         var tab = ContributorsOf(newest.Page);
 
         return page with
         {
-            Keys = KeysOf(newest.Page),
+            Keys = keys,
             PublishedKey = newest.Page.Keys.Any(key => key.Section is ObservedKey),
             Contributors = tab is { } now
                 ? Math.Max(now, page.Contributors ?? 0)
                 : page.Contributors,
         };
     }
+
+    private static IEnumerable<(string?, string)> Written(FetchedPage page) =>
+        page.Keys.Select(key => (key.Section, key.Key));
+
+    private static bool Reads(string key) => RecordTimeCheck.KeyOf(key) is not null;
 
     private static string? Statement(string? key, DiatonicMode? mode) =>
         mode is { } named && key?.Split(' ') is [var tonic, ..] ? $"{tonic} {named}" : key;
