@@ -639,6 +639,160 @@
         }
       }
     },
+    "/api/tracks/{trackKey}/pages/seen": {
+      "post": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Keep that a page the verdict cites has been seen as it stands now, so only a later change is flagged; recorded under who asked.",
+        "operationId": "MarkTrackPageSeen",
+        "parameters": [
+          {
+            "name": "trackKey",
+            "in": "path",
+            "description": "The track key, as in /song/{trackKey}.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageSeenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageRecorded"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tracks/{trackKey}/pages/related": {
+      "put": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Confirm that a page is about a related recording, so it counts with its keys moved by the shift; recorded under who asked.",
+        "operationId": "ConfirmRelatedRecording",
+        "parameters": [
+          {
+            "name": "trackKey",
+            "in": "path",
+            "description": "The track key, as in /song/{trackKey}.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelatedPageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageRecorded"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Take back a confirmed related recording; recorded under who asked.",
+        "operationId": "ClearRelatedRecording",
+        "parameters": [
+          {
+            "name": "trackKey",
+            "in": "path",
+            "description": "The track key, as in /song/{trackKey}.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageSeenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageRecorded"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tracks/{trackKey}/measuring-exclusions": {
       "post": {
         "tags": [
@@ -1234,7 +1388,7 @@
           "history": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PageReading"
+              "$ref": "#/components/schemas/ReadingSummary"
             },
             "description": "Every reading held of the page, oldest first; the last is the one counted (ADR 0132)."
           },
@@ -3217,25 +3371,24 @@
         },
         "description": "A key as the page writes it, with the section it covers where the page says."
       },
-      "PageReading": {
+      "PageRecorded": {
         "required": [
-          "at",
-          "page"
+          "videoId",
+          "url",
+          "summary"
         ],
         "type": "object",
         "properties": {
-          "at": {
-            "type": "string",
-            "format": "date-time"
+          "videoId": {
+            "type": "string"
           },
-          "page": {
-            "$ref": "#/components/schemas/FetchedPage"
+          "url": {
+            "type": "string"
           },
-          "isTimed": {
-            "type": "boolean"
+          "summary": {
+            "type": "string"
           }
-        },
-        "description": "A page as it was read at one time; an untimed one predates timed readings and is ordered by what held it (ADR 0132)."
+        }
       },
       "PageRelation": {
         "required": [
@@ -3261,6 +3414,25 @@
           }
         },
         "description": "How a page relates to the track's recording; it counts only once confirmed, with its keys moved by the shift (ADR 0132)."
+      },
+      "PageSeenRequest": {
+        "type": "object",
+        "properties": {
+          "requestedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who is asking, as free text: `agent: coordination`, `maintainer`."
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The page's address, as the track's basis gives it."
+          }
+        }
       },
       "PageStance": {
         "enum": [
@@ -3412,6 +3584,45 @@
           }
         },
         "description": "A downbeat as the filter read it, in seconds into the file."
+      },
+      "ReadingSummary": {
+        "required": [
+          "at",
+          "isTimed",
+          "editedAt",
+          "editor",
+          "keys"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isTimed": {
+            "type": "boolean"
+          },
+          "editedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "editor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageKey"
+            }
+          }
+        },
+        "description": "One reading as the basis lists it: when, the page's last edit and by whom, and the keys it stated."
       },
       "RecordingRelation": {
         "enum": [
@@ -3573,6 +3784,45 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "RelatedPageRequest": {
+        "type": "object",
+        "properties": {
+          "requestedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who is asking, as free text: `agent: coordination`, `maintainer`."
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The page's address, as the track's basis gives it."
+          },
+          "relation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecordingRelation"
+              }
+            ]
+          },
+          "shift": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Semitones from the page's recording to this one, -11 to 11.",
+            "format": "int32"
           }
         }
       },
@@ -5976,6 +6226,10 @@
               "string"
             ],
             "description": "What the verdict rests on, as the song page's one line."
+          },
+          "pageChanged": {
+            "type": "boolean",
+            "description": "Whether a counted page has changed since the verdict (ADR 0132)."
           },
           "notSure": {
             "type": "boolean",

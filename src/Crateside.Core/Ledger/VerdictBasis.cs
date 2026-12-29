@@ -76,7 +76,7 @@ public sealed record BasisPage(
     public PageChange? Change { get; init; }
 
     /// <summary>Every reading held of the page, oldest first; the last is the one counted (ADR 0132).</summary>
-    public IReadOnlyList<PageReading> History { get; init; } = [];
+    public IReadOnlyList<ReadingSummary> History { get; init; } = [];
 
     public string Why =>
         Related is { Confirmed: false } ? $"{Site}: proposed by the judge as a related recording"
@@ -102,6 +102,14 @@ public sealed record VerdictBasis
 
     /// <summary>The person set the key without being sure, so the rest of the basis grades it (ADR 0127).</summary>
     public bool NotSure { get; init; }
+
+    /// <summary>Whether <paramref name="url"/> is one of the verdict's pages.</summary>
+    public bool HasPage(string url)
+    {
+        var page = VerdictBasisReader.Normal(url);
+
+        return Pages.Any(held => VerdictBasisReader.Normal(held.Url) == page);
+    }
 
     /// <summary>For a call that is not sure: what later evidence names another key, or null (ADR 0127).</summary>
     public string? NewEvidenceAgainst { get; init; }

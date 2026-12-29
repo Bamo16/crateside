@@ -48,6 +48,13 @@ verdict (readings with their stance, pages with tier and stance, `yourCall`, `ov
 `keptTagged` is a verdict already tagged that the calculation now puts at LOW: its `confidence` stays the
 one it was tagged under, its key stays tagged and `basisWord` ends `, not sure` (ADR 0119).
 
+A page on `basis` also carries `history`, every reading held of it oldest first (`at`, `isTimed`, the
+page's last edit as `editedAt` and `editor`, and the `keys` it then stated); the last is the one counted.
+`change` says how that reading differs from the one the verdict rested on (`kind`, `sections`,
+`editedAt`, `editor`), else null, and `related` is a related recording (`relation`, `shift`,
+`confirmed`): an unconfirmed one is the judge's proposal and does not count. The basis and each row
+carry `pageChanged`, true while a counted page has a `change` (ADR 0132).
+
 A key the user chose without being sure is `notSure` on the verdict, on the basis (with `newEvidenceAgainst`,
 the reason a later page or reading names another key, else null) and on each row (with `notSureEvidence`)
 (ADR 0127). Its `recordedConfidence` is `Unknown` and its `confidence` is calculated from the rest of the
@@ -810,6 +817,26 @@ what an agent marked. crateside's own tuning reading leaves a marked stretch out
   it clears the whole mark.
 - The answer (200) is the track's record as `GET /api/measuring-exclusions` lists it, with
   `wholeTrack` false and no stretches when nothing is marked. An unknown track is a 404.
+
+## `POST /api/tracks/{trackKey}/pages/seen`, and `PUT` and `DELETE .../pages/related`
+
+What is said about one of the verdict's pages (ADR 0132). `url` is the page's address as `basis` gives
+it, and `requestedBy` names who asks, as for `rejudge`; both are recorded in the song's activity
+(`PageSeen`, `PageRelated`, `PageUnrelated`).
+
+```json
+{ "requestedBy": "maintainer", "url": "https://www.hooktheory.com/theorytab/view/artist/song" }
+```
+
+- **`pages/seen`** keeps that the page has been seen as it stands now, so only a later change is flagged.
+- **`PUT pages/related`** also takes `relation` (`sample`, `interpolation`, `speed-up` or `other`) and
+  `shift` (-11 to 11 semitones from the page's recording to this one). The page then counts with its keys
+  moved by the shift, and the rules rule again where the verdict was theirs.
+- **`DELETE pages/related`** takes the confirmation back.
+
+The answer (200) gives `videoId`, `url` and a `summary` of what came of it. A missing name, `url`,
+`relation` or `shift` is a 400, an unknown track or a page the verdict does not cite a 404, and a choice
+the rules refuse a 409.
 
 ## `GET /art/{trackKey}`
 

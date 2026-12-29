@@ -11,6 +11,25 @@ public sealed record PageReading(DateTimeOffset At, FetchedPage Page)
     public bool IsTimed => Page.ReadAt is not null;
 }
 
+/// <summary>One reading as the basis lists it: when, the page's last edit and by whom, and the keys it stated.</summary>
+public sealed record ReadingSummary(
+    DateTimeOffset At,
+    bool IsTimed,
+    DateTimeOffset? EditedAt,
+    string? Editor,
+    IReadOnlyList<PageKey> Keys
+)
+{
+    internal static ReadingSummary Of(PageReading reading) =>
+        new(
+            reading.At,
+            reading.IsTimed,
+            reading.Page.Tab?.LastEdited,
+            reading.Page.Tab?.LastEditor,
+            reading.Page.Keys
+        );
+}
+
 /// <summary>Every reading held of every page, oldest first, by normalized address.</summary>
 internal sealed class PageTimeline
 {

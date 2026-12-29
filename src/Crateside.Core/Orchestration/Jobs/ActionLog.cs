@@ -162,4 +162,7 @@ public enum UserActionKind
     VocalCleared,
     FamiliarityCleared,
     InstrumentalMerged,
+    PageSeen,
+    PageRelated,
+    PageUnrelated,
 }

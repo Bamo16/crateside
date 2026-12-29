@@ -116,6 +116,23 @@ public static class CratesideApi
             .WithSummary("Clear a track's mark, recorded under who asked.");
 
         tracks
+            .MapPost("/{trackKey}/pages/seen", PageSeenAsync)
+            .WithName("MarkTrackPageSeen")
+            .WithSummary(
+                "Keep that a page the verdict cites has been seen as it stands now, so only a later change is flagged; recorded under who asked."
+            );
+        tracks
+            .MapPut("/{trackKey}/pages/related", RelatePageAsync)
+            .WithName("ConfirmRelatedRecording")
+            .WithSummary(
+                "Confirm that a page is about a related recording, so it counts with its keys moved by the shift; recorded under who asked."
+            );
+        tracks
+            .MapDelete("/{trackKey}/pages/related", UnrelatePageAsync)
+            .WithName("ClearRelatedRecording")
+            .WithSummary("Take back a confirmed related recording; recorded under who asked.");
+
+        tracks
             .MapPost("/{trackKey}/measuring-exclusions", MarkNotFitAsync)
             .WithName("MarkTrackNotFitForMeasuring")
             .WithSummary(
@@ -354,6 +371,78 @@ public static class CratesideApi
         ITrackMarkRequests marks,
         CancellationToken ct
     ) => ChangeMarkAsync(trackKey, mark, marked: false, request, tracks, marks, ct);
+
+    private static Task<
+        Results<Ok<PageRecorded>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > PageSeenAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        [FromBody] PageSeenRequest request,
+        TracksService tracks,
+        IPageRequests pages,
+        CancellationToken ct
+    ) => ChangePageAsync(trackKey, tracks, row => Task.FromResult(pages.Seen(row, request)), ct);
+
+    private static Task<
+        Results<Ok<PageRecorded>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > RelatePageAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        [FromBody] RelatedPageRequest request,
+        TracksService tracks,
+        IPageRequests pages,
+        CancellationToken ct
+    ) => ChangePageAsync(trackKey, tracks, row => pages.RelateAsync(row, request, ct), ct);
+
+    private static Task<
+        Results<Ok<PageRecorded>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > UnrelatePageAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        [FromBody] PageSeenRequest request,
+        TracksService tracks,
+        IPageRequests pages,
+        CancellationToken ct
+    ) => ChangePageAsync(trackKey, tracks, row => pages.UnrelateAsync(row, request, ct), ct);
+
+    private static async Task<
+        Results<Ok<PageRecorded>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > ChangePageAsync(
+        string trackKey,
+        TracksService tracks,
+        Func<TrackRow, Task<PageRequestOutcome>> change,
+        CancellationToken ct
+    )
+    {
+        await tracks.EnsureFreshAsync(Freshness, ct);
+
+        if (
+            tracks.Current?.Rows.FirstOrDefault(row =>
+                row.TrackKey.Equals(trackKey, StringComparison.Ordinal)
+            )
+            is not { } found
+        )
+            return TypedResults.NotFound(
+                new ProblemDetails
+                {
+                    Status = StatusCodes.Status404NotFound,
+                    Title = $"crateside has no track for {trackKey}",
+                }
+            );
+
+        switch (await change(found))
+        {
+            case PageRequestOutcome.Recorded(var result):
+                await tracks.RefreshAsync(ct);
+
+                return TypedResults.Ok(result);
+            case PageRequestOutcome.Refused(var status, var why):
+                return TypedResults.Problem(
+                    why,
+                    statusCode: status,
+                    title: "The page was not changed"
+                );
+            default:
+                throw new UnreachableException();
+        }
+    }
 
     private static async Task<
         Results<Ok<MarkChanged>, NotFound<ProblemDetails>, ProblemHttpResult>

@@ -158,6 +158,15 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
         new("Musicnotes", LookupStatus.NotFound, []),
     ];
 
+    private sealed class NoSourcePages : ISourcePages
+    {
+        public Task<IReadOnlyList<SiteLookup>> FetchAsync(
+            string artist,
+            string title,
+            CancellationToken ct = default
+        ) => Task.FromResult<IReadOnlyList<SiteLookup>>([]);
+    }
+
     private async Task StartAppAsync()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Instrumental)!);
@@ -338,6 +347,33 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
         );
         Marks = marks;
         builder.Services.AddSingleton<ITrackMarkRequests>(new TrackMarkRequests(marks, Actions));
+        var pageStore = new PageChoiceStore(ledger);
+        var sourcePages = new NoSourcePages();
+        var workingSet = new WorkingSet(Path.Combine(_root, "working"));
+        var pageLookups = new PageLookups(sourcePages, workingSet, ledger, choices: pageStore);
+        builder.Services.AddSingleton<IPageRequests>(
+            new PageRequests(
+                ledger,
+                new PageChoices(
+                    ledger,
+                    pageStore,
+                    sourcePages,
+                    pageLookups,
+                    new VerdictByRules(
+                        ledger,
+                        workingSet,
+                        new SourceIndex(workingSet, Path.Combine(_root, "source-index.json")),
+                        pageLookups,
+                        time
+                    ),
+                    jobs,
+                    time
+                ),
+                new StageSignals(new DrainControl(), new VerdictControl()),
+                Actions,
+                time
+            )
+        );
         Instructions = new TrackInstructionStore(ledger);
         builder.Services.AddSingleton<ITrackRenameRequests>(
             new TrackRenameRequests(

@@ -272,7 +272,7 @@ internal static class VerdictBasisReader
 
                     return page with
                     {
-                        History = history,
+                        History = [.. history.Select(ReadingSummary.Of)],
                         Change = page.IsCounted
                             ? PageChange.Between(history[^1], baseline, statement, since)
                             : null,

@@ -224,6 +224,9 @@ public sealed record TrackRow
     /// <summary>What the verdict rests on, as the song page's one line.</summary>
     public string? BasisLine => Verdict?.Basis?.Line;
 
+    /// <summary>Whether a counted page has changed since the verdict (ADR 0132).</summary>
+    public bool PageChanged => Verdict?.Basis?.PageChanged ?? false;
+
     /// <summary>The key is the user's call and they are not sure of it (ADR 0127).</summary>
     public bool NotSure => Verdict is { NotSure: true };
 
