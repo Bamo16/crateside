@@ -11,6 +11,12 @@ internal sealed record Verdict
     public required string Artist { get; init; }
     public required string Title { get; init; }
     public required KeyConfidence Confidence { get; init; }
+    public DateTimeOffset? RecordedAt { get; init; }
+    public bool? HasVocals { get; init; }
+    public string? InputKind { get; init; }
+    public DecidedBy DecidedBy { get; init; } = DecidedBy.Judge;
+    public string? Direction { get; init; }
+    public string? Lookups { get; init; }
     public string? Tonic { get; init; }
     public DiatonicMode? Mode { get; init; }
     public bool Mixed { get; init; }

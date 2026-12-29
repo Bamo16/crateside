@@ -8,14 +8,17 @@ internal static class DemoRuns
     public static RunRecord For(DemoTrack track, Verdict verdict, DateTimeOffset at) =>
         new()
         {
-            RecordedAt = at,
+            RecordedAt = verdict.RecordedAt ?? at,
             Song = track.Song,
             Artist = track.Artist,
             Title = track.Title,
             SourceUrl = track.Url,
-            InputKind = "full_mix",
-            HasVocals = true,
+            InputKind = verdict.InputKind ?? "full_mix",
+            HasVocals = verdict.HasVocals ?? true,
             Confidence = verdict.Confidence,
+            DecidedBy = verdict.DecidedBy,
+            Direction = verdict.Direction,
+            Lookups = verdict.Lookups,
             Center = verdict.Center,
             Mixed = verdict.Mixed,
             Windows = track.IsShowcase ? [.. DemoShowcase.Windows] : [],

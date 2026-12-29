@@ -6,6 +6,7 @@ using Crateside.Core.Genres;
 using Crateside.Core.Ledger;
 using Crateside.Core.Loudness;
 using Crateside.Core.Marks;
+using Crateside.Core.MusicBrainz;
 using Crateside.Core.Naming;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Plans;
@@ -87,7 +88,12 @@ internal sealed class DemoLibrary
 
             // Only a file whose header is read, which the warp tempo does, needs to be audio.
             if (warped)
-                DemoAudio.WriteSilence(path, track, comment);
+                DemoAudio.WriteSilence(
+                    path,
+                    track,
+                    comment,
+                    DemoAudio.RealOf(track, stem is DemoStem.Vocal ? "vocal" : "instrumental")
+                );
             else
                 File.WriteAllBytes(path, []);
 
@@ -120,8 +126,62 @@ internal sealed class DemoLibrary
             index.Add(folder, fileName, stemKeywords);
         }
 
+        // The kept source carries the song's key tags like its stems.
+        if (DemoAudio.RealOf(track, "source") is not null && track.Stage is not DemoStage.Parked)
+        {
+            tags.Add(
+                new TagAssignment { RelativePath = $"{track.Name}.flac", Keywords = keywords }
+            );
+            index.Add(folder, $"{track.Name}.flac", keywords);
+        }
+
         if (tags.Count > 0)
             new FolderInfoWriter().Apply(folder, tags);
+
+        if (track.Stage is DemoStage.Library or DemoStage.ReadyToMove)
+            WriteRealExtras(track, folder, landed);
+    }
+
+    /// <summary>
+    /// The song's own source (its mix) and drums warp guide, as the real files and sidecars sit beside its stems, for a song
+    /// with a real recording (<see cref="DemoAudio.RealOf"/>): the warp view then has those two lanes.
+    /// </summary>
+    private void WriteRealExtras(DemoTrack track, string folder, DateTimeOffset landed)
+    {
+        foreach (
+            var (role, name, preset) in new (string, string, string?)[]
+            {
+                ("source", track.Name, null),
+                ("drums", $"{track.Name} (Drums)", "Drums"),
+            }
+        )
+        {
+            if (DemoAudio.RealOf(track, role) is not { } real)
+                continue;
+
+            var path = Path.Combine(folder, $"{name}.flac");
+            // A source download names no preset; the drums guide names its own.
+            string[] provenance =
+            [
+                "stemforge/0.9.0",
+                .. (preset is null ? Array.Empty<string>() : [$"preset: {preset}"]),
+                "model: demo",
+                $"date: {landed:yyyy-MM-dd}",
+                $"source: {track.Url}",
+                "format-id: 141",
+            ];
+            var comment = string.Join(" | ", provenance);
+
+            DemoAudio.WriteSilence(path, track, comment, real);
+            File.SetLastWriteTimeUtc(path, landed.UtcDateTime);
+            CopyRealSidecar(real, path, landed);
+        }
+    }
+
+    private static void CopyRealSidecar(string real, string path, DateTimeOffset landed)
+    {
+        File.Copy($"{real}.asd", $"{path}.asd", overwrite: true);
+        File.SetLastWriteTimeUtc($"{path}.asd", (landed + TimeSpan.FromHours(1)).UtcDateTime);
     }
 
     /// <summary>
@@ -358,8 +418,17 @@ internal sealed class DemoLibrary
                 : track.VocalLufs ?? -21 + Spread(track, 1) * 2.2;
         var sidecar = $"{file.FullName}.asd";
 
-        DemoAudio.Sidecar(track, stem, Math.Pow(10, (-14 - lufs) / 20), file.Length).Write(sidecar);
-        File.SetLastWriteTimeUtc(sidecar, (landed + TimeSpan.FromHours(1)).UtcDateTime);
+        if (DemoAudio.RealOf(track, stem is DemoStem.Vocal ? "vocal" : "instrumental") is { } real)
+        {
+            CopyRealSidecar(real, file.FullName, landed);
+        }
+        else
+        {
+            DemoAudio
+                .Sidecar(track, stem, Math.Pow(10, (-14 - lufs) / 20), file.Length)
+                .Write(sidecar);
+            File.SetLastWriteTimeUtc(sidecar, (landed + TimeSpan.FromHours(1)).UtcDateTime);
+        }
 
         _loudness[file.FullName] = new LoudnessEntry(
             new LoudnessStamp(file.Length, file.LastWriteTimeUtc),
@@ -394,14 +463,44 @@ internal sealed class DemoLibrary
         var familiarity = new FamiliarityStore(ledger);
         var marks = new TrackMarkStore(ledger);
 
+        var fills = new ReleaseFillStore(ledger);
+        var covers = Environment.GetEnvironmentVariable("CRATESIDE_DEMO_COVERS") ?? "";
+
         foreach (var track in DemoCast.All)
         {
+            // A song with no audio on disk has no file to take a cover from: keep the real one the way a release fill does.
+            var cover = Path.Combine(covers, $"{track.VideoId}.jpg");
+
+            if (
+                track.Stage is not (DemoStage.Library or DemoStage.ReadyToMove)
+                && File.Exists(cover)
+            )
+            {
+                var fileName = ReleaseLookup.CoverFileName(track.VideoId);
+
+                Directory.CreateDirectory(_paths.CoversFolder);
+                File.Copy(cover, Path.Combine(_paths.CoversFolder, fileName), overwrite: true);
+                fills.Record(
+                    new ReleaseFill(
+                        track.VideoId,
+                        ReleaseFillOutcome.Filled,
+                        _now,
+                        0,
+                        CoverFile: fileName
+                    )
+                );
+            }
+
             var song = track.HasVerdict ? track.Song : track.VideoId;
             var at = StartOf(track) + TimeSpan.FromMinutes(12);
 
-            if (track.Heard is [_, ..] heard)
-                genres.Hear(song, new GenreHearing(heard, null), at);
-            else if (track.Genre is { } suggested)
+            if (track.Reading is { } reading)
+            {
+                WriteReading(genres, familiarity, song, reading, at);
+                continue;
+            }
+
+            if (track.Genre is { } suggested)
                 genres.Hear(song, new GenreHearing([suggested.ToLowerInvariant()], null), at);
 
             if (
@@ -412,7 +511,6 @@ internal sealed class DemoLibrary
 
             var (listeners, pageviews) = track switch
             {
-                { Listeners: { } recorded, Pageviews: { } views } => (recorded, views),
                 { Familiarity: "Mainstream" } => (50_000, 90_000),
                 { Familiarity: "Obscure" } => (300, 0),
                 _ => (5_000, 2_000),
@@ -430,5 +528,32 @@ internal sealed class DemoLibrary
         }
 
         marks.Set(DemoCast.All[0].Song, TrackMark.ChangesKey, marked: true);
+    }
+
+    private static void WriteReading(
+        GenreStore genres,
+        FamiliarityStore familiarity,
+        string song,
+        SongReading reading,
+        DateTimeOffset at
+    )
+    {
+        genres.Hear(song, new GenreHearing(reading.Heard, reading.RecordingMbid), at);
+
+        foreach (var genre in reading.Mine)
+            genres.Choose(song, genre);
+
+        genres.MarkTagged([(song, reading.GenreTagged)]);
+        familiarity.Measure(
+            song,
+            new FamiliarityReading(reading.Listeners, reading.Pageviews, reading.WikidataItem),
+            at,
+            FamiliarityLookup.Version
+        );
+
+        if (reading.Settled is { } settled)
+            familiarity.Settle(song, settled);
+
+        familiarity.MarkTagged([.. reading.FamiliarityTagged.Select(value => (song, value))]);
     }
 }

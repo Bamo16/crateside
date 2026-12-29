@@ -24,51 +24,60 @@ internal static class DemoAudio
 
     public static int Bars(DemoTrack track) => (int)((track.Seconds - Lead) * track.Bpm / 240);
 
-    /// <summary>One second of silence at <see cref="SampleRate"/>: TagLib reads its sample rate and tags, and nothing decodes the rest.</summary>
-    public static void WriteSilence(string path, DemoTrack track, string comment)
+    /// <summary>
+    /// One second of silence at <see cref="SampleRate"/> (TagLib reads its sample rate and tags, and nothing decodes the rest), or,
+    /// given <paramref name="real"/>, that real recording re-encoded whole under the demo's tags and cover.
+    /// </summary>
+    public static void WriteSilence(
+        string path,
+        DemoTrack track,
+        string comment,
+        string? real = null
+    )
     {
-        using var ffmpeg = Process.Start(
-            new ProcessStartInfo("ffmpeg")
-            {
-                RedirectStandardError = true,
-                RedirectStandardOutput = true,
-                ArgumentList =
-                {
-                    "-y",
-                    "-loglevel",
-                    "error",
-                    "-f",
-                    "lavfi",
-                    "-i",
-                    $"anullsrc=r={SampleRate}:cl=mono",
-                    "-f",
-                    "lavfi",
-                    "-i",
-                    CoverSource(track),
-                    "-map",
-                    "0:a",
-                    "-map",
-                    "1:v",
-                    "-t",
-                    "1",
-                    "-frames:v",
-                    "1",
-                    "-c:v",
-                    "mjpeg",
-                    "-disposition:v",
-                    "attached_pic",
-                    "-metadata",
-                    $"title={track.Title}",
-                    "-metadata",
-                    $"artist={track.Artist}",
-                    "-metadata",
-                    $"comment={comment}",
-                    "-c:a",
-                    "flac",
-                    path,
-                },
-            }
-        )!;
+        List<string> arguments = ["-y", "-loglevel", "error"];
+
+        if (real is null)
+            arguments.AddRange(["-f", "lavfi", "-i", $"anullsrc=r={SampleRate}:cl=mono"]);
+        else
+            arguments.AddRange(["-i", real]);
+
+        arguments.AddRange(CoverInput(track));
+        arguments.AddRange([
+            "-map",
+            "0:a",
+            "-map",
+            "1:v",
+            "-map_metadata",
+            "-1",
+            "-c:v",
+            "mjpeg",
+            "-disposition:v",
+            "attached_pic",
+            "-metadata",
+            $"title={track.Title}",
+            "-metadata",
+            $"artist={track.Artist}",
+            "-metadata",
+            $"comment={comment}",
+            "-c:a",
+            "flac",
+            path,
+        ]);
+
+        if (real is null)
+            arguments.InsertRange(arguments.IndexOf("-map"), ["-t", "1", "-frames:v", "1"]);
+
+        var start = new ProcessStartInfo("ffmpeg")
+        {
+            RedirectStandardError = true,
+            RedirectStandardOutput = true,
+        };
+
+        foreach (var argument in arguments)
+            start.ArgumentList.Add(argument);
+
+        using var ffmpeg = Process.Start(start)!;
         var error = ffmpeg.StandardError.ReadToEnd();
 
         ffmpeg.WaitForExit();
@@ -78,7 +87,34 @@ internal static class DemoAudio
     }
 
     /// <summary>
-    /// A made-up square cover: a two-colour gradient seeded by the title, so every song has its own and none is a real record's artwork.
+    /// A real recording of the song: CRATESIDE_DEMO_REAL holds a folder per video id with <c>vocal</c>, <c>instrumental</c>,
+    /// <c>source</c> and <c>drums</c> as <c>.flac</c>, each with the Live sidecar (<c>.flac.asd</c>) it has on the real machine;
+    /// null for a song without one.
+    /// </summary>
+    public static string? RealOf(DemoTrack track, string role) =>
+        Path.Combine(
+            Environment.GetEnvironmentVariable("CRATESIDE_DEMO_REAL") ?? "",
+            track.VideoId,
+            $"{role}.flac"
+        )
+            is { } file
+        && File.Exists(file)
+            ? file
+            : null;
+
+    /// <summary>The song's own cover when CRATESIDE_DEMO_COVERS holds <c>&lt;video id&gt;.jpg</c>; else a made-up gradient.</summary>
+    private static string[] CoverInput(DemoTrack track) =>
+        Path.Combine(
+            Environment.GetEnvironmentVariable("CRATESIDE_DEMO_COVERS") ?? "",
+            $"{track.VideoId}.jpg"
+        )
+            is { } file
+        && File.Exists(file)
+            ? ["-i", file]
+            : ["-f", "lavfi", "-i", CoverSource(track)];
+
+    /// <summary>
+    /// A made-up square cover for a song with no real one supplied: a two-colour gradient seeded by the title.
     /// </summary>
     private static string CoverSource(DemoTrack track)
     {
