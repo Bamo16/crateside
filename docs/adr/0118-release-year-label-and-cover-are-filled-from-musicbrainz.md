@@ -125,3 +125,22 @@ is dated by its original (Gloria Gaynor's 1982 *Never Can Say Goodbye* as 1974).
 parent company, and under an unchanged rule 92 of 436 recordings gave a different earliest release a
 few days after the fill (2026-12-07), so the label moves with MusicBrainz's data. Nobody needs it
 enough to check it. The ledger's `Label` column stays, unwritten.
+
+## Amended, 2026-12-28: a year the user typed wins
+
+[ADR 0131](0131-crateside-owns-the-mechanical-tags-and-the-user-owns-the-descriptive-ones.md) makes
+a file's year descriptive. A year the user typed into a file is shown, whatever the source and
+MusicBrainz say, an earlier year included; several typed years give the earliest.
+
+A file does not say who wrote its year, so crateside records the years that were written without the
+user, by the source the file names (the ledger's `TrackYears` table):
+
+- **A download or a separation** adds the years of the files it has just written.
+- **A track with no record** whose files are already in the library or Staging is recorded with the
+  years they carry then. Those include anything written before this amendment, by the download, by
+  `stemforge-cli fill-tags` or by hand, and none of them can be told apart.
+
+A file's year is the user's when its track has a record, the year is not in it, and either the record
+was made as the files arrived or it holds some year. So on a track that was already there with no
+year at all, a year that appears is not taken for the user's: a tag-filling run would look the same.
+A file that names no source is never taken to carry a typed year. No file is changed by any of this.

@@ -44,6 +44,8 @@ the views, and running the workflow.
   year or an upload date, and the cover. MusicBrainz's side is kept apart as a **release fill**
   (year and cover of the matched song's first official album, single or EP). The **release year** is
   the earliest of the source's year, the files' year tags and the fill's; an upload date is not one.
+  A **typed year**, one the user wrote into a file, wins over all of them; it is told from a year the
+  download wrote by the record crateside keeps of those (ADR 0118).
   Otherwise the song page shows the source's value, else the fill's, and says which (ADR 0118).
 - **Inbox** — the folder crateside consumes: audio files and zips saved there become tracks.
 - **Source video ID** — the YouTube video identifier a YouTube track came from, embedded in each stem
@@ -457,8 +459,12 @@ by hand; everything below describes candidates against it.
   ([ADR 0089](docs/adr/0089-familiarity-is-read-off-the-songs-own-listeners-and-its-wikipedia-article.md)).
 - **Hidden keyword** — a keyword the user took off a file by hand, which Ableton keeps in the
   file's **tag store** entry beside the keywords it still has. It records the removal itself, not
-  what was there before: a tag added and taken off a minute later is hidden too. crateside never
-  writes one back.
+  what was there before: a tag added and taken off a minute later is hidden too. crateside writes
+  back only a `Key` or mode keyword its verdict tags; a descriptive one stays off (ADR 0131).
+- **Mechanical tag / descriptive tag** — a mechanical tag (Key, Camelot, Tempo) states what crateside
+  measured or ruled, and a change made to it in Live is overwritten. A descriptive tag (Type, Genres,
+  Familiarity, Meter) states how the user hears or files a sample, and a change made in Live wins
+  (ADR 0131).
 - **Genre** — what kind of music a **song** is: up to two of the 29 tags of Ableton's own *Genres*
   group, the ones most of the song's **styles** map onto through a table shipped with crateside,
   plus any the person adds of their own (`Genres|Meme`). A property of the song, not the file:

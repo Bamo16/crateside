@@ -48,21 +48,19 @@ The maintainer's decision. A tag is one of two kinds.
 - **Where crateside has no value of its own** (no verdict with a key to tag, no warp tempo), there is
   nothing to overwrite with, and what Live holds stays.
 
-## Where crateside differs today
+## How an answer is told from what crateside wrote
 
-This ADR changes no behavior. Each of these is work to do:
-
-1. **A Key or mode tag removed in Live stays removed.** A hidden keyword is never written back, so the
-   mechanical key is not restored.
-2. **A file with half a key** (a tonic with no mode, or the reverse) is left as found.
-3. **A `Genres` or `Familiarity` value crateside wrote before and no longer wants** is not taken over when
-   the user adds it again in Live: it reads as crateside's own and is taken off.
-4. **A `Type` tag changed in Live** is kept, but not taken over: crateside's own pages still go by what
-   the file was made as.
-5. **The year shown for a track** is the earliest of the source's, the files' and MusicBrainz's
-   ([ADR 0118](0118-release-year-label-and-cover-are-filled-from-musicbrainz.md)), so a later year the
-   user types into a file does not replace it. The album and label in a file's tags already win.
-
-`Camelot` and `Tempo` are rewritten whatever was done to them, `Genres`, `Familiarity` and `Lead`/`Sparse`
-additions and removals are taken over, and `Meter` is carried to the track's other stems. These agree with
-the decision.
+- **A mechanical Key or mode tag removed in Live** is written back for a track whose verdict tags. A
+  parked or withheld track, and a Key tag crateside itself took off, gain nothing. Half a key is
+  completed on the same condition.
+- **A `Genres` or `Familiarity` value crateside wrote before and no longer wants** can sit on a file
+  for two reasons: it is crateside's leftover, or the user added it again. It is the user's only when
+  that file was earlier seen without it in both the tag store and Live's index, so that Live had
+  followed the removal before the value came back. Where Live indexes nothing under a folder, the tag
+  store alone says; where the index cannot be read, nothing is recorded. Anything else is a leftover
+  and is taken off. A value added again before crateside ever saw the file without it is therefore
+  taken off once, and stays when added after that.
+- **A `Type` tag** is read from Live's index, else from the tag store, else from what the file was
+  made as.
+- **A year** is told apart as [ADR 0118](0118-release-year-label-and-cover-are-filled-from-musicbrainz.md)
+  says.
