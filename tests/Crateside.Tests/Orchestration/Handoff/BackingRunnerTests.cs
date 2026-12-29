@@ -44,7 +44,7 @@ public sealed class BackingRunnerTests : IDisposable
     }
 
     [Fact]
-    public void Half_a_key_is_left_for_a_human()
+    public void Half_a_key_is_completed_rather_than_backed()
     {
         Assert.False(Needs(Tags("Key|G♯")));
         Assert.False(Needs(Tags("Key|Minor")));
@@ -95,7 +95,7 @@ public sealed class BackingRunnerTests : IDisposable
     }
 
     [Fact]
-    public void A_keyword_the_user_took_off_is_not_put_back()
+    public void A_key_the_user_took_off_is_written_all_the_same()
     {
         // Shaped after Porter Robinson - Language, where Key|Major was taken off and Key|Minor set.
         var merged = Merge(
@@ -104,7 +104,7 @@ public sealed class BackingRunnerTests : IDisposable
         );
 
         Assert.Contains("Key|F♯", merged);
-        Assert.DoesNotContain("Key|Major", merged);
+        Assert.Contains("Key|Major", merged);
     }
 
     [Fact]

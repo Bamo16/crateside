@@ -282,6 +282,85 @@ public sealed class LiveAnswersTests : IDisposable
         Assert.Contains(edits, edit => edit is { Keyword: "Type|Vocal|Sparse", Removed: false });
     }
 
+    [Fact]
+    public void A_key_removed_in_Live_is_written_back()
+    {
+        Store(Vocal, "Type|Vocal");
+        Hide(Vocal, "Key|A", "Key|Minor");
+
+        Keyed("HIGH");
+
+        Assert.Contains("Key|A", Keywords(Vocal));
+        Assert.Contains("Key|Minor", Keywords(Vocal));
+    }
+
+    [Fact]
+    public void A_key_removed_from_a_staged_file_is_written_back_too()
+    {
+        Store(Vocal, "Genres|Pop");
+        Hide(Vocal, "Key|A", "Key|Minor");
+
+        Keyed("HIGH", backKeys: false);
+
+        Assert.Contains("Key|A", Keywords(Vocal));
+        Assert.DoesNotContain("Type|Vocal", Keywords(Vocal));
+    }
+
+    [Fact]
+    public void A_mode_tag_removed_in_Live_is_written_back()
+    {
+        Store(Vocal, "Key|A", "Key|Minor");
+        Hide(Vocal, "Key|Dorian");
+
+        Keyed("HIGH", mode: "dorian");
+
+        Assert.Contains("Key|Dorian", Keywords(Vocal));
+    }
+
+    [Theory]
+    [InlineData("LOW")]
+    [InlineData("WITHHELD")]
+    public void A_parked_track_gains_no_key_where_one_was_removed(string confidence)
+    {
+        Store(Vocal, "Type|Vocal");
+        Hide(Vocal, "Key|A", "Key|Minor");
+
+        Keyed(confidence);
+
+        Assert.Equal(["Type|Vocal"], Keywords(Vocal));
+    }
+
+    [Theory]
+    [InlineData("Key|A")]
+    [InlineData("Key|C")]
+    [InlineData("Key|Major")]
+    public void Half_a_key_is_completed_from_the_verdict(string half)
+    {
+        Store(Vocal, half, "Type|Vocal");
+
+        Keyed("HIGH");
+
+        Assert.Equal(
+            ["Type|Vocal", "Key|A", "Key|Minor", "Camelot|8", "Camelot|A"],
+            Keywords(Vocal)
+        );
+    }
+
+    [Theory]
+    [InlineData("LOW")]
+    [InlineData("WITHHELD")]
+    public void Half_a_key_on_a_parked_track_is_left_as_found(string confidence)
+    {
+        Store(Vocal, "Key|C", "Type|Vocal");
+
+        Keyed(confidence);
+
+        Assert.Equal(["Key|C", "Type|Vocal"], Keywords(Vocal));
+    }
+
+    private void Keyed(string confidence, string mode = "aeolian", bool backKeys = true) =>
+        _runner.Run(_root, Ledger(confidence, mode), backKeys: backKeys);
+
     private int Record(FolderInfo? index = null) =>
         _answers.Record(_runner.LiveEdits(_root, Ledger(), index, _answers.WrittenFor));
 
@@ -354,7 +433,7 @@ public sealed class LiveAnswersTests : IDisposable
         );
     }
 
-    private void Hide(string name, string keyword)
+    private void Hide(string name, params string[] keywords)
     {
         var xmp = Directory.GetFiles(Path.Combine(_root, "Ableton Folder Info"), "*.xmp").Single();
         XNamespace rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
@@ -368,7 +447,10 @@ public sealed class LiveAnswersTests : IDisposable
         item.Add(
             new XElement(
                 abl + "hideKeywords",
-                new XElement(rdf + "Bag", new XElement(rdf + "li", keyword))
+                new XElement(
+                    rdf + "Bag",
+                    keywords.Select(keyword => new XElement(rdf + "li", keyword))
+                )
             )
         );
         document.Save(xmp);
@@ -377,7 +459,7 @@ public sealed class LiveAnswersTests : IDisposable
     private IReadOnlyList<string> Keywords(string name) =>
         new FolderInfoReader().Read(_root).TryGet(name, out var tags) ? tags.Keywords : [];
 
-    private KeyLedger Ledger()
+    private KeyLedger Ledger(string confidence = "HIGH", string mode = "aeolian")
     {
         var jsonl = Path.Combine(_root, "ledger.jsonl");
         File.WriteAllText(
@@ -393,8 +475,8 @@ public sealed class LiveAnswersTests : IDisposable
                     verdict = new
                     {
                         key = "A minor",
-                        confidence = "HIGH",
-                        mode = "aeolian",
+                        confidence,
+                        mode,
                     },
                 }
             )

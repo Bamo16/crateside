@@ -330,13 +330,18 @@ public sealed class BackingRunner(
                 {
                     file.Path,
                     file.Existing,
-                    NeedsKey = backKeys && NeedsAKey(file.Existing),
+                    // A key taken off in Live goes back, in Staging too: it is crateside's (ADR 0131).
+                    NeedsKey = NeedsAKey(file.Existing)
+                        && (backKeys || (correctKeys && KeyRemovedInLive(file.Existing))),
+                    TypeToo = backKeys,
+                    IsHalfKeyed = correctKeys && HasHalfAKey(file.Existing),
                     MayCorrect = correctKeys && CanTakeOwnedTags(file.Existing),
                 })
                 // Before reading any provenance, which costs a tag read per file.
                 .Where(file =>
                     file.NeedsKey
                     || file.MayCorrect
+                    || file.IsHalfKeyed
                     || (
                         (ownedOf is not null || index is not null)
                         && CanTakeOwnedTags(file.Existing)
@@ -361,7 +366,10 @@ public sealed class BackingRunner(
                         ledger,
                         ownedOf,
                         file.NeedsKey,
-                        file.MayCorrect ? file.Existing!.Key : null
+                        file.MayCorrect ? file.Existing!.Key : null,
+                        onlyIfTagged: KeyRemovedInLive(file.Existing),
+                        typeToo: file.TypeToo,
+                        completes: file.IsHalfKeyed
                     );
                     var corrects = correctedTo is not null;
                     var merged = TempoTags.Reconcile(
@@ -386,18 +394,20 @@ public sealed class BackingRunner(
                     );
                     // A write that changes nothing is not worth a reconcile — and one whose whole
                     // key the user had taken off changes nothing.
+                    // Half a key with no verdict to complete it from stays as found.
                     var changes = file.Existing is null
                         ? keywords.Count > 0
-                        : !merged
-                            .ToHashSet(StringComparer.Ordinal)
-                            .SetEquals(file.Existing.Keywords);
+                        : (!file.IsHalfKeyed || corrects)
+                            && !merged
+                                .ToHashSet(StringComparer.Ordinal)
+                                .SetEquals(file.Existing.Keywords);
                     // An entry written without a key would make Live drop the one the index holds.
                     var keyed = keywords.Count > 0 || CanTakeOwnedTags(file.Existing);
 
                     return new
                     {
                         file.Path,
-                        Retag = correctedTo is null
+                        Retag = correctedTo is null || file.IsHalfKeyed
                             ? null
                             : new Retag(
                                 provenance!.SourceTrackKey!,
@@ -467,10 +477,7 @@ public sealed class BackingRunner(
         return existing is not null && wanted.SequenceEqual(existing.Collections) ? null : wanted;
     }
 
-    /// <summary>
-    /// Whether this file's entry is missing a key that writing one would supply. Half a key is
-    /// the audit's to report, not this to complete.
-    /// </summary>
+    /// <summary>Whether this file's entry holds no part of a key; half a key is completed instead (ADR 0131).</summary>
     internal static bool NeedsAKey(FileTags? existing) =>
         existing is null
         || (
@@ -479,6 +486,12 @@ public sealed class BackingRunner(
             // and dropping it to get the write through would lose what the user put there.
             && existing.Keywords.All(IsKnownOrRetired)
         );
+
+    private static bool HasHalfAKey(FileTags? existing) =>
+        existing is { HasPartialKey: true } && existing.Keywords.All(IsKnownOrRetired);
+
+    private static bool KeyRemovedInLive(FileTags? existing) =>
+        existing?.HiddenKeywords.Any(IsKey) is true;
 
     /// <summary>
     /// crateside's own tags go only onto an entry that already carries a key: the tagging stage's
@@ -532,17 +545,12 @@ public sealed class BackingRunner(
                     && retired?.Contains(keyword, StringComparer.Ordinal) is not true
                 ),
                 .. keywords.Where(keyword =>
-                    // A corrected key is written whole, or the file would be left with half of one.
-                    (correcting && IsKey(keyword))
+                    // A key is crateside's, so one taken off in Live is written all the same.
+                    IsKey(keyword)
                     || (
-                        !hidden.Contains(keyword, StringComparer.Ordinal)
-                        && (
-                            IsKey(keyword)
-                            || (
-                                existing.Type is null
-                                && keyword.StartsWith("Type|", StringComparison.Ordinal)
-                            )
-                        )
+                        existing.Type is null
+                        && keyword.StartsWith("Type|", StringComparison.Ordinal)
+                        && !hidden.Contains(keyword, StringComparer.Ordinal)
                     )
                 ),
             ];
@@ -571,16 +579,11 @@ public sealed class BackingRunner(
             return merged;
 
         var wanted = ModeTags.KeywordFor(run.Center);
-        var hidden = existing?.HiddenKeywords ?? [];
 
         return
         [
             .. merged.Where(keyword => !ModeTags.IsKeyword(keyword) || keyword == wanted),
-            .. wanted is { } tag
-            && !merged.Contains(tag)
-            && !hidden.Contains(tag, StringComparer.Ordinal)
-                ? [tag]
-                : Array.Empty<string>(),
+            .. wanted is { } tag && !merged.Contains(tag) ? [tag] : Array.Empty<string>(),
         ];
     }
 
@@ -606,7 +609,10 @@ public sealed class BackingRunner(
         KeyLedger ledger,
         Func<string, IReadOnlyList<string>>? ownedOf,
         bool needsKey,
-        string? keyToCorrect
+        string? keyToCorrect,
+        bool onlyIfTagged,
+        bool typeToo,
+        bool completes
     )
     {
         if (provenance is not { SourceTrackKey: { } trackKey })
@@ -614,15 +620,19 @@ public sealed class BackingRunner(
 
         var hasRun = ledger.TryGetLatestByTrackKey(trackKey, out var run);
         var corrects =
-            keyToCorrect is not null
+            (keyToCorrect is not null || completes)
             && hasRun
             && run is { HasTaggableKey: true, Key: { } verdict }
             && !verdict.Equals(keyToCorrect, StringComparison.OrdinalIgnoreCase);
 
+        // A removed key goes back only for a verdict that tags; a parked track gains none.
         IReadOnlyList<string> key =
-            (needsKey || corrects) && hasRun
+            (needsKey || corrects) && hasRun && (!onlyIfTagged || run!.HasTaggableKey)
                 ? TaggingRunner.KeywordsFor(run!.Key, provenance.Preset, provenance.Type)
                 : [];
+
+        if (completes || (!typeToo && !corrects))
+            key = [.. key.Where(keyword => !keyword.StartsWith("Type|", StringComparison.Ordinal))];
 
         // An owned tag with no key would make a keyless entry, which is the tagging stage's to write.
         if (needsKey && key.Count is 0)
