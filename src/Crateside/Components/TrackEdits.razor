@@ -392,7 +392,8 @@ else if (Part is Parts.Source && HasSource(Row))
     private void StartSwap()
     {
         _problem = null;
-        _focus = true;
+        // A held measurement shows buttons only: with no box to focus, focusing ends the page.
+        _focus = HeldUrl is null;
 
         // A measurement under way, or its finished offer, is shown as it stands: opening the
         // editor never throws it away. Only the user's answer or a different URL does.
