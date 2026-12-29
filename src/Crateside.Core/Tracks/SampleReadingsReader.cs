@@ -18,7 +18,8 @@ public sealed class SampleReadingsReader(
     WrittenWarps written,
     LoudnessReader? loudness = null,
     SourceOffsetStore? offsets = null,
-    ActionLog? actions = null
+    ActionLog? actions = null,
+    FolderInfoReader? folderInfo = null
 )
 {
     public async Task<SampleReadings> ReadAsync(CancellationToken ct = default)
@@ -32,6 +33,9 @@ public sealed class SampleReadingsReader(
         {
             Presets = await presets.ReadAsync(ct),
             LibraryTags = AbletonReads.TagsOrEmpty(fileIndex.Read, paths.LibraryFolder),
+            LibraryStore = folderInfo is null
+                ? null
+                : AbletonReads.TagsOrEmpty(folderInfo.Read, paths.LibraryFolder),
             TempoOf = warpTempos.Read,
             BeatsOf = readFor,
             FullMixBeatsOf = readSource,

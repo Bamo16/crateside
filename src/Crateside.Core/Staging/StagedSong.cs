@@ -63,6 +63,9 @@ public sealed record StagedSong
 public sealed record StagedFile
 {
     public required string Path { get; init; }
+
+    /// <summary>Live's <c>Type</c> on the file, as <see cref="Ableton.LiveType.Of"/> reads it.</summary>
+    public string? LiveType { get; init; }
     public required string FileName { get; init; }
 
     /// <summary>

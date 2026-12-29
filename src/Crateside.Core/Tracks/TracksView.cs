@@ -491,6 +491,7 @@ public sealed record TracksView
                     Sample(StemOnDisk.Of(staged.sample), readings.Presets, sourceTrackKey) with
                     {
                         AbletonKey = staged.sample.AbletonKey,
+                        LiveType = staged.sample.LiveType,
                         // An auto warp is crateside's guess at the tempo, not a warp (#77), and a
                         // clip with Warp off is none at all (ADR 0059).
                         HasDefaultClip =
@@ -521,6 +522,11 @@ public sealed record TracksView
                     {
                         IsInLibrary = true,
                         AbletonKey = KeyIn(readings.LibraryTags, file.Path),
+                        LiveType = LiveType.Of(
+                            file.Path,
+                            readings.LibraryTags,
+                            readings.LibraryStore
+                        ),
                         Tempo = readings.TempoOf?.Invoke(file.Path),
                         Beats = readings.BeatsOf?.Invoke(
                             file.SourceTrackKey ?? sourceTrackKey,

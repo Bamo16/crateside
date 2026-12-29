@@ -15,6 +15,9 @@ public sealed record SampleReadings
 
     public FolderInfo? LibraryTags { get; init; }
 
+    /// <summary>The library's tag store, which alone records a keyword taken off.</summary>
+    public FolderInfo? LibraryStore { get; init; }
+
     public Func<string, WarpTempo?>? TempoOf { get; init; }
 
     public Func<string?, string, BeatReading?>? BeatsOf { get; init; }

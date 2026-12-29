@@ -85,6 +85,16 @@ public sealed class LoudnessSpreadTests : IDisposable
             "Harry Nilsson - Without You",
             Assert.Single(spread.Instrumentals.Boosts).Name
         );
+
+        var retyped = LoudnessSpread.From(
+            [path],
+            reader,
+            new ClipGains(reader, new CurrentOptions<LoudnessOptions>(() => _options)),
+            _ => "Vocal"
+        );
+
+        Assert.Single(retyped.Vocals.Boosts);
+        Assert.Empty(retyped.Instrumentals.Boosts);
     }
 
     [Fact]

@@ -743,6 +743,9 @@ public sealed record TrackSample
     /// </summary>
     public string? AbletonKey { get; init; }
 
+    /// <summary>Live's <c>Type</c> on the file, as <see cref="Ableton.LiveType.Of"/> reads it.</summary>
+    public string? LiveType { get; init; }
+
     /// <summary>The year in the file's tags; null when it has none.</summary>
     public int? TagYear { get; init; }
 

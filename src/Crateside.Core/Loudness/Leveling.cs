@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using AbleKit.Tags;
+using Crateside.Core.Ableton;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Samples;
 using Crateside.Core.Warps;
@@ -15,7 +17,9 @@ public sealed class Leveling(
     ClipGains gains,
     SidecarWriter writer,
     LiveAnalyses waiting,
-    StageNotes? notes = null
+    StageNotes? notes = null,
+    FileIndexReader? index = null,
+    FolderInfoReader? folderInfo = null
 )
 {
     private const int AtOnce = 8;
@@ -72,7 +76,26 @@ public sealed class Leveling(
         return leveled;
     }
 
-    public LoudnessSpread Spread() => LoudnessSpread.From(Samples(), reader, gains);
+    public LoudnessSpread Spread()
+    {
+        var staging = Tags(paths.StagingFolder);
+        var library = Tags(paths.LibraryFolder);
+
+        return LoudnessSpread.From(
+            Samples(),
+            reader,
+            gains,
+            path =>
+                LiveType.Of(path, staging.Indexed, staging.Stored)
+                ?? LiveType.Of(path, library.Indexed, library.Stored)
+        );
+    }
+
+    private (FolderInfo? Indexed, FolderInfo? Stored) Tags(string root) =>
+        (
+            index is null ? null : AbletonReads.TagsOrEmpty(index.Read, root),
+            folderInfo is null ? null : AbletonReads.TagsOrEmpty(folderInfo.Read, root)
+        );
 
     private IEnumerable<string> Samples() =>
         Audio(paths.StagingFolder, SearchOption.TopDirectoryOnly)

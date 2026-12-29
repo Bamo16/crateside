@@ -441,6 +441,21 @@ public sealed class LiveAnswersTests : IDisposable
         Back();
     }
 
+    [Fact]
+    public void A_type_changed_in_Live_is_kept_and_read_as_the_new_one()
+    {
+        Store(Vocal, "Key|A", "Key|Minor", "Type|Instrumental");
+
+        Keyed("HIGH");
+
+        Assert.Contains("Type|Instrumental", Keywords(Vocal));
+        Assert.DoesNotContain("Type|Vocal", Keywords(Vocal));
+        Assert.Equal(
+            "Instrumental",
+            LiveType.Of(Path.Combine(_root, Vocal), null, new FolderInfoReader().Read(_root))
+        );
+    }
+
     private void Keyed(string confidence, string mode = "aeolian", bool backKeys = true) =>
         _runner.Run(_root, Ledger(confidence, mode), backKeys: backKeys);
 

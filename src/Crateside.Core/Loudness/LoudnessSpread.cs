@@ -1,3 +1,4 @@
+using Crateside.Core.Ableton;
 using Crateside.Core.Orchestration.Tagging;
 using Crateside.Core.Samples;
 using Crateside.Core.Staging;
@@ -14,7 +15,8 @@ public sealed record LoudnessSpread(
     public static LoudnessSpread From(
         IEnumerable<string> samples,
         LoudnessReader reader,
-        ClipGains gains
+        ClipGains gains,
+        Func<string, string?>? liveTypeOf = null
     )
     {
         var options = gains.Options;
@@ -28,14 +30,18 @@ public sealed record LoudnessSpread(
         {
             var preset = StemTagReader.PresetOf(path);
 
-            if (
+            var kind = LiveType.Or(
+                liveTypeOf?.Invoke(path),
                 TaggingRunner.TypeFor(preset, StemTagReader.Read(path)?.Provenance?.Type)
-                    is not { } kind
+            );
+
+            // A loop is neither.
+            if (
+                kind is null
+                || !tallies.TryGetValue(kind, out var tally)
                 || StagedFile.IsWarpGuidePreset(preset)
             )
                 continue;
-
-            var tally = tallies[kind];
 
             switch (reader.Read(path))
             {

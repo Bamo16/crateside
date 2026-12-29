@@ -6684,6 +6684,13 @@
             ],
             "description": "The key Ableton holds on this file — from the tag store while staged, from its index once\r\nin the library (ADR 0013) — or null when it holds none."
           },
+          "liveType": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Live's `Type` on the file, as string? LiveType.Of(string path, FolderInfo? indexed, FolderInfo? stored) reads it."
+          },
           "tagYear": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [

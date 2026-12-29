@@ -134,6 +134,7 @@ public sealed class StagingReader(LedgerStore store, FolderInfoReader? folderInf
                 ? adopted
                 : null,
             AbletonKey = abletonKey,
+            LiveType = LiveType.Of(path, indexed: null, folderInfo),
             HasPartialKey = abletonTags?.HasPartialKey ?? false,
             HasDefaultClip = HasDefaultClip(path),
             KeyDisagreesWithVerdict =
