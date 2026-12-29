@@ -32,6 +32,9 @@ public sealed record SwapOffer(
     /// </summary>
     public CarryPlan? MainOffsetPlan { get; init; }
 
+    /// <summary>The new file's length in sample frames, which a warp carried onto it is restated to.</summary>
+    public int? Frames { get; init; }
+
     /// <summary>The main offset <see cref="MainOffsetPlan"/> lines the file up at, in samples.</summary>
     public int? MainOffset { get; init; }
 
@@ -249,7 +252,7 @@ public sealed class SwapOffers(
                 file,
                 mixPath,
                 reading,
-                (double)source.Frames / source.SampleRate,
+                source,
                 WavePeaks.OfDecoded(source, PeakColumns)
             );
         }
@@ -367,7 +370,7 @@ public sealed class SwapOffers(
                 offer.NewFilePath,
                 offer.MixPath,
                 reading,
-                (double)source.Frames / source.SampleRate,
+                source,
                 offer.Peaks
             );
         }
@@ -412,10 +415,12 @@ public sealed class SwapOffers(
         string file,
         string mixPath,
         OffsetReading reading,
-        double sourceSeconds,
+        DecodedAudio source,
         WavePeaks peaks
     )
     {
+        var sourceSeconds = (double)source.Frames / source.SampleRate;
+
         var main = MainOffsetOf(reading);
         var offer = new SwapOffer(
             trackKey,
@@ -429,6 +434,7 @@ public sealed class SwapOffers(
             clock.GetUtcNow()
         )
         {
+            Frames = source.Frames,
             MainOffset = main,
             MainOffsetPlan = main is { } offset
                 ? PlanFor(

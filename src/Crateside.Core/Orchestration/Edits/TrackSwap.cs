@@ -84,13 +84,20 @@ public sealed class TrackSwap(
 
         instructions.SetSourceUrl(trackKey, plan.Url);
 
+        // Listed by the plan, before the new URL replaced the one an earlier swap's stems are tagged with.
+        IEnumerable<string> old =
+        [
+            .. plan.Removing.Select(stem => stem.Path),
+            .. plan.LibraryFiles,
+        ];
+
         // The user's warp is kept, moved onto the new file, before the old stems go (ADR 0126, rule 5).
         if (carry && offers?.Of(trackKey) is { } offer)
         {
             if (atMainOffset && offer.MainOffsetPlan is { CarriesAnything: true } forced)
-                Carry(offer, plan, forced);
+                Carry(offer, plan, forced, old);
             else if (!atMainOffset && offer.CanCarry)
-                Carry(offer, plan, offer.Plan!);
+                Carry(offer, plan, offer.Plan!, old);
         }
 
         offers?.Discard(trackKey);
@@ -155,10 +162,25 @@ public sealed class TrackSwap(
     }
 
     /// <summary>
+    /// The old file's analysis at the new file's length: a warp is only lent to a stem as long as the
+    /// one it was saved on, and another upload of a mix rarely is (#268).
+    /// </summary>
+    private static AbleKit.Analysis.AudioAnalysis OfLength(
+        AbleKit.Analysis.AudioAnalysis audio,
+        int? frames
+    ) =>
+        frames is { } length && audio.HeadTable.Count > 0
+            ? audio with
+            {
+                HeadTable = [.. audio.HeadTable.SkipLast(1), length],
+            }
+            : audio;
+
+    /// <summary>
     /// Moves the saved warp onto the new file's timeline and keeps it under the new upload, where the
     /// handoff lends it to the new stems; a clip start alone waits for the new auto warp (ADR 0126).
     /// </summary>
-    private void Carry(SwapOffer offer, SwapPlan plan, CarryPlan carry)
+    private void Carry(SwapOffer offer, SwapPlan plan, CarryPlan carry, IEnumerable<string> old)
     {
         var newKey = plan.NewTrackKey!;
         List<string> notes = [.. carry.NotCarried.Select(item => $"{item.What}: {item.Why}")];
@@ -172,7 +194,7 @@ public sealed class TrackSwap(
         {
             var kept = false;
 
-            foreach (var path in offers!.StemsOf(offer.TrackKey))
+            foreach (var path in old.Where(File.Exists))
                 kept |= keptWarps.KeepOnto(
                     path,
                     newKey,
@@ -186,6 +208,7 @@ public sealed class TrackSwap(
 
                         return file with
                         {
+                            Audio = OfLength(file.Audio, offer.Frames),
                             Warp = warp,
                             Clip = file.Clip with
                             {
