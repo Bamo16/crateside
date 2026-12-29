@@ -1,4 +1,5 @@
 using Crateside.Core.Ledger;
+using Crateside.Core.MusicBrainz;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Loop;
 using Crateside.Core.Playlist;
@@ -18,7 +19,8 @@ public sealed class SeparationDrainer(
     SeparationSelector selector,
     SeparationInterlock interlock,
     DrainControl control,
-    IOptions<CratesidePaths> paths
+    IOptions<CratesidePaths> paths,
+    TrackYearStore? years = null
 )
 {
     private readonly CratesidePaths _paths = paths.Value;
@@ -59,7 +61,11 @@ public sealed class SeparationDrainer(
             var result = await runner.RunAsync(order, ct);
 
             if (result.Outcome is SeparationOutcome.Succeeded)
+            {
+                // Before the files move, and before the user can have touched them.
+                years?.Wrote(result.OutputFiles);
                 StemLanding.Reconcile(_paths, store.Read(), order, result.OutputFiles);
+            }
 
             return DrainTick.Ran(order, result);
         }
@@ -72,6 +78,8 @@ public sealed class SeparationDrainer(
     private SeparationReconciliation Landed(SeparationReconciliation reconciliation)
     {
         foreach (var settled in reconciliation.Finished)
+        {
+            years?.Wrote(settled.OutputFiles);
             StemLanding.Reconcile(
                 _paths,
                 store.Read(),
@@ -79,6 +87,7 @@ public sealed class SeparationDrainer(
                 settled.Promise.Destination,
                 settled.OutputFiles
             );
+        }
 
         return reconciliation;
     }

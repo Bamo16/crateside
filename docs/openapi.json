@@ -6701,6 +6701,16 @@
             "description": "The year in the file's tags; null when it has none.",
             "format": "int32"
           },
+          "typedYear": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The tag year, where it can be shown that the user typed it.",
+            "format": "int32"
+          },
           "isKeyTagged": {
             "type": "boolean",
             "description": "Whether Ableton has a key on the file."

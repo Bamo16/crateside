@@ -29,6 +29,10 @@ public sealed record TrackAnnotations
     public IReadOnlyDictionary<string, ReleaseFill> ReleaseFills { get; init; } =
         new Dictionary<string, ReleaseFill>();
 
+    /// <summary>The years each track's files were given other than by the user, by source (ADR 0118).</summary>
+    public IReadOnlyDictionary<string, TrackYears> TrackYears { get; init; } =
+        new Dictionary<string, TrackYears>();
+
     /// <summary>The artist and title a file's own tags give, by track key.</summary>
     public IReadOnlyDictionary<string, TagNames> TagNames { get; init; } =
         new Dictionary<string, TagNames>();

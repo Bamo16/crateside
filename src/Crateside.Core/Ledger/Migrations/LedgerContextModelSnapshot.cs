@@ -14,7 +14,7 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229050620_SeenWithoutRetiredTags";
+    public override string LastMigrationId => "20261229051624_TrackYears";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -668,6 +668,23 @@ partial class LedgerContextModelSnapshot : ModelSnapshot
                 b.HasKey("Song", "Mark");
 
                 b.ToTable("TrackMarks");
+            });
+
+        modelBuilder.Entity("Crateside.Core.Ledger.TrackYearRow", b =>
+            {
+                b.Property<string>("TrackKey")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("AtDownload")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Years")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("TrackKey");
+
+                b.ToTable("TrackYears");
             });
 
         modelBuilder.Entity("Crateside.Core.Ledger.VocalAnswerRow", b =>

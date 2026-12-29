@@ -31,6 +31,8 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
 
     public DbSet<ReleaseFillRow> ReleaseFills => Set<ReleaseFillRow>();
 
+    public DbSet<TrackYearRow> TrackYears => Set<TrackYearRow>();
+
     public DbSet<PageContributorRow> PageContributors => Set<PageContributorRow>();
 
     public DbSet<RefreshedPageRow> RefreshedPages => Set<RefreshedPageRow>();
@@ -243,6 +245,12 @@ internal sealed class LedgerContext(DbContextOptions<LedgerContext> options) : D
         {
             fill.ToTable("ReleaseFills");
             fill.HasKey(row => row.TrackKey);
+        });
+
+        model.Entity<TrackYearRow>(year =>
+        {
+            year.ToTable("TrackYears");
+            year.HasKey(row => row.TrackKey);
         });
 
         model.Entity<IntakeRow>(intake =>

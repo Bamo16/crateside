@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Crateside.Core.MusicBrainz;
 using Crateside.Core.Naming;
 using Crateside.Core.Orchestration.Loop;
 
@@ -11,7 +12,8 @@ namespace Crateside.Core.Orchestration.Download;
 public sealed class DownloadRunner(
     IProcessRunner processes,
     string stemforge = "stemforge-cli",
-    ResolvedNameStore? names = null
+    ResolvedNameStore? names = null,
+    TrackYearStore? years = null
 )
 {
     /// <summary>
@@ -75,7 +77,7 @@ public sealed class DownloadRunner(
 
         // A zero exit still has to be checked: the CLI reports per-input failures inside its
         // JSON rather than by failing the whole process.
-        return Parse(outcome.StandardOutput) switch
+        var result = Parse(outcome.StandardOutput) switch
         {
             null => DownloadResult.Failed(
                 "stemforge-cli download reported success but produced no readable JSON"
@@ -108,6 +110,12 @@ public sealed class DownloadRunner(
             [{ Error: { Length: > 0 } error }, ..] => DownloadResult.Failed(error),
             _ => DownloadResult.Failed("stemforge-cli download failed without saying why"),
         };
+
+        // What the download wrote into the file, so a year typed there later can be told from it.
+        if (result is { IsSuccess: true, Path: { } written })
+            years?.Wrote([written]);
+
+        return result;
     }
 
     private static string Summarize(string path, DownloadOutput row) =>

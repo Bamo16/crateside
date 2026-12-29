@@ -21,7 +21,8 @@ public sealed class TrackAnnotationReader(
     IntakeStore? intake = null,
     MeasuringExclusionStore? exclusions = null,
     LrclibStore? lrclib = null,
-    ReleaseFillStore? fills = null
+    ReleaseFillStore? fills = null,
+    TrackYearStore? years = null
 )
 {
     /// <summary>Everything recorded about the tracks, as if what was kept under a judged upload had moved to its song; reading saves nothing.</summary>
@@ -41,6 +42,7 @@ public sealed class TrackAnnotationReader(
                     .ToDictionary(record => record.TrackKey, record => record.Release!)
                 ?? [],
             ReleaseFills = fills?.Read() ?? new Dictionary<string, ReleaseFill>(),
+            TrackYears = years?.Read() ?? new Dictionary<string, TrackYears>(),
             TagNames =
                 intake
                     ?.Read()

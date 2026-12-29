@@ -3,6 +3,7 @@ using Crateside.Core.Ableton;
 using Crateside.Core.Imports;
 using Crateside.Core.Ledger;
 using Crateside.Core.Loudness;
+using Crateside.Core.MusicBrainz;
 using Crateside.Core.Orchestration.Download;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Separation;
@@ -258,7 +259,8 @@ public sealed record TracksView
                         onDisk.GetValueOrDefault(seed.TrackKey) ?? [],
                         finishedRoot,
                         seed.TrackKey,
-                        read
+                        read,
+                        known.TrackYears
                     )
                 )
                 .ToList();
@@ -475,7 +477,8 @@ public sealed record TracksView
         IReadOnlyList<StemOnDisk> onDisk,
         string finishedRoot,
         string sourceTrackKey,
-        SampleReadings readings
+        SampleReadings readings,
+        IReadOnlyDictionary<string, TrackYears> years
     ) =>
         [
             .. staged
@@ -488,7 +491,12 @@ public sealed record TracksView
                     )
                 )
                 .Select(staged =>
-                    Sample(StemOnDisk.Of(staged.sample), readings.Presets, sourceTrackKey) with
+                    Sample(
+                        StemOnDisk.Of(staged.sample),
+                        readings.Presets,
+                        sourceTrackKey,
+                        years
+                    ) with
                     {
                         AbletonKey = staged.sample.AbletonKey,
                         LiveType = staged.sample.LiveType,
@@ -518,7 +526,7 @@ public sealed record TracksView
                     && !StagedFile.IsWarpGuidePreset(file.Preset)
                 )
                 .Select(file =>
-                    Sample(file, readings.Presets, sourceTrackKey) with
+                    Sample(file, readings.Presets, sourceTrackKey, years) with
                     {
                         IsInLibrary = true,
                         AbletonKey = KeyIn(readings.LibraryTags, file.Path),
@@ -546,9 +554,15 @@ public sealed record TracksView
     /// One file, said in both vocabularies: what the separator called it, and what the plan would
     /// ask for to make it again.
     /// </summary>
-    private static TrackSample Sample(StemOnDisk file, PresetCatalog catalog, string sourceTrackKey)
+    private static TrackSample Sample(
+        StemOnDisk file,
+        PresetCatalog catalog,
+        string sourceTrackKey,
+        IReadOnlyDictionary<string, TrackYears> years
+    )
     {
         var classified = ClassifiedStem.Of(file, catalog);
+        var year = StemTagReader.Read(file.Path)?.Year;
 
         return new TrackSample
         {
@@ -561,7 +575,11 @@ public sealed record TracksView
             // attached source could not be told from a stem cut alongside it.
             SourceTrackKey = file.SourceTrackKey ?? sourceTrackKey,
             IsPremium = file.IsPremium,
-            TagYear = StemTagReader.Read(file.Path)?.Year,
+            TagYear = year,
+            // Only a file that names its source can be held against that source's record.
+            TypedYear = file.SourceTrackKey is { } from
+                ? years.GetValueOrDefault(from)?.Typed(year)
+                : null,
         };
     }
 

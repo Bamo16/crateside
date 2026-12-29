@@ -276,6 +276,7 @@ public static class ServiceRegistration
     {
         services.AddSingleton<MusicBrainzGate>();
         services.AddSingleton<ReleaseFillStore>();
+        services.AddSingleton<TrackYearStore>();
         services.AddSingleton<ReleaseLookup>();
         services.AddHostedService<ReleaseFillWorker>();
 

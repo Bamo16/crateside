@@ -336,6 +336,15 @@ internal sealed class RelatedRecordingRow
     public DateTimeOffset? UndoneAt { get; set; }
 }
 
+internal sealed class TrackYearRow
+{
+    public string TrackKey { get; set; } = string.Empty;
+
+    // Comma-separated.
+    public string Years { get; set; } = string.Empty;
+    public bool AtDownload { get; set; }
+}
+
 internal sealed class ReleaseFillRow
 {
     public string TrackKey { get; set; } = string.Empty;

@@ -7,6 +7,7 @@ using Crateside.Core.Familiarity;
 using Crateside.Core.Genres;
 using Crateside.Core.Ledger;
 using Crateside.Core.Marks;
+using Crateside.Core.MusicBrainz;
 using Crateside.Core.Orchestration.Handoff;
 using Humanizer;
 using Microsoft.Extensions.Options;
@@ -24,6 +25,7 @@ public sealed class BackingWorker(
     LiveAnswers answers,
     TrackMarkStore trackMarks,
     MeterStore meters,
+    TrackYearStore trackYears,
     WarpTempoReader warpTempos,
     TagStoreBackups backups,
     FileIndexReader index,
@@ -118,6 +120,9 @@ public sealed class BackingWorker(
     {
         var ledger = store.Read();
         var libraryIndex = ReadLibraryIndex();
+
+        // The years tracks already carry when first seen, which none can then be taken for the user's.
+        trackYears.Saw([_paths.LibraryFolder, _paths.StagingFolder]);
 
         // Before anything is written, so an answer given in Live outranks what this pass would write.
         RecordLiveAnswers(ledger, libraryIndex);

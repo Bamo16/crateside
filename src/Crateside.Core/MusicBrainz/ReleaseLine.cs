@@ -16,11 +16,12 @@ public static class ReleaseLine
     public static IReadOnlyList<string> Describe(
         Release? source,
         IEnumerable<int?> tagYears,
-        ReleaseFill? fill
+        ReleaseFill? fill,
+        IEnumerable<int?>? typedYears = null
     )
     {
         var own = source ?? new Release();
-        var year = YearOf(source, tagYears, fill);
+        var year = YearOf(source, tagYears, fill, typedYears);
         var shown = year switch
         {
             { FromMusicBrainz: false, Year: var sourced } => own with
@@ -49,16 +50,21 @@ public static class ReleaseLine
 
     /// <summary>
     /// The earliest release year among the source's, its files' tags and MusicBrainz's, a tie going
-    /// to the source; an upload date is not a release year (ADR 0118).
+    /// to the source; an upload date is not a release year. A year the user typed into a file wins
+    /// over all of them (ADR 0118).
     /// </summary>
     public static ReleaseYear? YearOf(
         Release? source,
         IEnumerable<int?> tagYears,
-        ReleaseFill? fill
+        ReleaseFill? fill,
+        IEnumerable<int?>? typedYears = null
     )
     {
         var latest = DateTime.UtcNow.Year + 1;
         bool IsCredible(int? year) => year >= FirstRecordedYear && year <= latest;
+
+        if (typedYears?.Where(IsCredible).Min() is { } typed)
+            return new ReleaseYear(typed, false);
 
         var sourced = tagYears.Append(source?.ReleaseYear).Where(IsCredible).Min();
 
