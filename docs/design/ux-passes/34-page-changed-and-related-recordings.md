@@ -92,7 +92,7 @@ keys (by section). Closed on every visit.
 **Fit.** The page's filters are one row of chips, one selected at a time, with instant update (Carbon:
 single selection behaves like radios; instant updates change results on each pick). A new filter is a new
 chip, not a new control. **Candidates:** folding it into *Needs attention* alone lost: the issue asks for
-its own filter. Whether a changed page is also *Needs attention* is a decision below.
+its own filter. A changed page is not also *Needs attention* (settled below).
 **Built in / ours.** As the chips are built. The label stays `Page changed` in both states (APG).
 **Must set.** Count beside it; its own `?filter=` value; the empty state says nothing has changed. Rows
 keep the Tracks columns; the row's basis hover already ends `… changed since the verdict`.
@@ -163,7 +163,7 @@ item; [GOV.UK Radios](https://design-system.service.gov.uk/components/radios/)).
 **Fit.** It is a state of the page, like *Unconfirmed · not counted*, not an alert.
 **Must set.** Status *Proposed by the judge · not counted*, with its relation and shift in words; the
 button reads *Confirm…*. **Reject is not a new control**: *Not this song* stays for a wrong page. A
-proposal the user thinks is the track's own recording has no action today (decision below).
+proposal the user thinks is the track's own recording gets *This recording*, an action of its own (settled below).
 **Reuse.** The status cell.
 
 ## 11. Take back
@@ -176,16 +176,15 @@ proposal the user thinks is the track's own recording has no action today (decis
 again); shows the `summary`. Not labelled *Undo*, which pages already use for *Not this song*.
 **Reuse.** The row's action button.
 
-## Decisions for the maintainer
+## Settled for this design (2026-12-28)
 
-- **Where "under the page" is.** Recommended: the *Pages the lookup found* row, with that list renamed
-  *Pages* and every counted page given a row there, the judge's own included. Today a judge-cited page has
-  no row, so it could show no change, *Seen* or *Related recording…*.
-- **A proposal that is wrong the other way** (the page is this recording). Recommended: a
-  *This recording* action that confirms it as the track's own. The API has none today, so it needs a
-  small addition; without it the page stays out of the count.
-- **Needs attention.** Recommended: leave a changed page out of it. It is a note to read, and nothing is
-  wrong with the track's files.
+- **Where "under the page" is:** the *Pages the lookup found* row, with that list renamed *Pages* and every
+  counted page given a row there, the judge's own included. Today a judge-cited page has no row, so it
+  could show no change, *Seen* or *Related recording…*.
+- **A proposal that is wrong the other way** (the page is this recording): a *This recording* action on a
+  proposed page confirms it as the track's own. The API has none today; the build adds it.
+- **Needs attention** leaves a changed page out. It is a note to read, and nothing is wrong with the
+  track's files.
 
 ## Hand to Design
 
