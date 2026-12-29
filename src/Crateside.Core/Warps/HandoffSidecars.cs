@@ -1,5 +1,7 @@
+using AbleKit.Analysis;
 using Crateside.Core.Beats;
 using Crateside.Core.Orchestration.Edits;
+using Crateside.Core.Samples;
 using Microsoft.Extensions.Options;
 
 namespace Crateside.Core.Warps;
@@ -14,7 +16,9 @@ public sealed class HandoffSidecars(
     BeatReader beats,
     IOptions<WarpOptions> options,
     KeptWarps? keptWarps = null,
-    SwapCarryStore? swapCarries = null
+    SwapCarryStore? swapCarries = null,
+    SavedWarps? savedWarps = null,
+    TimeProvider? clock = null
 )
 {
     private readonly WarpOptions _options = options.Value;
@@ -80,10 +84,12 @@ public sealed class HandoffSidecars(
             {
                 // A swap that carried the clip start puts it on the new auto warp's bar line (ADR 0126).
                 if (sidecar.AutoWarp is not null && swapCarries is not null)
-                    sidecar = sidecar with
-                    {
-                        File = swapCarries.ApplyClipStart(cut.SourceTrackKey, sidecar.File),
-                    };
+                {
+                    var carried = swapCarries.ApplyClipStart(cut.SourceTrackKey, sidecar.File);
+
+                    if (carried.DefaultClip?.Start is { } start && start != 0)
+                        sidecar = sidecar with { CarriedClipStart = start };
+                }
 
                 prepared[cut.Path] = sidecar;
             }
@@ -101,7 +107,39 @@ public sealed class HandoffSidecars(
     {
         beats.Moved(from, to);
 
-        return prepared.TryGetValue(from, out var sidecar) ? writer.Commit(sidecar, to) : null;
+        if (!prepared.TryGetValue(from, out var sidecar))
+            return null;
+
+        var outcome = writer.Commit(sidecar, to);
+
+        if (outcome is WarpOutcome.Started && sidecar.CarriedClipStart is { } beat)
+            SaveClipStart(to, beat);
+
+        return outcome;
+    }
+
+    /// <summary>
+    /// Saves a carried clip start over the auto warp just written, as the warp view's save does: it is
+    /// the user's, so a later swap carries it again and a source added later borrows it (ADR 0126).
+    /// </summary>
+    private void SaveClipStart(string audioPath, double beat)
+    {
+        var sidecar = StemFileName.AnalysisFor(audioPath);
+        var file = AnalysisFile.Read(sidecar);
+        var bar = BarRuler.Of(file.Warp.TimeSignature).BarAt(beat);
+        var writtenAt = File.GetLastWriteTimeUtc(sidecar);
+
+        WarpEdit.Apply(file, new WarpDraft { ClipStartBar = bar }).Write(sidecar);
+
+        // Told apart from crateside's own write by the file's stamp, which two writes can share.
+        if (File.GetLastWriteTimeUtc(sidecar) == writtenAt)
+            File.SetLastWriteTimeUtc(sidecar, writtenAt.AddMilliseconds(1));
+
+        savedWarps?.Record(
+            audioPath,
+            new SavedEdits(0, 0, 1, bar, 1, FromAutoWarp: true),
+            (clock ?? TimeProvider.System).GetUtcNow()
+        );
     }
 
     /// <summary>The auto warp grid of the upload's reference file when its tempo holds steady; a drifting one gets Warp off instead of an auto warp.</summary>

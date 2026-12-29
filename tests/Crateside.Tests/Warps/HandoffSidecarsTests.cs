@@ -79,6 +79,48 @@ public sealed class HandoffSidecarsTests : IDisposable
     }
 
     [Fact]
+    public async Task A_carried_clip_start_stays_the_users_so_a_later_swap_carries_it_again()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var working = Path.Combine(_root, "working", "Song (Vocal - Full).flac");
+        await File.WriteAllBytesAsync(working, [1, 2, 3], ct);
+        var writer = new SidecarWriter(
+            SteadyHits.Decoder,
+            SteadyHits.Detector(),
+            _written,
+            _origins
+        );
+        var plan = await writer.PrepareAutoWarpAsync(working, [], new(120, null, null), ct: ct);
+        var prepared = new Dictionary<string, PreparedSidecar>
+        {
+            [working] = Assert.IsType<SidecarPlan.Ready>(plan).Sidecar with
+            {
+                CarriedClipStart = 8,
+            },
+        };
+        var saved = new SavedWarps();
+        var sidecars = new HandoffSidecars(
+            _paths,
+            writer,
+            new BeatReader(new ProcessRunner()),
+            Options.Create(new WarpOptions { AutoWarps = AutoWarps.OnTheGrid }),
+            savedWarps: saved
+        );
+
+        new HandoffRunner(_paths).Run(
+            [working],
+            moved: (from, to) => sidecars.Moved(prepared, from, to)
+        );
+
+        var staged = Path.Combine(_paths.StagingFolder, "Song (Vocal - Full).flac");
+        Assert.Equal(8, AnalysisFile.Read($"{staged}.asd").DefaultClip?.Start);
+        var reader = new StemWarpReader(_written, _origins, new LiveAnalyses(), saved);
+        var yours = Assert.IsType<WarpOwner.Yours>(reader.Read(staged).Owner);
+        Assert.NotNull(yours.SavedOver?.AutoWarp);
+        Assert.Equal(3, yours.SavedHere?.Edits.ClipStartBar);
+    }
+
+    [Fact]
     public async Task A_warp_lent_to_a_stem_is_not_overwritten_when_its_lender_is_gone()
     {
         var target = Path.Combine(_root, "working", "Song (Vocal - Full).flac");

@@ -804,5 +804,8 @@ public sealed record PreparedSidecar(
     /// <summary>An auto warp's grid and why its marker got its beat, recorded when it is written (#176).</summary>
     public WrittenAutoWarp? AutoWarp { get; init; }
 
+    /// <summary>The beat of the clip start a source swap carried, saved over the auto warp once it is written (ADR 0126).</summary>
+    public double? CarriedClipStart { get; init; }
+
     public bool IsUnwarped => !File.Warp.IsWarped;
 }

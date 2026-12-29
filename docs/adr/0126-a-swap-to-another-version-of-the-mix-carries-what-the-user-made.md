@@ -134,3 +134,10 @@ Bamo's saved warp on this track is the auto warp with the clip start moved: the 
 - **ADR 0111 rule 24:** a track the action log says the app moved to the library counts as
   finished even when its files were later moved back out by hand (#219), so added sources alone
   owe no drum guide.
+
+## Amendment (2026-12-28, #268)
+
+- **The carried clip start stays the user's.** It is saved over the new auto warp as the warp
+  view's *Save the default clip* would, not written as part of the auto warp. Written as part of
+  it, the clip start read as crateside's own: a second swap carried nothing, and a source added
+  afterwards got an auto warp of its own that disagreed with the other stems.
