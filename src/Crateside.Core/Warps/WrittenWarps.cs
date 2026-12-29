@@ -37,6 +37,10 @@ public sealed class WrittenWarps
     /// <summary>Whether this sample's sidecar is still one crateside wrote, and so crateside's to replace.</summary>
     public bool IsCratesides(string audioPath) => Current(audioPath) is not null;
 
+    /// <summary>Whether the sidecar is a warp lent from a file that is gone, which leaves this stem the one holding it (#235).</summary>
+    public bool IsOrphanedLoan(string audioPath) =>
+        Current(audioPath) is { From: { } from } && !File.Exists(from);
+
     /// <summary>The warp crateside last wrote into this sample's sidecar, even if Live or the user has saved over it since.</summary>
     public WrittenWarp? Ever(string audioPath)
     {

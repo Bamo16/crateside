@@ -124,7 +124,7 @@ public sealed class SidecarWriter(
                 !replacing
                 && own is { Analysis: var held }
                 && written.BorrowedFrom(target) is { } lentFrom
-                && Same(lentFrom, from)
+                && (Same(lentFrom, from) || !File.Exists(lentFrom))
                 && SameWarp(held, warp)
             )
                 return Refuse(new WarpOutcome.AlreadyWarped());
@@ -659,7 +659,7 @@ public sealed class SidecarWriter(
     private List<(string Path, AnalysisFile Analysis)> SavedAmong(IEnumerable<string> siblings) =>
         [
             .. siblings
-                .Where(path => !written.IsCratesides(path))
+                .Where(path => !written.IsCratesides(path) || written.IsOrphanedLoan(path))
                 .Select(path => (Path: path, Analysis: ReadSaved(path)))
                 .Where(sibling => sibling.Analysis is not null)
                 .Select(sibling => (sibling.Path, sibling.Analysis!)),

@@ -121,4 +121,38 @@ public sealed class HandoffSidecarsTests : IDisposable
             await File.ReadAllBytesAsync($"{target}.asd", TestContext.Current.CancellationToken)
         );
     }
+
+    [Fact]
+    public async Task A_new_stem_takes_the_warp_a_sibling_holds_from_a_lender_that_is_gone()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var sibling = Path.Combine(_root, "working", "Song (Instrumental - Clean).flac");
+        var target = Path.Combine(_root, "working", "Song.flac");
+        await File.WriteAllBytesAsync(sibling, [1, 2, 3], ct);
+        await File.WriteAllBytesAsync(target, [1, 2, 3], ct);
+        new AnalysisFile
+        {
+            Audio = AudioAnalysis.FromSamples(new float[SteadyHits.Seconds * 44_100 * 2], 2, [], 3),
+            Warp = new Warp { Markers = [new(0.1, 0), new(0.4, 1)] },
+            Clip = new Clip
+            {
+                LoopStart = 0,
+                LoopEnd = 1,
+                LoopOn = false,
+            },
+            IsDefaultClipSaved = true,
+        }.Write($"{sibling}.asd");
+        _written.RecordBorrowed(sibling, Path.Combine(_root, "gone", "Song.flac"));
+        var writer = new SidecarWriter(
+            SteadyHits.Decoder,
+            SteadyHits.Detector(),
+            _written,
+            _origins
+        );
+
+        var plan = await writer.PrepareBorrowAsync(target, [sibling], [], ct);
+
+        var ready = Assert.IsType<SidecarPlan.Ready>(plan);
+        Assert.Equal(sibling, ready.Sidecar.From);
+    }
 }
