@@ -3191,7 +3191,10 @@
           "AccountNotPremium",
           "NotSignedIn",
           "SourceHasNoPremiumAudio",
-          "NoPremiumLadder"
+          "NoPremiumLadder",
+          "CookiesUnreadable",
+          "Unconfirmed",
+          "SessionUndetermined"
         ],
         "description": "How an acquisition compared against the premium audio the user's cookies entitle them to:\r\nStemForge's `PremiumStatus`, by the names it serializes."
       },

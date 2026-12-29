@@ -21,3 +21,13 @@ read at all.
 - **Kept in the covers folder** as `<track>.upload`, and read like any other picture file.
 - **A "no picture" answer is remembered; a failure is not.** A failed request is retried after
   10 minutes. Stamps written before this decision are looked at once more.
+
+## Amendment 2026-12-28: StemForge gets the picture
+
+StemForge 0.8.0 has `stemforge-cli cover <video> <path> --json`, so crateside's own fetch (yt-dlp's
+metadata and an HTTP request) is gone, as the second point above said it would be. The picture is the one
+`download` would embed: the square music art where there is one, else the video's thumbnail, and crateside
+keeps it as written. The command exits 1 for both failures and says which in `reason`: `NoPicture` is
+remembered; `Failed`, an answer that cannot be read and a StemForge without the command are not, and are
+asked again after 10 minutes. A video that is gone reports `Failed`, so it is asked again while its cover is
+looked for.

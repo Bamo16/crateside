@@ -73,6 +73,33 @@ public sealed class DownloadRunnerTests : IDisposable
         Assert.Contains("NOT PREMIUM", result.Summary);
     }
 
+    [Theory]
+    [InlineData("NotSignedIn", "NOT SIGNED IN")]
+    [InlineData("CookiesUnreadable", "COOKIES UNREADABLE")]
+    [InlineData("SessionUndetermined", "SESSION UNKNOWN")]
+    [InlineData("Unconfirmed", "PREMIUM UNCONFIRMED")]
+    public async Task A_session_fault_is_named_without_calling_the_account_not_premium(
+        string status,
+        string says
+    )
+    {
+        var result = await RunAsync(Says(@"C:\t.flac", status, isPremium: false));
+
+        Assert.Contains(says, result.Summary);
+        Assert.DoesNotContain("NOT PREMIUM", result.Summary);
+        Assert.Equal(status, result.Acquisition?.PremiumStatus.ToString());
+        Assert.False(result.Acquisition?.Stops);
+    }
+
+    [Fact]
+    public async Task A_status_this_version_does_not_know_adds_no_note()
+    {
+        var result = await RunAsync(Says(@"C:\t.flac", "SomethingNew", isPremium: false));
+
+        Assert.Equal("downloaded flac", result.Summary);
+        Assert.Equal(PremiumStatus.Unreported, result.Acquisition?.PremiumStatus);
+    }
+
     [Fact]
     public async Task A_download_that_reports_no_format_summarizes_only_its_container()
     {

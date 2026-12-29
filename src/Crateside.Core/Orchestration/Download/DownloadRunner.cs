@@ -119,12 +119,31 @@ public sealed class DownloadRunner(
                 Path.GetExtension(path).TrimStart('.'),
                 row.BitrateKbps is { } kbps ? $"{kbps:0} kbps" : null,
                 row.FormatId is { Length: > 0 } format ? $"(format {format})" : null,
-                Acquisition.StatusFrom(row.PremiumStatus) is PremiumStatus.AccountNotPremium
-                    ? "— NOT PREMIUM: this track has premium audio, but the signed-in browser "
-                        + "profile's account was not offered it. Check the profile StemForge reads cookies from."
-                    : null,
+                SessionNote(Acquisition.StatusFrom(row.PremiumStatus)),
             }.Where(part => part is { Length: > 0 })
         );
+
+    /// <summary>What is wrong with the session, for the feed; null when nothing is.</summary>
+    private static string? SessionNote(PremiumStatus status) =>
+        status switch
+        {
+            PremiumStatus.AccountNotPremium =>
+                "— NOT PREMIUM: the signed-in browser profile's account has no Premium. "
+                    + "Check the profile StemForge reads cookies from.",
+            PremiumStatus.NotSignedIn =>
+                "— NOT SIGNED IN: the cookies carry no YouTube sign-in. Sign in to YouTube in "
+                    + "the browser profile StemForge reads cookies from.",
+            PremiumStatus.CookiesUnreadable =>
+                "— COOKIES UNREADABLE: the browser's cookies could not be read, so YouTube was "
+                    + "asked signed out. Check StemForge's cookie source.",
+            PremiumStatus.SessionUndetermined =>
+                "— SESSION UNKNOWN: YouTube's page no longer says whether the session is signed "
+                    + "in. Update StemForge, and until then check the browser's sign-in by hand.",
+            PremiumStatus.Unconfirmed =>
+                "— PREMIUM UNCONFIRMED: no premium format was offered and the session could not "
+                    + "be checked, so the cause is not known. Run stemforge-cli session.",
+            _ => null,
+        };
 
     private static List<DownloadOutput>? Parse(string stdout)
     {

@@ -75,15 +75,24 @@ public enum PremiumStatus
     /// </summary>
     PremiumNotSelected,
 
-    /// <summary>A music track, signed in, no premium offered — most likely the wrong profile.</summary>
+    /// <summary>The session check found the session signed in to an account without Premium.</summary>
     AccountNotPremium,
 
-    /// <summary>A music track with no authentication evidence at all.</summary>
+    /// <summary>The session check found the session not signed in.</summary>
     NotSignedIn,
 
-    /// <summary>Not a music track, signed in, and the source offers nothing better.</summary>
+    /// <summary>A Premium session, and the source still offers no premium format.</summary>
     SourceHasNoPremiumAudio,
 
     /// <summary>Not a music track and nothing gated at all — the ordinary video upload.</summary>
     NoPremiumLadder,
+
+    /// <summary>The cookie source could not be read, so the request went out signed out.</summary>
+    CookiesUnreadable,
+
+    /// <summary>No premium format offered and the session could not be checked.</summary>
+    Unconfirmed,
+
+    /// <summary>The session check ran but could not tell whether the session is signed in.</summary>
+    SessionUndetermined,
 }

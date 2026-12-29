@@ -11,61 +11,43 @@ public interface IUploadPicture
     Task<bool?> SaveAsync(string trackKey, string path, CancellationToken ct);
 }
 
-/// <summary>
-/// A YouTube upload's own picture, named by yt-dlp's metadata (no audio) and fetched over HTTP (ADR 0130).
-/// </summary>
-public sealed class UploadPicture(
-    PlaylistExpander tools,
-    IProcessRunner processes,
-    IHttpClientFactory clients
-) : IUploadPicture
+/// <summary>A YouTube upload's own picture, as <c>stemforge-cli cover</c> writes it (ADR 0130).</summary>
+public sealed class UploadPicture(IProcessRunner processes, string stemforge = "stemforge-cli")
+    : IUploadPicture
 {
-    private static readonly TimeSpan MetadataLimit = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan CommandLimit = TimeSpan.FromSeconds(60);
 
     public async Task<bool?> SaveAsync(string trackKey, string path, CancellationToken ct)
     {
         if (!YouTubeUrl.TryGetVideoId(trackKey, out var videoId) || videoId != trackKey)
             return false;
 
-        var (ytdlp, _) = await tools.YtdlpPathAsync(ct);
-
-        if (ytdlp is null)
-            return null;
+        var partial = $"{path}.tmp";
 
         try
         {
+            // The full address, because a video ID may start with a dash.
             var outcome = await processes.RunAsync(
                 new ProcessRequest(
-                    ytdlp,
-                    [
-                        "-J",
-                        "--no-playlist",
-                        "--no-warnings",
-                        "--ignore-no-formats-error",
-                        "--",
-                        $"https://music.youtube.com/watch?v={videoId}",
-                    ]
+                    stemforge,
+                    ["cover", $"https://music.youtube.com/watch?v={videoId}", partial, "--json"]
                 )
                 {
-                    Timeout = MetadataLimit,
+                    Timeout = CommandLimit,
                 },
                 ct
             );
 
-            if (!outcome.Succeeded)
-                return null;
+            // It exits 1 for both failures, so the answer is in the JSON.
+            var answer = Read(outcome.StandardOutput);
 
-            if (Pick(outcome.StandardOutput) is not { } url)
-                return false;
+            if (answer is true)
+                File.Move(partial, path, overwrite: true);
 
-            var bytes = await clients.CreateClient().GetByteArrayAsync(url, ct);
-            await File.WriteAllBytesAsync($"{path}.tmp", bytes, ct);
-            File.Move($"{path}.tmp", path, overwrite: true);
-
-            return true;
+            return answer;
         }
         catch (Exception ex)
-            when (ex is IOException or Win32Exception or HttpRequestException or JsonException
+            when (ex is IOException or Win32Exception
                 || (ex is OperationCanceledException && !ct.IsCancellationRequested)
             )
         {
@@ -73,31 +55,32 @@ public sealed class UploadPicture(
         }
     }
 
-    /// <summary>The largest square picture of 300 to 1200 px (the music art), else the video's thumbnail.</summary>
-    internal static string? Pick(string metadata)
+    /// <summary>True when a picture was written, false for <c>NoPicture</c>, null for anything else.</summary>
+    internal static bool? Read(string output)
     {
-        using var document = JsonDocument.Parse(metadata);
-        var root = document.RootElement;
-        string? square = null;
-        var best = 0;
+        var start = output.IndexOf('{');
 
-        if (root.TryGetProperty("thumbnails", out var all))
-            foreach (var thumbnail in all.EnumerateArray())
-                if (
-                    SideOf(thumbnail, "width") is { } width
-                    && SideOf(thumbnail, "height") is { } height
-                    && Math.Abs(width - height) <= height / 20
-                    && width is >= 300 and <= 1200
-                    && width > best
-                )
-                    (square, best) = (thumbnail.GetProperty("url").GetString(), width);
+        if (start < 0)
+            return null;
 
-        return square
-            ?? (root.TryGetProperty("thumbnail", out var fallback) ? fallback.GetString() : null);
+        try
+        {
+            using var document = JsonDocument.Parse(output[start..]);
+            var root = document.RootElement;
+
+            if (root.TryGetProperty("succeeded", out var ok) && ok.ValueKind is JsonValueKind.True)
+                return true;
+
+            return
+                root.TryGetProperty("reason", out var reason)
+                && reason.ValueKind is JsonValueKind.String
+                && reason.GetString() == "NoPicture"
+                ? false
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
-
-    private static int? SideOf(JsonElement thumbnail, string name) =>
-        thumbnail.TryGetProperty(name, out var side) && side.ValueKind is JsonValueKind.Number
-            ? side.GetInt32()
-            : null;
 }
