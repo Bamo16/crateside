@@ -128,6 +128,28 @@ public sealed class SwapHandoffKeepsCarryTests : IDisposable
     }
 
     [Fact]
+    public async Task The_new_separation_of_a_swapped_track_is_looked_for_under_the_tracks_own_key()
+    {
+        const string playlist = "zZvHa6-d8mw";
+        new TrackInstructionStore(_ledger).SetSourceUrl(
+            playlist,
+            $"https://music.youtube.com/watch?v={NewKey}"
+        );
+        // Jobs are recorded under the track's key; the stems are tagged with the upload's.
+        _jobs.Record(playlist, JobStage.Separation, JobStatus.Succeeded);
+        var folder = KeepAWarp();
+        Carry();
+        Cut("Vocal - Full");
+        _time.SetUtcNow(Swapped.AddMinutes(4));
+
+        var tick = await _drainer.DrainOnceAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(tick.IsSuccess);
+        Assert.True(File.Exists(Path.Combine(folder, "Drums.flac.asd")));
+        Assert.True(_carries.Of(NewKey)!.ClipStartPending);
+    }
+
+    [Fact]
     public async Task The_handoff_after_the_new_separation_ends_clears_them()
     {
         _jobs.Record(NewKey, JobStage.Separation, JobStatus.Succeeded);

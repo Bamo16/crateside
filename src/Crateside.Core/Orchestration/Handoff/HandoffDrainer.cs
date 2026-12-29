@@ -101,8 +101,22 @@ public sealed class HandoffDrainer(
     /// still to come. A separation that ended before the swap belongs to the old upload.
     /// </summary>
     private bool SeparationSettledSince(string trackKey, DateTimeOffset since) =>
-        !jobs.TryGet(trackKey, JobStage.Separation, out var separation)
+        !jobs.TryGet(CutFor(trackKey), JobStage.Separation, out var separation)
         || (separation is { IsOpen: false } && separation.UpdatedAt >= since);
+
+    /// <summary>
+    /// The key the jobs that cut an upload's stems are recorded under: the swapped track's own, where
+    /// the stems are tagged with the upload it was swapped to (#268).
+    /// </summary>
+    private string CutFor(string uploadKey) =>
+        instructions
+            .Read()
+            .FirstOrDefault(track =>
+                track.TrackKey != uploadKey
+                && instructions.CutFromKeys(track.TrackKey).Contains(uploadKey)
+            )
+            ?.TrackKey
+        ?? uploadKey;
 
     /// <summary>
     /// Said out loud because crateside deleted the user's audio to make room, and the only other
