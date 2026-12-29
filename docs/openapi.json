@@ -1209,6 +1209,17 @@
           "isCounted": {
             "type": "boolean"
           },
+          "related": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Set where the page describes a related recording: proposed by the judge, or confirmed by the user (ADR 0132).",
+                "$ref": "#/components/schemas/PageRelation"
+              }
+            ]
+          },
           "change": {
             "oneOf": [
               {
@@ -1888,6 +1899,16 @@
             ],
             "description": "When the page was read; null for a copy made before readings were timed (ADR 0132).",
             "format": "date-time"
+          },
+          "shifted": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The semitones the keys were moved by for a confirmed related recording; never set on a page as read.",
+            "format": "int32"
           },
           "tab": {
             "oneOf": [
@@ -3216,6 +3237,31 @@
         },
         "description": "A page as it was read at one time; an untimed one predates timed readings and is ordered by what held it (ADR 0132)."
       },
+      "PageRelation": {
+        "required": [
+          "relation",
+          "shift",
+          "confirmed"
+        ],
+        "type": "object",
+        "properties": {
+          "relation": {
+            "$ref": "#/components/schemas/RecordingRelation"
+          },
+          "shift": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "description": "How a page relates to the track's recording; it counts only once confirmed, with its keys moved by the shift (ADR 0132)."
+      },
       "PageStance": {
         "enum": [
           "Agrees",
@@ -3366,6 +3412,15 @@
           }
         },
         "description": "A downbeat as the filter read it, in seconds into the file."
+      },
+      "RecordingRelation": {
+        "enum": [
+          "sample",
+          "interpolation",
+          "speed-up",
+          "other"
+        ],
+        "description": "How the recording a page describes relates to the track's own (ADR 0132)."
       },
       "RejudgeAccepted": {
         "required": [

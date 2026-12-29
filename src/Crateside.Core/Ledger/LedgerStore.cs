@@ -182,6 +182,70 @@ public sealed class LedgerStore : IDisposable
         Invalidate();
     }
 
+    /// <summary>The track's confirmed related recordings, by normalized page address (ADR 0132).</summary>
+    internal Dictionary<string, (RecordingRelation Relation, int Shift)> RelatedFor(
+        string trackKey
+    ) =>
+        Query(context =>
+            context
+                .RelatedRecordings.AsNoTracking()
+                .Where(row => row.TrackKey == trackKey && row.UndoneAt == null)
+                .ToDictionary(row => row.Url, row => (row.Relation, row.Shift))
+        );
+
+    /// <summary>Records the user's related recording for a page, replacing any before it.</summary>
+    internal void Relate(
+        string trackKey,
+        string url,
+        RecordingRelation relation,
+        int shift,
+        DateTimeOffset at
+    )
+    {
+        var page = VerdictBasisReader.Normal(url);
+
+        Save(context =>
+        {
+            Undo(context, trackKey, page, at);
+            context.RelatedRecordings.Add(
+                new RelatedRecordingRow
+                {
+                    TrackKey = trackKey,
+                    Url = page,
+                    Relation = relation,
+                    Shift = shift,
+                    At = at,
+                }
+            );
+        });
+        Invalidate();
+    }
+
+    /// <summary>Takes a page's related recording back; false when none was in force.</summary>
+    internal bool Unrelate(string trackKey, string url, DateTimeOffset at)
+    {
+        var any = false;
+
+        Save(context => any = Undo(context, trackKey, VerdictBasisReader.Normal(url), at));
+        Invalidate();
+
+        return any;
+    }
+
+    private static bool Undo(LedgerContext context, string trackKey, string page, DateTimeOffset at)
+    {
+        var held = context
+            .RelatedRecordings.Where(row =>
+                row.TrackKey == trackKey && row.Url == page && row.UndoneAt == null
+            )
+            .ToList();
+
+        foreach (var row in held)
+            row.UndoneAt = at;
+
+        return held.Count > 0;
+    }
+
     /// <summary>Every checked page's last check, by normalized address.</summary>
     internal Dictionary<
         string,

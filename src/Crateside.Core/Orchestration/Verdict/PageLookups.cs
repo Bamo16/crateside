@@ -116,9 +116,54 @@ public sealed class PageLookups(
 
     /// <summary>The pages as the rules and the judge are to read them: the lookup's, with the person's choices applied (ADR 0078).</summary>
     public IReadOnlyList<SiteLookup> Effective(string trackKey, IReadOnlyList<SiteLookup> found) =>
-        Newest(
-            choices is null ? found : PageChoiceEffect.Apply(found, choices.ActiveFor(trackKey))
+        Related(
+            trackKey,
+            Newest(
+                choices is null ? found : PageChoiceEffect.Apply(found, choices.ActiveFor(trackKey))
+            )
         );
+
+    /// <summary>A page confirmed as a related recording states its keys at this track's pitch (ADR 0132).</summary>
+    private IReadOnlyList<SiteLookup> Related(string trackKey, IReadOnlyList<SiteLookup> lookups)
+    {
+        var confirmed = store.RelatedFor(trackKey);
+
+        if (confirmed.Count is 0)
+            return lookups;
+
+        FetchedPage Moved(FetchedPage page) =>
+            confirmed.TryGetValue(VerdictBasisReader.Normal(page.Url), out var related)
+            && page.Shifted is null
+                ? page with
+                {
+                    Shifted = related.Shift,
+                    Keys =
+                    [
+                        .. page.Keys.Select(key =>
+                            key with
+                            {
+                                Key = RelatedPages.Moved(key.Key, related.Shift),
+                            }
+                        ),
+                    ],
+                    Note =
+                        $"a related recording, confirmed by the user; its keys are moved {related.Shift:+0;-0;0} semitones to this track's pitch",
+                }
+                : page;
+
+        return
+        [
+            .. lookups.Select(site =>
+                site with
+                {
+                    Pages = [.. site.Pages.Select(Moved)],
+                    Candidates = site.Candidates is { } candidates
+                        ? [.. candidates.Select(Moved)]
+                        : null,
+                }
+            ),
+        ];
+    }
 
     /// <summary>Each page as a check last read it, where that is newer than the copy held (ADR 0132).</summary>
     private IReadOnlyList<SiteLookup> Newest(IReadOnlyList<SiteLookup> lookups)

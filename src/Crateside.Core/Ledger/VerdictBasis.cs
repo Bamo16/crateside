@@ -67,7 +67,10 @@ public sealed record BasisPage(
     int? Contributors
 )
 {
-    public bool IsCounted => Tier is not PageTier.Bronze;
+    public bool IsCounted => Tier is not PageTier.Bronze && Related is not { Confirmed: false };
+
+    /// <summary>Set where the page describes a related recording: proposed by the judge, or confirmed by the user (ADR 0132).</summary>
+    public PageRelation? Related { get; init; }
 
     /// <summary>How the newest reading differs from the baseline; null when it does not (ADR 0132).</summary>
     public PageChange? Change { get; init; }
@@ -76,9 +79,10 @@ public sealed record BasisPage(
     public IReadOnlyList<PageReading> History { get; init; } = [];
 
     public string Why =>
-        Site is "Hooktheory"
+        Related is { Confirmed: false } ? $"{Site}: proposed by the judge as a related recording"
+        : Site is "Hooktheory"
             ? $"Hooktheory, {(Contributors is { } n ? $"{n} contributor{(n is 1 ? "" : "s")}" : "contributors unknown")}: {Tier.ToString().ToLowerInvariant()}"
-            : $"{Site}: {Tier.ToString().ToLowerInvariant()}";
+        : $"{Site}: {Tier.ToString().ToLowerInvariant()}";
 }
 
 /// <summary>What a verdict rests on, and the confidence calculated from it (ADR 0119). Derived when the verdict is read, never stored.</summary>
@@ -262,7 +266,16 @@ public sealed record VerdictBasis
     private static List<BasisPage> PagesOf(IReadOnlyList<BasisPageInput> raw, MusicKey key) =>
         [
             .. raw.Select(page =>
-                    page.Keys.Select(RecordTimeCheck.KeyOf).OfType<MusicKey>().ToList()
+                    page
+                        .Keys.Select(text =>
+                            RecordTimeCheck.KeyOf(
+                                page.Related is { Confirmed: true, Shift: var shift }
+                                    ? RelatedPages.Moved(text, shift)
+                                    : text
+                            )
+                        )
+                        .OfType<MusicKey>()
+                        .ToList()
                         is { Count: > 0 } stated
                         ? new BasisPage(
                             page.Site,
@@ -272,6 +285,9 @@ public sealed record VerdictBasis
                             stated.Contains(key) ? null : stated[0].LedgerName,
                             page.Contributors
                         )
+                        {
+                            Related = page.Related,
+                        }
                         : null
                 )
                 .OfType<BasisPage>(),
@@ -366,7 +382,8 @@ public sealed record VerdictBasis
 
         return gold >= 2 ? CorpusConfidence.High
             : gold is 1 || silver >= 2 ? CorpusConfidence.Medium
-            : silver is 1 || pages.Count > 0 ? CorpusConfidence.Low
+            : silver is 1 || pages.Any(page => page.Related is not { Confirmed: false })
+                ? CorpusConfidence.Low
             : null;
     }
 
@@ -508,7 +525,10 @@ internal sealed record BasisPageInput(
     int? Contributors,
     bool PublishedKey,
     bool Late = false
-);
+)
+{
+    public PageRelation? Related { get; init; }
+}
 
 /// <summary>Everything the calculation reads of a verdict.</summary>
 internal sealed record BasisInput(

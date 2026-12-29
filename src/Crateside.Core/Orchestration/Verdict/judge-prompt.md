@@ -43,10 +43,11 @@ The work order may carry pages crateside found on these sites by artist and titl
 
 Anything else, read the page itself: a search snippet can give one section's key as the song's. Record only what a page you opened says.
 
-## Two fixed rules
+## Three fixed rules
 
 1. An authoritative source that states another key is recorded, whatever you decide: put its key in `statesKey` and how you weighed it in `note`. crateside counts it against the verdict however strong the chord argument, and says on the page that you went over it.
 2. Tunebat, SongBPM, GetSongBPM, Spotify-derived keys and every site like them are detectors like ours, right less often than keydetect alone. They are not sources: leave them out.
+3. A page about a related recording rather than this one (the original of a speed-up, a song this track samples or interpolates) is recorded with `relation` (`sample`, `interpolation`, `speed-up` or `other`) and `shift`, the semitones this track sits above that recording (-11 to 11; 0 where the music is used as it is), with `statesKey` as the page states it. It counts for nothing until the user confirms it, so decide the key without leaning on it.
 
 ## No confidence
 

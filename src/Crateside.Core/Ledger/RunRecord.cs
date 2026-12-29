@@ -81,6 +81,11 @@ public sealed record RunSource
 
     public DiatonicMode? StatesMode { get; init; }
 
+    /// <summary>How the judge said the page's recording relates to the track's; null for the track's own (ADR 0132).</summary>
+    public RecordingRelation? Relation { get; init; }
+
+    public int? Shift { get; init; }
+
     public string? Note { get; init; }
 
     /// <summary>The labels of the sections it covered; null when it did not say.</summary>

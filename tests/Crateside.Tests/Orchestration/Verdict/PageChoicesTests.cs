@@ -77,6 +77,7 @@ public sealed class PageChoicesTests : IDisposable
         var lookups = new PageLookups(pages, _set, _store, choices: _choices);
 
         return new PageChoices(
+            _store,
             _choices,
             pages,
             lookups,

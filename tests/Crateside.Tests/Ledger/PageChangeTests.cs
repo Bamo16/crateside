@@ -153,6 +153,70 @@ public sealed class PageChangeTests : IDisposable
         Assert.False(Basis(ReadyToGo).PageChanged);
     }
 
+    [Fact]
+    public async Task A_confirmed_speed_up_makes_the_original_agree_and_clears_the_flag()
+    {
+        await Pass();
+        _ledger.Relate(
+            Caramelldansen,
+            Url("caramell/caramelldansen"),
+            RecordingRelation.SpeedUp,
+            3,
+            _clock.GetUtcNow()
+        );
+
+        var basis = Basis(Caramelldansen);
+        var page = Assert.Single(basis.Pages);
+
+        Assert.Equal(
+            (PageStance.Agrees, 3, KeyConfidence.High),
+            (page.Stance, basis.Row, basis.Confidence)
+        );
+        Assert.Equal(new PageRelation(RecordingRelation.SpeedUp, 3, true), page.Related);
+        Assert.False(basis.PageChanged);
+        Assert.False(basis.KeptTagged);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_unconfirmed_proposal_does_not_count(bool fromTheJudgesField)
+    {
+        const string track = "ER8z-iLK91Y";
+
+        _ledger.Record(
+            new RunRecord
+            {
+                RecordedAt = DateTimeOffset.Parse(
+                    fromTheJudgesField ? "2027-01-05T12:00:00Z" : "2026-08-29T12:00:00Z"
+                ),
+                Song = track,
+                Artist = "Paul Russell",
+                SourceUrl = $"https://music.youtube.com/watch?v={track}",
+                Confidence = KeyConfidence.Unknown,
+                Center = new("C", DiatonicMode.Ionian),
+                Sources =
+                [
+                    new RunSource
+                    {
+                        Url = Url("the-emotions/best-of-my-love"),
+                        Kind = SourceKind.Authoritative,
+                        StatesKey = "C major",
+                        States = "the interpolated source, in C major",
+                        Relation = fromTheJudgesField ? RecordingRelation.Interpolation : null,
+                    },
+                ],
+            }
+        );
+
+        var basis = Basis(track);
+        var page = Assert.Single(basis.Pages);
+
+        Assert.False(page.IsCounted);
+        Assert.Equal(new PageRelation(RecordingRelation.Interpolation, 0, false), page.Related);
+        Assert.Empty(basis.CountedPages);
+    }
+
     private Task Pass() => _checks.CheckAsync(_checks.Due(), TestContext.Current.CancellationToken);
 
     private VerdictBasis Basis(string track)

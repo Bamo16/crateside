@@ -33,7 +33,8 @@ internal sealed class PageTimeline
 
         void Add(FetchedPage page, DateTimeOffset holder)
         {
-            if (page.Keys.Count > 0)
+            // A copy whose keys were moved for a related recording is not what the page states.
+            if (page.Keys.Count > 0 && page.Shifted is null)
                 held.Add(new(page.ReadAt ?? holder, page));
         }
 

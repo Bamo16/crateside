@@ -152,9 +152,34 @@ public sealed record VerdictFile
                         + "chord_recognizer, algorithmic, ear"
                 );
 
+            RecordingRelation? relation = source.Relation switch
+            {
+                "sample" => RecordingRelation.Sample,
+                "interpolation" => RecordingRelation.Interpolation,
+                "speed-up" => RecordingRelation.SpeedUp,
+                "other" => RecordingRelation.Other,
+                _ => null,
+            };
+
+            if (source.Relation is { Length: > 0 } && relation is null)
+                return new VerdictCheck.Unusable(
+                    $"sources: relation \"{source.Relation}\" is not one of sample, interpolation, "
+                        + "speed-up, other"
+                );
+
+            if (
+                source.Shift is < -11 or > 11
+                || (relation is null && source.Shift is not (null or 0))
+            )
+                return new VerdictCheck.Unusable(
+                    "sources: shift is -11 to 11, and only with a relation"
+                );
+
             sources.Add(
                 new()
                 {
+                    Relation = relation,
+                    Shift = relation is null ? null : source.Shift ?? 0,
                     Url = source.Url,
                     Kind = kind,
                     States = source.States,
@@ -265,6 +290,8 @@ public sealed record VerdictFile
         public string? States { get; init; }
         public string? StatesKey { get; init; }
         public string? StatesMode { get; init; }
+        public string? Relation { get; init; }
+        public int? Shift { get; init; }
         public IReadOnlyList<string>? Sections { get; init; }
         public string? Note { get; init; }
     }

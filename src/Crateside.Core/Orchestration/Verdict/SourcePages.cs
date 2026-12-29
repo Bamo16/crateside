@@ -957,6 +957,10 @@ public sealed record FetchedPage
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTimeOffset? ReadAt { get; init; }
 
+    /// <summary>The semitones the keys were moved by for a confirmed related recording; never set on a page as read.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Shifted { get; init; }
+
     /// <summary>A TheoryTab's contributors, sections and sync, where the page is one.</summary>
     public HooktheoryTab? Tab { get; init; }
 

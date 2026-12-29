@@ -378,6 +378,8 @@ internal sealed class RunRow
                             States = source.States,
                             StatesKey = source.StatesKey,
                             StatesMode = source.StatesMode,
+                            Relation = source.Relation,
+                            Shift = source.Shift,
                             Note = source.Note,
                             Sections = source.Sections is { } labels ? [.. labels] : null,
                         }
@@ -467,6 +469,8 @@ internal sealed class RunRow
                         States = source.States,
                         StatesKey = source.StatesKey,
                         StatesMode = source.StatesMode,
+                        Relation = source.Relation,
+                        Shift = source.Shift,
                         Note = source.Note,
                         Sections = source.Sections,
                     }),

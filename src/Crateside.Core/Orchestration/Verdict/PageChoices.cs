@@ -24,6 +24,7 @@ public abstract record PageChoiceOutcome
 
 /// <summary>The person's corrections to the pages that count for a track, and the re-ruling they cause (ADR 0078).</summary>
 public sealed class PageChoices(
+    LedgerStore ledger,
     PageChoiceStore store,
     ISourcePages pages,
     PageLookups lookups,
@@ -78,6 +79,38 @@ public sealed class PageChoices(
         store.Undo(order.TrackKey, url, time.GetUtcNow())
             ? await RuleAgainAsync(order, ct)
             : new PageChoiceOutcome.Refused("That choice was already taken back.");
+
+    /// <summary>Confirms that a page is about a related recording, so it counts with its keys moved by the shift (ADR 0132).</summary>
+    public async Task<PageChoiceOutcome> RelateAsync(
+        WorkOrder order,
+        string url,
+        RecordingRelation relation,
+        int shift,
+        CancellationToken ct = default
+    )
+    {
+        if (shift is < -11 or > 11)
+            return new PageChoiceOutcome.Refused("The shift is -11 to 11 semitones.");
+
+        ledger.Relate(order.TrackKey, url, relation, shift, time.GetUtcNow());
+        store.Announce(order.TrackKey);
+
+        return await RuleAgainAsync(order, ct);
+    }
+
+    public async Task<PageChoiceOutcome> UnrelateAsync(
+        WorkOrder order,
+        string url,
+        CancellationToken ct = default
+    )
+    {
+        if (!ledger.Unrelate(order.TrackKey, url, time.GetUtcNow()))
+            return new PageChoiceOutcome.Refused("That page is not marked as a related recording.");
+
+        store.Announce(order.TrackKey);
+
+        return await RuleAgainAsync(order, ct);
+    }
 
     /// <summary>Stops counting a recorded human source for the track; the recorded verdict stands (ADR 0081).</summary>
     public bool RemoveSource(WorkOrder order, string source) =>

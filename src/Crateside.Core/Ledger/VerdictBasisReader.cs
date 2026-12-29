@@ -55,6 +55,9 @@ internal static class VerdictBasisReader
                     source.States,
                     source.StatesKey,
                     source.StatesMode,
+                    source.Relation,
+                    source.Shift,
+                    source.Note,
                 }),
             })
             .AsEnumerable()
@@ -65,13 +68,57 @@ internal static class VerdictBasisReader
             context,
             rows.Select(run => (runs[run.Id].Timestamp, looked[run.Id]))
         );
+        var confirmed = context
+            .RelatedRecordings.AsNoTracking()
+            .Where(row => row.UndoneAt == null)
+            .AsEnumerable()
+            .ToDictionary(row => (row.TrackKey, Normal(row.Url)));
+
+        // The newest judge run citing a page says whether it is about a related recording.
+        var proposed = new Dictionary<(string?, string), PageRelation>();
+
+        foreach (var run in rows.OrderBy(run => runs[run.Id].Timestamp))
+        {
+            var held = runs[run.Id];
+
+            if (held.DecidedBy is not DecidedBy.Judge)
+                continue;
+
+            var found = looked[run.Id]
+                .SelectMany(Found)
+                .Select(page => Normal(page.Url))
+                .ToHashSet();
+
+            foreach (var source in run.Sources.Where(source => source.Url is { Length: > 0 }))
+            {
+                var url = Normal(source.Url!);
+                var relation =
+                    source.Relation
+                    ?? (
+                        held.Timestamp < RelatedPages.FieldsSince && !found.Contains(url)
+                            ? RelatedPages.SaidBy(
+                                url,
+                                held.Artist,
+                                $"{source.States} {source.Note}"
+                            )
+                            : null
+                    );
+                var key = (TrackKeyOf(run.SourceUrl), url);
+
+                if (relation is { } said)
+                    proposed[key] = new(said, source.Shift ?? 0, false);
+                else
+                    proposed.Remove(key);
+            }
+        }
+
         var result = new Dictionary<long, VerdictBasis>();
 
         foreach (var run in rows)
         {
             var held = runs[run.Id];
 
-            var trackKey = TrackKeys.TryParse(run.SourceUrl, out var parsed) ? parsed : null;
+            var trackKey = TrackKeyOf(run.SourceUrl);
             var pages = new Dictionary<string, BasisPageInput>();
             var found = looked[run.Id].SelectMany(Found).ToList();
 
@@ -138,6 +185,16 @@ internal static class VerdictBasisReader
                 .Select(page =>
                     page with
                     {
+                        Related =
+                            trackKey is not null
+                            && confirmed.TryGetValue((trackKey, Normal(page.Url)), out var said)
+                                ? new(said.Relation, said.Shift, true)
+                                : proposed.GetValueOrDefault((trackKey, Normal(page.Url))),
+                    }
+                )
+                .Select(page =>
+                    page with
+                    {
                         Contributors =
                             page.Site is "Hooktheory"
                             && contributors.TryGetValue(Normal(page.Url), out var stored)
@@ -194,6 +251,13 @@ internal static class VerdictBasisReader
                     )
                         since = at;
 
+                    if (
+                        trackKey is not null
+                        && confirmed.TryGetValue((trackKey, url), out var related)
+                        && related.At > since
+                    )
+                        since = related.At;
+
                     var source = run.Sources.FirstOrDefault(source =>
                         source.Url is { } cited && Normal(cited) == url
                     );
@@ -221,6 +285,9 @@ internal static class VerdictBasisReader
     }
 
     public const string EarSite = "Your ear";
+
+    private static string? TrackKeyOf(string? sourceUrl) =>
+        TrackKeys.TryParse(sourceUrl, out var parsed) ? parsed : null;
 
     /// <summary>The page with the keys its newest reading states; a page never read keeps what was said of it (ADR 0132).</summary>
     private static BasisPageInput Newest(BasisPageInput page, PageTimeline timeline)

@@ -59,6 +59,9 @@ public sealed class PageChoiceStore
 
     internal PageChoiceStore(LedgerStore ledger) => _ledger = ledger;
 
+    /// <summary>Raises <see cref="Changed"/> for a choice kept elsewhere in the ledger.</summary>
+    internal void Announce(string trackKey) => Changed?.Invoke(trackKey);
+
     /// <summary>The choices in force for the track.</summary>
     public IReadOnlyList<PageChoice> ActiveFor(string trackKey)
     {
