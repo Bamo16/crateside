@@ -173,7 +173,8 @@ public sealed class FileWatchersTests : IDisposable
     {
         var changes = new FileChanges(TimeProvider.System);
         watchers = new FileWatchers(
-            new CratesidePaths { StagingFolder = _staging, LibraryFolder = _library },
+            // Every watched folder defaults under the data root, so none is the machine's own.
+            new CratesidePaths { DataRoot = _root },
             changes
         );
 
