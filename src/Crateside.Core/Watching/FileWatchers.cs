@@ -44,6 +44,10 @@ public sealed class FileWatchers : IDisposable
 
             void Changed(object? sender, FileSystemEventArgs e)
             {
+                // A folder "changes" when something in it is written, which its own event says.
+                if (e.ChangeType is WatcherChangeTypes.Changed && Directory.Exists(e.FullPath))
+                    return;
+
                 if (Matters(e.FullPath))
                     changes.Notify(inLibrary);
             }

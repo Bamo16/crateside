@@ -142,6 +142,14 @@ public sealed class FileWatchersTests : IDisposable
         using var _ = watchers;
 
         File.WriteAllText(Path.Combine(_staging, "Sub", "Song.flac"), "x");
+        // Opening the folder makes NTFS report its new write time to Staging's watcher at once, as an
+        // indexer or a virus scanner does when it looks; without that the report may never come.
+        await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+        Assert.All(
+            new DirectoryInfo(_staging).GetDirectories(),
+            sub => Assert.True(sub.LastWriteTimeUtc > default(DateTime))
+        );
+        Directory.GetLastWriteTimeUtc(Path.Combine(_staging, "Sub"));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             listener.WaitAsync(TimeSpan.FromMinutes(10), Within(5))
