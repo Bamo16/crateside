@@ -42,15 +42,13 @@ public sealed class SeparationRunner(
             return SeparationResult.Refused($"already separating {live.TrackKey}");
 
         var ownKey = IsOwnKey(order);
+        var stateSource = ownKey;
 
         // An added source's guide needs none of the track's own audio.
         var cutsOwn = order.Recipe.CutsOwnSource;
 
         if (cutsOwn && ownKey && !workingSet.TryGetSource(order.TrackKey, out retained))
             return SeparationResult.Failed($"the audio for {order.TrackKey} is not on disk");
-
-        if (cutsOwn && ownKey && !await SupportsSourceUrlAsync(ct))
-            return SeparationResult.Failed(StemForgeTooOld);
 
         // Never hand separate a URL it would fetch without the requirement (ADR 0128).
         if (
@@ -59,13 +57,26 @@ public sealed class SeparationRunner(
             && retained is null
             && premium?.MustFetchFirst(order.SourceUrl) is true
         )
-            return AwaitsDownload(order.TrackKey);
+        {
+            if (!workingSet.TryGetSource(order.TrackKey, out retained))
+                return SeparationResult.Canceled("waiting for its download");
+
+            // A kept file with no source tag is cut as it is and told where it is from; it is never removed.
+            stateSource = true;
+        }
+
+        if (cutsOwn && stateSource && !await SupportsSourceUrlAsync(ct))
+            return SeparationResult.Failed(StemForgeTooOld);
 
         List<string> outputs = [];
         string? error = null;
 
         if (cutsOwn)
-            (error, outputs) = await RunProcessAsync(order, Start(order, retained, ownKey), ct);
+            (error, outputs) = await RunProcessAsync(
+                order,
+                Start(order, retained, stateSource),
+                ct
+            );
 
         // A swap throws away the retained download this run was reading, so its failure is the swap's doing (#205).
         if (error is not null && retained is { } read && !File.Exists(read))
@@ -100,30 +111,6 @@ public sealed class SeparationRunner(
         );
 
         return error is null ? SeparationResult.Succeeded(landing) : SeparationResult.Failed(error);
-    }
-
-    /// <summary>A kept file with no source tag is removed, so the download stage fetches it again.</summary>
-    private SeparationResult AwaitsDownload(string trackKey)
-    {
-        if (!workingSet.TryGetSource(trackKey, out var untagged))
-            return SeparationResult.Canceled("waiting for its download");
-
-        var error = "the kept download carries no source tag, so it is to be fetched again";
-
-        try
-        {
-            File.Delete(untagged);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            error =
-                $"the kept download carries no source tag and could not be removed: {ex.Message}";
-        }
-
-        // A strike, so a StemForge that writes no tag cannot make this go round for ever.
-        interlock.Release(trackKey, error);
-
-        return SeparationResult.Failed(error);
     }
 
     /// <summary>
@@ -306,7 +293,7 @@ public sealed class SeparationRunner(
     private CommandTask<BufferedCommandResult> Start(
         WorkOrder order,
         string? retained,
-        bool ownKey
+        bool stateSource
     ) =>
         Cli.Wrap(fileName)
             .WithArguments(args =>
@@ -315,7 +302,7 @@ public sealed class SeparationRunner(
 
                 args.Add(retained ?? order.SourceUrl);
 
-                if (ownKey)
+                if (stateSource)
                     args.Add("--source-url").Add(order.SourceUrl);
 
                 foreach (var preset in order.Recipe.Presets)

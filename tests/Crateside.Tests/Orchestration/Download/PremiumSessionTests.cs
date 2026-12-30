@@ -372,6 +372,38 @@ public sealed class PremiumSessionTests : IDisposable
         );
     }
 
+    [Fact]
+    public async Task An_untagged_kept_file_is_cut_as_it_is_and_never_removed_or_fetched_again()
+    {
+        var kept = Path.Combine(_set.Prepare(Video), Fetched);
+        File.WriteAllText(kept, "audio");
+        var asked = Path.Combine(_directory, "asked");
+        var script = FakeCli.Write(
+            _directory,
+            "fake-cut",
+            windows: $"@echo off\r\nif \"%~2\"==\"--help\" goto help\r\necho %* > \"{asked}\"\r\necho []\r\nexit /b 0\r\n:help\r\necho --source-url",
+            unix: $"if [ \"$2\" = --help ]; then echo --source-url; else echo \"$@\" > '{asked}'; echo '[]'; fi"
+        );
+        var runner = new SeparationRunner(
+            new SeparationInterlock(_jobs, new FakeProcessProbe()),
+            _set,
+            _paths,
+            script,
+            premium: _premium
+        );
+
+        await runner.RunAsync(
+            WorkOrder.Compose(Item(), TestLedger.From("does-not-exist")),
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.True(File.Exists(kept));
+        var arguments = File.ReadAllText(asked);
+        Assert.Contains(Fetched, arguments);
+        Assert.Contains("--source-url", arguments);
+        Assert.Empty(_stemforge.Requests);
+    }
+
     [Theory]
     [InlineData("AccountNotPremium", false)]
     [InlineData("NoPremiumLadder", true)]
