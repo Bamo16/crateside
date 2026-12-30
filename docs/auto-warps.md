@@ -46,6 +46,10 @@ The Collections below are written only for a meaning mapped to a number in Setti
 - **A re-cut keeps the saved warp** (ADR 0103): a removed stem's sidecar is copied to `KeptWarps`
   first, and lent at handoff when no sibling on disk holds a warp, so a re-cut never falls back
   to an auto warp.
+- **Get premium audio keeps the auto warp** ([ADR 0128](adr/0128-premium-audio-is-a-setting-and-is-required-before-the-download.md)):
+  the same video is fetched again and each stem replaced where it is, its sidecar untouched. No
+  auto warp is made anew. Where a new stem differs in sample count or rate from the warped one, the
+  track is skipped and the old stems stay.
 - **At handoff**, while the stems are still in the working set (`HandoffSidecars`). Each sidecar is
   written as its stem lands in staging, so a stem never sits there unanalyzed.
 - **Over staging when Staging or the library changes, and every ten minutes besides**

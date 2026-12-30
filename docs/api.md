@@ -650,6 +650,50 @@ All three answer with the same shape:
 A row of `/api/tracks` whose download the pause holds up has `waitsForSession: true`, and `/api/stages`
 gives its reason as `DownloadsPaused`.
 
+## `/api/premium/upgrade`: tracks below Premium, and getting Premium audio for them
+
+`GET /api/premium/upgrade` reads it. `POST /api/premium/upgrade` starts every track below Premium,
+`POST /api/tracks/{trackKey}/premium` starts one, and `POST /api/premium/upgrade/stop` drops those
+whose files have not started to be replaced. **The POSTs replace real files** (the old ones go to
+the Recycle Bin), so an agent sends them only on the user's word. All four answer with the same shape:
+
+```json
+{
+  "available": true,
+  "count": 1,
+  "passes": 2,
+  "estimateSeconds": 265,
+  "below": [
+    {
+      "videoId": "x3U22KHsrqE",
+      "sourceVideoId": "x3U22KHsrqE",
+      "title": "Rob Dougan - Furious Angels",
+      "inLibrary": true,
+      "files": 2,
+      "passes": 2,
+      "estimateSeconds": 265
+    }
+  ],
+  "tracks": [
+    { "videoId": "x3U22KHsrqE", "trackKey": "x3U22KHsrqE", "title": "...", "step": "Cutting" }
+  ],
+  "total": 1,
+  "done": 0,
+  "running": true
+}
+```
+
+- `below` lists what records a format other than 141 or 774, or a download that said it got none. A
+  file that records no format, an added source, and an upload found to have no Premium are left out.
+  In `below`, `videoId` is the track and `sourceVideoId` the upload, which differs after a swap. In
+  `tracks` it is the other way round: `videoId` is the upload and `trackKey` the track.
+- `available` is `false` with Non-premium chosen: nothing is counted and nothing can be started.
+- `tracks` is the upgrade asked for. `step` is `Fetching`, `Cutting`, `Replacing`, `Done` or
+  `Skipped`. A skipped one has `skip` (`OpenInLive`, `NoPremium`, `LengthDiffers` or `Failed`),
+  `detail`, and `resumeAt` when starting again takes it up at that step.
+- Nothing starts on its own. A started upgrade carries on after a restart. A bad session holds the
+  fetching with the download pause. Cuts wait until the separation line is empty.
+
 ## `GET /api/stages`
 
 Each worker (`Download`, `Evidence`, `Verdict`, `Separation`, `Handoff`, `Tagging`) with its state,

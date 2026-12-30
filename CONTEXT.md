@@ -672,6 +672,11 @@ it. The two run types below are named after which of **evidence** and **verdict*
   ordinary audio (*Use it anyway*) or another upload, or the **YouTube session** is at fault,
   which is no track's own problem and causes a **download pause**
   ([ADR 0128](docs/adr/0128-premium-audio-is-a-setting-and-is-required-before-the-download.md)).
+- **Below Premium** — a stem, kept source or held download that records a format other than
+  141 or 774. A file that records no format is not below it, nor is an **added source**.
+- **Get premium audio** — the user's request to bring one track, or all below Premium, up to it:
+  the same upload fetched again, its stems cut again, and each file replaced where it is, the old
+  one going to the Recycle Bin. Not a **swap**, which changes the upload.
 - **YouTube session** — the sign-in StemForge reads from the user's browser cookies. *Good*
   when it is offered Premium audio, *bad* when it is signed out, has no Premium, or its cookies
   cannot be read. Not a judge session.

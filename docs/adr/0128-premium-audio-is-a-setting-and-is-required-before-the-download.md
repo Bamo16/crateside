@@ -1,8 +1,8 @@
 # 0128 - Premium audio is a setting, and is required before the download
 
-- Status: Accepted. Built in the backend: decisions 1 to 6 (the setting, the flag, the session check,
-  the pause and parking with no file). Not built yet: the pages (the banner, the setting and the marks
-  under Non-premium) and decisions 7 and 8 (bringing a track up to Premium).
+- Status: Accepted. Built in the backend: decisions 1 to 8. A file that holds a sidecar is replaced only
+  by audio of the same sample count and rate; otherwise the track is skipped. Not built yet: the pages
+  (the banner, the setting, the marks and *Get premium audio*).
 - Date: 2026-12-20
 - For [#272](https://github.com/Bamo16/crateside/issues/272) (require Premium audio, pause on a bad
   session, and bring tracks below it up to it). Needs
