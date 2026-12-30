@@ -155,3 +155,8 @@ screen puts its stems in that Collection, a kept-tagged verdict included, so the
 disagree. Both ask `VerdictBasis.ReadsNotSure`, which covers this and a not-sure call of the user's
 ([ADR 0127](0127-a-call-of-the-users-opens-the-gate-and-says-how-sure-they-are.md)). Its grade, the tag
 gate and the Key tag are still as above.
+
+**Amended 2026-12-29 (#214): plainer words.** The basis word *over a dissent* is now **mixed evidence**,
+and the lines it is read in say what each detector says instead of that it dissents (`madmom says E major
+(0.91)`; `the judge chose this key over madmom's E major`). Every word has one explanation, shown with it
+on Track details and the Tracks page. The calculation, the code's names and the API's fields are unchanged.

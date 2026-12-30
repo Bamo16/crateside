@@ -145,6 +145,7 @@
                             <dd class="call">
                                 <span class="call-line"><ProseText Text="@basis.Line" Inline="true" />@if (Row?.NotSureEvidence is not null)
                                 {<text> · <a class="to-page" href="@PageLink("new-evidence")">new evidence ↑</a></text>}</span>
+                                <span class="meaning">@KeyText.BasisExplanation(basis)</span>
                                 @if (Row is { Verdict: { DecidedBy: DecidedBy.Person, Key: not null } } call && call.NotSureEvidence is null)
                                 {
                                     <button class="outline small" disabled="@_working" @onclick="() => SetSurenessAsync(call.NotSure)">@(call.NotSure ? "I'm sure now" : "I'm not sure")</button>
@@ -154,12 +155,7 @@
                         else if (basis.Word is { } word)
                         {
                             <dt>Basis</dt>
-                            <dd>@word</dd>
-                        }
-                        @if (basis.KeptTagged)
-                        {
-                            <dt>Not sure</dt>
-                            <dd>the calculation puts it below the tag line; it was already tagged, so it stays tagged</dd>
+                            <dd>@word<span class="meaning">@KeyText.BasisExplanation(basis)</span></dd>
                         }
                         @foreach (var (line, index) in KeyText.BasisReadings(basis).Select((line, index) => (line, index)))
                         {

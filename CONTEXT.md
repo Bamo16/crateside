@@ -145,8 +145,8 @@ the views, and running the workflow.
   only; the judge writes none. **Withheld** is an outcome, "no single key to give", not a confidence.
 - **Basis** — what a verdict rests on: its **readings**, its **pages**, the person's call or ear, and the
   **judge's part**. Derived when the verdict is read and shown on the song page as its word, under the
-  confidence word (page-backed, detectors only, over a dissent, your call; the Tracks page uses the same
-  words), with each reading listed under *Why this key*.
+  confidence word (page-backed, detectors only, mixed evidence, your call; the Tracks page uses the same
+  words), with each reading listed under *Why this key*. Each word has one explanation, shown with it.
 - **Kept tagged** — a verdict that was already tagged and that the calculation now puts below the tag
   line. It keeps the grade it was tagged under, never parks, and reads as not sure, which puts its stems in
   *Key caveat*; it is still the judge's or the rules', not a call of the user's ([ADR 0119](docs/adr/0119-a-verdict-shows-what-it-rests-on-and-its-confidence-is-calculated-from-that.md)).
@@ -164,7 +164,7 @@ the views, and running the workflow.
 - **Same notes / neighbours** — two keys that share all seven notes (relative keys, one Camelot
   number) / that differ by one note (adjacent Camelot numbers). A pairing works across either, so it
   cannot tell them apart.
-- **Judge's part** — "over a dissent", or "placed a second centre".
+- **Judge's part** — "mixed evidence" (the judge chose a key the evidence stands against), or "placed a second centre".
 - **Tonic check** — the argument, against the chord progression and key flicker, for why the
   verdict's tonic is the tonic and not its relative. Owed on every run, and recorded apart from
   the reasoning because it is read against the chords it argues about. It says what the music

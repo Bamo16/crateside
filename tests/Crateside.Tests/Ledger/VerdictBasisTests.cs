@@ -125,8 +125,19 @@ public sealed class VerdictBasisTests
         var backed = Derive(DecidedBy.Judge, keydetect: Home, madmom: Home, essentia: Home);
 
         Assert.True(over.OverDissent);
-        Assert.Equal("over a dissent", over.Word);
-        Assert.Contains("judge, over a madmom dissent (A major, 0.84)", over.Line);
+        Assert.Equal("mixed evidence", over.Word);
+        Assert.Contains("madmom says A major (0.84)", over.Line);
+        Assert.EndsWith("; the judge chose this key over madmom's A major", over.Line);
+        Assert.EndsWith(
+            "; the judge chose this key over madmom's and Essentia's A major",
+            Derive(
+                DecidedBy.Judge,
+                keydetect: Home,
+                madmom: Other,
+                essentia: Other,
+                madmomConfidence: 0.5
+            ).Line
+        );
         Assert.Equal((13, KeyConfidence.Low), (over.Row, over.Confidence));
         Assert.False(backed.OverDissent);
         Assert.Equal((9, KeyConfidence.Medium), (backed.Row, backed.Confidence));
@@ -291,7 +302,7 @@ public sealed class VerdictBasisTests
         0.9,
         KeyConfidence.Medium,
         true,
-        "over a dissent, not sure"
+        "mixed evidence, not sure"
     )]
     // Recorded after it, and below the line: parks.
     [InlineData(
@@ -300,10 +311,10 @@ public sealed class VerdictBasisTests
         0.9,
         KeyConfidence.Low,
         false,
-        "over a dissent"
+        "mixed evidence"
     )]
     // Never tagged, being LOW when recorded: parks.
-    [InlineData("2026-10-01", KeyConfidence.Low, 0.9, KeyConfidence.Low, false, "over a dissent")]
+    [InlineData("2026-10-01", KeyConfidence.Low, 0.9, KeyConfidence.Low, false, "mixed evidence")]
     public void A_verdict_below_the_line_keeps_its_tag_only_when_it_was_tagged_before(
         string recorded,
         KeyConfidence grade,

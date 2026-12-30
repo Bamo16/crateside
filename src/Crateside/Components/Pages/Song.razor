@@ -94,8 +94,15 @@
                     <div class="line">
                         <span class="mono value conf @(Verdict?.Basis is { KeptTagged: true } ? "weak" : KeyText.ConfidenceTone(Confidence))">@(Verdict?.Basis is { KeptTagged: true } ? "not sure" : KeyText.Confidence(Confidence))</span>
                     </div>
-                    <span class="note">
-                        @if (HasEvidenceSection)
+                    <span class="note @(BasisMeaning is null ? null : "has-tip")">
+                        @if (HasEvidenceSection && BasisMeaning is { } meaning)
+                        {
+                            <InfoTip Href="@($"{EvidenceLink}-why")" Label="@($"{KeyText.BasisCaption(Verdict)} ↓")">
+                                <span class="basis-meaning">@meaning</span>
+                                <span class="basis-meaning"><ProseText Text="@Verdict!.Basis!.Line" Inline="true" /></span>
+                            </InfoTip>
+                        }
+                        else if (HasEvidenceSection)
                         {
                             <a class="basis-line" href="@($"{EvidenceLink}-why")" title="What the verdict rests on">@KeyText.BasisCaption(Verdict) ↓</a>
                         }
@@ -230,6 +237,8 @@
     private BarRuler? _meter;
 
     private LedgerRun? Verdict => _row?.Verdict;
+
+    private string? BasisMeaning => KeyText.BasisExplanation(Verdict?.Basis);
 
     /// <summary>The Pages row of the page whose later reading stands against a not-sure call; null where the reason is not a page's.</summary>
     private string? NewEvidencePage =>

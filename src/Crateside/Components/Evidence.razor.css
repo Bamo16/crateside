@@ -56,6 +56,15 @@
     }
 }
 
+.basis-readings .meaning {
+    display: block;
+    color: var(--text-60);
+}
+
+.basis-readings dd.call .meaning {
+    flex-basis: 100%;
+}
+
 .basis-readings dd.call {
     display: flex;
     align-items: baseline;

@@ -47,6 +47,8 @@ verdict (readings with their stance, pages with tier and stance, `yourCall`, `ov
 `placedSecondCentre`, `corpus`, `keptTagged`, `line`), and each row carries `basisWord` and `basisLine`.
 `keptTagged` is a verdict already tagged that the calculation now puts at LOW: its `confidence` stays the
 one it was tagged under, its key stays tagged and `basisWord` ends `, not sure` (ADR 0119).
+`basisWord` is `page-backed`, `detectors only`, `mixed evidence` (the judge chose a key the evidence
+stands against) or `your call`, and null for a withheld verdict.
 
 A page on `basis` also carries `history`, every reading held of it oldest first (`at`, `isTimed`, the
 page's last edit as `editedAt` and `editor`, and the `keys` it then stated); the last is the one counted.

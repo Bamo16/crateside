@@ -171,7 +171,7 @@ public sealed record VerdictBasis
         : Grounds;
 
     private string Grounds =>
-        OverDissent ? "over a dissent"
+        OverDissent ? "mixed evidence"
         : CountedPages.Any(page => page.Stance is PageStance.Agrees) ? "page-backed"
         : "detectors only";
 
@@ -476,7 +476,7 @@ public sealed record VerdictBasis
             parts[0] += ", no page";
 
         foreach (var dissent in against)
-            parts.Add($"{dissent.Name} dissents ({dissent.Key}{Round(dissent.Confidence)})");
+            parts.Add($"{dissent.Name} says {dissent.Key}{Round(dissent.Confidence)}");
 
         foreach (
             var page in basis.CountedPages.Where(page => page.Stance is PageStance.StatesAnother)
@@ -490,7 +490,7 @@ public sealed record VerdictBasis
 
         return basis switch
         {
-            { OverDissent: true } => $"{line}; judge, over {Over(basis)}",
+            { OverDissent: true } => $"{line}; {Over(basis)}",
             { PlacedSecondCentre: true } => $"{line}; judge, placed a second centre",
             _ => line,
         };
@@ -504,6 +504,7 @@ public sealed record VerdictBasis
 
     private static string Over(VerdictBasis basis)
     {
+        const string Chose = "the judge chose this key";
         var against = basis
             .Readings.Where(reading => reading.Stance is DetectorStance.Dissents)
             .ToList();
@@ -512,15 +513,28 @@ public sealed record VerdictBasis
             .ToList();
 
         if (against.FirstOrDefault(reading => reading.IsConfidentDissent) is { } confident)
-            return $"a madmom dissent ({confident.Key}{Round(confident.Confidence)})";
+            return $"{Chose} over {Possessive(confident.Name)} {confident.Key}";
 
         if (pages.Count > 0)
-            return string.Join(" and ", pages.Select(page => $"{page.Site} ({page.StatedKey})"));
+            return $"{Chose} over {Listed(pages.Select(page => (page.Site, page.StatedKey)))}";
 
         return against.Count > 0
-            ? $"{Names(against)} ({string.Join("/", against.Select(reading => reading.Key).Distinct())})"
-            : "too few detectors";
+            ? $"{Chose} over {Listed(against.Select(reading => (reading.Name, reading.Key)))}"
+            : $"{Chose} with too few detectors agreeing";
     }
+
+    /// <summary><c>keydetect's and Essentia's C minor</c>, or each with its own key where they differ.</summary>
+    private static string Listed(IEnumerable<(string Name, string? Key)> stated) =>
+        string.Join(
+            " and ",
+            stated
+                .GroupBy(one => one.Key)
+                .Select(same =>
+                    $"{string.Join(" and ", same.Select(one => Possessive(one.Name)))} {same.Key}"
+                )
+        );
+
+    private static string Possessive(string name) => name.EndsWith('s') ? $"{name}'" : $"{name}'s";
 
     private static string ReadingsText(IEnumerable<BasisReading> readings) =>
         string.Join(
@@ -534,7 +548,7 @@ public sealed record VerdictBasis
         string.Join(" and ", readings.Select(reading => reading.Name));
 
     private static string Round(double? confidence) =>
-        confidence is { } value ? $", {value:0.00}" : string.Empty;
+        confidence is { } value ? $" ({value:0.00})" : string.Empty;
 
     private static string Plural(int count, string word) =>
         $"{count} {word}{(count is 1 ? string.Empty : "s")}";

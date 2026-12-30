@@ -441,7 +441,7 @@
                 <span>Notes</span>
             }
             <span>Key</span>
-            <span>Basis</span>
+            <span>Basis<InfoTip Text="@KeyText.BasisColumn" /></span>
             <span class="right">BPM</span>
             <span class="genre-cell">Genre</span>
             <span class="wide-cell">Familiarity</span>
@@ -557,7 +557,7 @@
                     }
                 </span>
 
-                <span class="mono conf @BasisTone(row)" title="@row.BasisLine">@KeyText.BasisWord(row.BasisWord)</span>
+                <span class="mono conf @BasisTone(row)" title="@BasisTitle(row)">@KeyText.BasisWord(row.BasisWord)</span>
 
                 <span class="mono bpm right @(row.Bpm is { } toned ? ToneClass(TempoFormat.Tone(toned, row.State is TrackState.ReadyToWarp)) : "none") @(bpm?.IsApproximate is true ? "approx" : null)" title="@bpm?.Note">@(bpm?.Head ?? "—")<span class="zeros">@bpm?.Zeros</span><span class="pad">@bpm?.Padding@if (bpm is { Mark: not OffMark.None })
                 {<OffMarkGlyph Mark="bpm.Mark" />}</span></span>
@@ -1152,6 +1152,11 @@
         };
 
     // A not-sure call is plain whatever its grade: its stems are out, so red waits for new evidence.
+    private static string? BasisTitle(TrackRow row) =>
+        KeyText.BasisExplanation(row.Verdict?.Basis) is { } meaning
+            ? $"{meaning}\n{row.BasisLine}"
+            : row.BasisLine;
+
     private static string BasisTone(TrackRow row) =>
         row.NotSure ? row.NotSureEvidence is null ? "plain" : "weak"
         : row.Verdict?.Basis is { KeptTagged: true } ? "weak"
