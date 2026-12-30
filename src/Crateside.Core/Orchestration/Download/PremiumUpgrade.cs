@@ -629,9 +629,7 @@ public sealed class PremiumUpgrade(
             }
         }
 
-        // Another file of this name is there only where the folder holds more than its one download.
-        deletions.Recycle(target, "replaced by Premium audio");
-        File.Move(target + Incoming, target);
+        File.Move(target + Incoming, target, overwrite: true);
 
         if (held is null)
             workingSet.RecordLeftStaging(key, _time.GetUtcNow(), adHoc: true);
@@ -647,13 +645,8 @@ public sealed class PremiumUpgrade(
         if (item.SourceTarget is not { } target || !File.Exists(target + Incoming))
             return;
 
-        // While the old download is still there, whatever its format, the new one is staged again when
-        // its turn to land comes.
-        if (
-            Directory
-                .EnumerateFiles(Path.GetDirectoryName(target)!)
-                .Any(file => Path.GetExtension(file) is not (".json" or ".tmp"))
-        )
+        // While the old download is still there, the new one is staged again when its turn to land comes.
+        if (Directory.EnumerateFiles(Path.GetDirectoryName(target)!).Any(SampleFiles.IsAudio))
             File.Delete(target + Incoming);
         else
         {
@@ -743,7 +736,12 @@ public sealed class PremiumUpgrade(
             return result;
 
         if (result.Outcome is not SeparationOutcome.Succeeded)
+        {
+            // Whatever it wrote may be cut short, tags and all, so none of it is taken up later.
+            Delete(into);
+
             return Fail(item.VideoId, result.Error ?? "separation failed without saying why");
+        }
 
         return NewStems(upload) is { } made
             ? Cut(item.VideoId, made.Values)
@@ -943,14 +941,14 @@ public sealed class PremiumUpgrade(
 
         if (
             target is not null
-            && upload.HeldSource is { } old0
-            && deletions.CannotRecycle(old0) is { } why
+            && upload.HeldSource is { } replaced
+            && deletions.CannotRecycle(replaced) is { } why
         )
         {
             Skip(
                 item.VideoId,
                 UpgradeSkip.Failed,
-                $"{Path.GetFileName(old0)} cannot be recycled: {why}",
+                $"{Path.GetFileName(replaced)} cannot be recycled: {why}",
                 UpgradeStep.Replacing
             );
 

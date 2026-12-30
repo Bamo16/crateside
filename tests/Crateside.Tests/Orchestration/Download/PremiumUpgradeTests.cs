@@ -540,6 +540,24 @@ public sealed class PremiumUpgradeTests : IDisposable
     }
 
     [Fact]
+    public async Task A_cut_that_fails_leaves_no_stem_to_be_taken_for_whole()
+    {
+        Below();
+        var upgrade = Upgrade();
+        upgrade.Start();
+        _cutter.Fails = true;
+
+        await RunAsync(upgrade);
+
+        AssertOldSet();
+        _cutter.Fails = false;
+        upgrade.Start();
+        await RunAsync(upgrade);
+        AssertNewSet();
+        Assert.Equal(2, _cutter.Runs);
+    }
+
+    [Fact]
     public async Task Stop_drops_what_has_not_started_to_be_replaced()
     {
         Below();
@@ -650,6 +668,9 @@ public sealed class PremiumUpgradeTests : IDisposable
 
         public bool StopAfterOneStem { get; set; }
 
+        /// <summary>Writes every stem and then fails, as a full disk can.</summary>
+        public bool Fails { get; set; }
+
         public Func<Task>? During { get; set; }
 
         public async Task<SeparationResult> CutAsync(
@@ -680,7 +701,9 @@ public sealed class PremiumUpgradeTests : IDisposable
                     throw new OperationCanceledException("stopped");
             }
 
-            return SeparationResult.Succeeded(outputs);
+            return Fails
+                ? SeparationResult.Failed("there is not enough space on the disk")
+                : SeparationResult.Succeeded(outputs);
         }
     }
 
