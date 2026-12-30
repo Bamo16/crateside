@@ -568,6 +568,10 @@
     color: var(--text);
 }
 
+.conf.plain {
+    color: var(--text);
+}
+
 .conf.weak {
     color: var(--red);
 }

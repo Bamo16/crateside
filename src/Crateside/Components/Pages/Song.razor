@@ -124,7 +124,7 @@
         @if (_row is not null)
         {
             <Player Row="_row" Editor="_stems" />
-            <TrackFindings Row="_row" />
+            <TrackFindings Row="_row" OnTrackDetails="true" PageAnchor="@NewEvidencePage" PickAnother="() => _pickRequests++" />
         }
 
         @if (HasFlow)
@@ -149,7 +149,7 @@
 
                 @if (_row is not null)
                 {
-                    <KeyPicker Row="_row" Run="_run ?? _pending" />
+                    <KeyPicker Row="_row" Run="_run ?? _pending" OpenRequests="_pickRequests" />
                 }
 
                 <TuningStrip TrackKey="@CutFrom" />
@@ -224,11 +224,22 @@
     private string? _remembered;
     private string? _selectedWarp;
     private int _openRequests;
+    private int _pickRequests;
     private RunWindow? _suggested;
     private string? _section;
     private BarRuler? _meter;
 
     private LedgerRun? Verdict => _row?.Verdict;
+
+    /// <summary>The Pages row of the page whose later reading stands against a not-sure call; null where the reason is not a page's.</summary>
+    private string? NewEvidencePage =>
+        _row is { NotSureEvidence: { } reason, Verdict.Basis: { } basis }
+        && basis.CountedPages.FirstOrDefault(page =>
+            page.Stance is PageStance.StatesAnother
+            && reason.StartsWith($"{page.Site} states ", StringComparison.Ordinal)
+        ) is { } found
+            ? PageRow.AnchorOf(found.Url)
+            : null;
 
     private ShareSubject? ShareOf(RunEvidence run) =>
         Name is { } name

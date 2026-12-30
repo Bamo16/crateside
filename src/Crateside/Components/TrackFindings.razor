@@ -1,3 +1,4 @@
+@using Crateside.Api
 @using Crateside.Core
 @using Crateside.Core.Ledger
 @using Crateside.Core.Orchestration
@@ -5,6 +6,7 @@
 @using Crateside.Core.Orchestration.Jobs
 @using Crateside.Core.Orchestration.Verdict
 @using Crateside.Core.Tracks
+@using Crateside.Core.Pairing
 @using Crateside.Core.WorkLists
 @implements IDisposable
 @inject LookalikeAnswer Lookalike
@@ -14,7 +16,34 @@
 @inject TracksService Tracks
 @inject ActionLog Actions
 @inject ArtTrackLookup ArtTracks
+@inject KeyCalls Calls
 
+@if (OnTrackDetails && Row.NotSureEvidence is { } evidence)
+{
+    <div class="finding" id="new-evidence">
+        <div class="finding-said">
+            <strong>New evidence names another key.</strong>
+            <ProseText Text="@($"{evidence}.")" Inline="true" />
+            @if (MusicKey.FromString(Row.Key ?? string.Empty) is { } unsure)
+            {
+                <text>&#32;You were not sure of @KeyChoiceMarks.Say(unsure).</text>
+            }
+        </div>
+
+        <div class="finding-actions">
+            @if (PageAnchor is { } anchor)
+            {
+                <a class="way" href="@($"song/{Uri.EscapeDataString(Row.TrackKey)}#{anchor}")">See the page ↓</a>
+            }
+            <a class="way" href="@($"song/{Uri.EscapeDataString(Row.TrackKey)}#decide")" @onclick="() => PickAnother.InvokeAsync()">Pick another key ↓</a>
+            <button class="outline" disabled="@_working" @onclick="SureNow">I'm sure now</button>
+        </div>
+    </div>
+}
+@if (OnTrackDetails)
+{
+    <p class="call-said" role="status">@_callSaid</p>
+}
 @if (Row.Lookalike is { } like)
 {
     <div class="finding">
@@ -73,7 +102,7 @@
 }
 @if (_problem is { } problem)
 {
-    <p class="problem">@problem</p>
+    <p class="problem" role="alert">@problem</p>
 }
 
 @code {
@@ -87,8 +116,42 @@
     [Parameter, EditorRequired]
     public required TrackRow Row { get; set; }
 
+    /// <summary>Whether this is the song page, which alone shows new evidence against a not-sure call.</summary>
+    [Parameter]
+    public bool OnTrackDetails { get; set; }
+
+    /// <summary>The row in Pages of the page the new evidence comes from, where it is a page's.</summary>
+    [Parameter]
+    public string? PageAnchor { get; set; }
+
+    [Parameter]
+    public EventCallback PickAnother { get; set; }
+
+    private string? _track;
+    private string? _callSaid;
+
+    private Task SureNow() =>
+        Working(async () =>
+        {
+            switch (await Calls.SetSurenessAsync(Row, sure: true, ct: _circuit.Token))
+            {
+                case KeyCallOutcome.Recorded(var recorded):
+                    _callSaid = recorded.Changed;
+                    break;
+                case KeyCallOutcome.Refused(var why):
+                    _problem = $"The ledger refused it: {why}";
+                    break;
+            }
+        });
+
     protected override async Task OnParametersSetAsync()
     {
+        if (_track != Row.TrackKey)
+        {
+            _track = Row.TrackKey;
+            _callSaid = _problem = null;
+        }
+
         if (
             Row.ParkedFor is not ParkReason.PremiumShortfall
             || !YouTubeUrl.TryGetVideoId(Row.StatedSourceUrl ?? Row.TrackKey, out var upload)

@@ -1,38 +1,38 @@
+@using Crateside.Api
 @using Crateside.Core
 @using Crateside.Core.Ledger
 @using Crateside.Core.Orchestration
 @using Crateside.Core.Orchestration.Jobs
-@using Crateside.Core.Orchestration.Loop
 @using Crateside.Core.Orchestration.Verdict
 @using Crateside.Core.Pairing
 @using Crateside.Core.Tracks
 @implements IDisposable
 @inject PersonsKey Person
-@inject TracksService Tracks
-@inject StageSignals Signals
-@inject ActionLog Actions
+@inject KeyCalls Calls
+@inject IJSRuntime Js
 
 @if (Row.HasUpload && (Needs || Row.Verdict is not null))
 {
-    <section class="picker @(Needs ? "needed" : "optional")" id="decide">
+    <section @ref="_box" class="picker @(Needs ? "needed" : "optional")" id="decide">
         @if (Needs)
         {
             <h2>Decide its key</h2>
             <p class="lead">@Lead</p>
-            @ChoiceList()
+            @Choices()
         }
         else
         {
             <details>
                 <summary>Set the key yourself</summary>
-                <p class="lead">Your choice replaces @(Row.Key is { } key ? KeyText.Spell(key) : "the verdict") for this song and is tagged as it stands.</p>
-                @ChoiceList()
+                <p class="lead">Your choice replaces @(Spoken ?? "the verdict") for this song and is tagged as it stands.</p>
+                @Choices()
             </details>
         }
 
+        <p @ref="_said" class="said" role="status" tabindex="-1">@_result</p>
         @if (_problem is { } problem)
         {
-            <p class="problem">@problem</p>
+            <p class="problem" role="alert">@problem</p>
         }
     </section>
 }
@@ -40,8 +40,16 @@
 @code {
     private readonly CancellationTokenSource _circuit = new();
 
+    private ElementReference _box;
+    private ElementReference _said;
+    private IJSObjectReference? _module;
+    private string? _track;
+    private int _opened;
+    private bool _focusResult;
     private bool _working;
+    private bool _sure = true;
     private string? _problem;
+    private string? _result;
     private string _other = string.Empty;
     private string _mode = string.Empty;
 
@@ -60,24 +68,59 @@
     [Parameter]
     public RunEvidence? Run { get; set; }
 
-    /// <summary>No key crateside can tag with, and the person is the one left to give it.</summary>
+    /// <summary>Counts the requests from elsewhere on the page to open the picker and put focus in it.</summary>
+    [Parameter]
+    public int OpenRequests { get; set; }
+
+    /// <summary>No key crateside can tag with, and the person is the one left to give it; never after a call of theirs.</summary>
     private bool Needs =>
-        Row.PersonMayDecide(Run is not null) || Row.Verdict is { Confidence: KeyConfidence.Withheld or KeyConfidence.Low };
+        Row.Verdict is not { DecidedBy: DecidedBy.Person }
+        && (Row.PersonMayDecide(Run is not null) || Row.Verdict is { Confidence: KeyConfidence.Withheld or KeyConfidence.Low });
 
     private string Lead =>
         (Row.Verdict, Row.Judge) switch
         {
             ({ Confidence: KeyConfidence.Withheld or KeyConfidence.Low }, _) =>
-                "The verdict gave no key to tag with. Pick the key you hear; it is recorded as your call and the stems are tagged with it.",
+                "The verdict gave no key to tag with. Pick the key you hear, or the one you want to try; it is recorded as your call and the stems are tagged with it.",
             (_, JudgeStanding.Absent) =>
-                "crateside's rules could not settle this one and no judge is set up. Pick the key you hear; it is recorded as your call and the stems are tagged with it.",
+                "crateside's rules could not settle this one and no judge is set up. Pick the key you hear, or the one you want to try; it is recorded as your call and the stems are tagged with it.",
             (_, JudgeStanding.Paused) =>
-                "crateside's rules could not settle this one, and judging is paused. Pick the key you hear, or leave it for the judge; yours is recorded as your call and the stems are tagged with it.",
+                "crateside's rules could not settle this one, and judging is paused. Pick the key you hear, or the one you want to try, or leave it for the judge; yours is recorded as your call and the stems are tagged with it.",
             _ =>
-                "crateside's rules could not settle this one. The judge will reach it, or pick the key you hear now: yours is recorded as your call, the judge skips the song, and the stems are tagged with it.",
+                "crateside's rules could not settle this one. The judge will reach it, or pick the key you hear, or the one you want to try, now: yours is recorded as your call, the judge skips the song, and the stems are tagged with it.",
         };
 
-    private IReadOnlyList<KeyChoice> Choices => Person.ChoicesFor(BarJudging.OrderFor(Row), Run);
+    private string? Spoken =>
+        Row.Verdict?.Center is { IsModal: true } modal && MusicKey.FromString(modal.Collapsed) is { } tag
+            ? KeyChoiceMarks.Name(new KeyChoice(tag, [], modal.Mode))
+            : MusicKey.FromString(Row.Key ?? string.Empty) is { } key ? KeyChoiceMarks.Say(key) : null;
+
+    protected override void OnParametersSet()
+    {
+        if (_track == Row.TrackKey)
+            return;
+
+        _track = Row.TrackKey;
+        _sure = true;
+        _problem = _result = null;
+        _other = _mode = string.Empty;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusResult)
+        {
+            _focusResult = false;
+            await _said.FocusAsync(preventScroll: true);
+        }
+
+        if (_opened == OpenRequests)
+            return;
+
+        _opened = OpenRequests;
+        _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./Components/KeyPicker.razor.js");
+        await _module.InvokeVoidAsync("openPicker", _box);
+    }
 
     public void Dispose()
     {
@@ -88,26 +131,23 @@
     private async Task Choose(MusicKey key, DiatonicMode? mode = null)
     {
         _working = true;
-        _problem = null;
+        _problem = _result = null;
+        var needed = Needs;
 
         try
         {
-            var outcome = Person.Choose(BarJudging.OrderFor(Row), key, mode);
-
-            if (outcome is RecordOutcome.Refused(var field, var why))
+            switch (await Calls.RecordAsync(Row, key, mode, _sure, ct: _circuit.Token))
             {
-                _problem = $"The ledger refused it: {field}: {why}";
-
-                return;
+                case KeyCallOutcome.Refused(var why):
+                    _problem = $"The ledger refused it: {why}";
+                    break;
+                case KeyCallOutcome.Recorded(var recorded):
+                    _result = recorded.Picked;
+                    _sure = true;
+                    _other = _mode = string.Empty;
+                    _focusResult = needed;
+                    break;
             }
-
-            Actions.Record(
-                Row.TrackKey,
-                UserActionKind.KeyChosen,
-                mode is { } chosen ? (MusicKey.CenterOf(key) with { Mode = chosen }).Name : key.LedgerName
-            );
-            Signals.Wake(JobStage.Handoff, JobStage.Tagging);
-            await Tracks.RefreshAsync(_circuit.Token);
         }
         catch (OperationCanceledException) { }
         finally
@@ -121,26 +161,53 @@
             ? Choose(key, Enum.TryParse<DiatonicMode>(_mode, out var mode) ? mode : null)
             : Task.CompletedTask;
 
-    private RenderFragment ChoiceList() =>
-        @<div class="choices">
-            <div class="grid">
-                @foreach (var choice in Choices)
-                {
-                    var namedBy = string.Join(", ", choice.NamedBy);
+    private RenderFragment Choices() => Body(Person.MarksFor(BarJudging.OrderFor(Row), Run));
 
-                    <button class="choice" disabled="@_working" title="@namedBy" @onclick="() => Choose(choice.Key, choice.Mode)">
-                        <span class="mono key">@KeyText.Spell(choice.Mode is null ? choice.Key.LedgerName : choice.Center.Name)</span>
-                        <span class="by">@namedBy</span>
-                    </button>
-                }
-            </div>
+    private RenderFragment Body(KeyPickerMarks marks) =>
+        @<div class="choices">
+            <fieldset class="sureness" disabled="@_working">
+                <legend>How sure are you?</legend>
+                <div class="radios">
+                    <label><input type="radio" name="sureness-@Row.TrackKey" checked="@_sure" @onchange="() => _sure = true" /> Sure</label>
+                    <label><input type="radio" name="sureness-@Row.TrackKey" checked="@(!_sure)" @onchange="() => _sure = false" /> Not sure</label>
+                    <span class="hint">Either way the stems are tagged. Not sure leaves the confidence to the evidence and puts them in the Key caveat Collection.</span>
+                </div>
+            </fieldset>
+
+            @if (marks.Split.Length > 0)
+            {
+                <p class="split" id="key-split">@marks.Split</p>
+            }
+
+            @if (marks.Rows.Count > 0)
+            {
+                <ul class="rows" aria-describedby="@(marks.Split.Length > 0 ? "key-split" : null)">
+                    @foreach (var (row, index) in marks.Rows.Select((row, index) => (row, index)))
+                    {
+                        <li class="row">
+                            <button class="outline use" disabled="@_working" aria-describedby="key-row-@index" @onclick="() => Choose(row.Choice.Key, row.Choice.Mode)">
+                                <span class="verb">Use</span> <span class="mono key">@row.Name</span>
+                            </button>
+                            <div id="key-row-@index">
+                                <div class="by">@if (row.Lean is not null)
+                                {<span class="lean">Evidence leans here</span>}@string.Join(", ", row.NamedBy)</div>
+                                @if (row.Note is { } note)
+                                {
+                                    <p class="note">@note</p>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+
             <div class="any">
                 <label for="any-key">Any key</label>
                 <select id="any-key" @bind="_other">
                     <option value="">—</option>
                     @foreach (var key in MusicKey.AllKeys.OrderBy(key => key.Chromatic).ThenBy(key => key.Mode))
                     {
-                        <option value="@key.LedgerName">@KeyText.Spell(key.LedgerName)</option>
+                        <option value="@key.LedgerName">@KeyChoiceMarks.Say(key)</option>
                     }
                 </select>
                 <label for="any-mode">Mode</label>
