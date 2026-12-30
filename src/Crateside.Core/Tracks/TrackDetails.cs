@@ -60,10 +60,18 @@ public sealed class TrackDetailsReader(
                     : ledger.EvidenceForTrackKey(trackKey)
             )
                 is { } evidence
-                ? choices.Marked(trackKey, evidence)
+                ? WithJudgeRun(choices.Marked(trackKey, evidence))
                 : beforeRun?.Read(trackKey, row?.Song ?? trackKey, row?.Title)
         );
     }
+
+    private RunEvidence WithJudgeRun(RunEvidence evidence) =>
+        evidence is { DecidedBy: DecidedBy.Person, Song: { } song }
+            ? evidence with
+            {
+                JudgeRun = ledger.JudgeRunOf(song),
+            }
+            : evidence;
 
     /// <summary>Everything about the track, or null when crateside has neither a row nor a verdict for it.</summary>
     public TrackDetails? Read(string trackKey)

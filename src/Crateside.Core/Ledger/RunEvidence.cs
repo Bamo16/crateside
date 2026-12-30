@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Crateside.Core.KeyDetection;
 using Crateside.Core.Orchestration.Verdict;
@@ -73,9 +74,18 @@ public sealed record RunEvidence
 
     /// <summary>What the judge wanted <paramref name="window"/> to settle; null for yours, for one that never said, and for the first pass copied into each window of an older run.</summary>
     public string? WhyOf(RunWindow window) =>
-        window is { AskedBy: not WindowAsker.User, Why: { Length: > 0 } why } && SharedWhy is null
+        JudgeRun?.Windows.FirstOrDefault(asked =>
+            Math.Abs(asked.Start - window.Start) < 0.01 && Math.Abs(asked.End - window.End) < 0.01
+        )
+            is { } judged
+            ? JudgeRun.WhyOf(judged)
+        : window is { AskedBy: not WindowAsker.User, Why: { Length: > 0 } why } && SharedWhy is null
             ? why
-            : null;
+        : null;
+
+    /// <summary>The judge's own run, attached where this is a call of the user's, which copies its windows but not what explains them.</summary>
+    [JsonIgnore]
+    public RunEvidence? JudgeRun { get; init; }
 
     private string? SharedWhy =>
         WithheldReasoning is null

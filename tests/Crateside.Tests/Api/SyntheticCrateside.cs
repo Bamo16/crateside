@@ -72,6 +72,7 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
     public LedgerStore Ledger { get; private set; } = null!;
 
     public ActionLog Actions { get; private set; } = null!;
+    public TrackDetailsReader Details { get; private set; } = null!;
 
     public TrackMarkStore Marks { get; private set; } = null!;
 
@@ -316,7 +317,7 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
 
         _tracks = new TracksService(new TracksReads(Current), new StageHub(), time);
 
-        var details = new TrackDetailsReader(
+        var details = Details = new TrackDetailsReader(
             _tracks,
             ledger,
             jobs,

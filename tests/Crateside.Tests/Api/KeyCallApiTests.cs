@@ -68,6 +68,26 @@ public sealed class KeyCallApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_call_of_the_users_keeps_the_judges_run_beside_it_for_the_whys()
+    {
+        Assert.Null(_crateside.Details.Find(SyntheticCrateside.Judged).Evidence!.JudgeRun);
+        _crateside.Time.Advance(TimeSpan.FromHours(1));
+        await PostAsync(
+            new
+            {
+                requestedBy = "agent: test",
+                key = "C minor",
+                sure = false,
+            }
+        );
+
+        var evidence = _crateside.Details.Find(SyntheticCrateside.Judged).Evidence!;
+
+        Assert.Equal(DecidedBy.Person, evidence.DecidedBy);
+        Assert.Equal(DecidedBy.Judge, evidence.JudgeRun!.DecidedBy);
+    }
+
+    [Fact]
     public async Task A_track_with_no_call_of_the_users_has_no_sureness_to_change()
     {
         using var response = await SurenessAsync(new { requestedBy = "agent: test", sure = false });
