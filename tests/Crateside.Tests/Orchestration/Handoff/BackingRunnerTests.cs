@@ -890,7 +890,23 @@ public sealed class BackingRunnerTests : IDisposable
             )
         );
 
-        return TestLedger.From(jsonl);
+        // A sure call: a judge's HIGH with no readings would be a kept tag, which is in Key caveat itself.
+        using var store = TestLedger.Store();
+
+        foreach (var line in RunLines.Read(jsonl))
+        {
+            var run = RunLines.ToRun(line);
+            store.Record(
+                run.Confidence is KeyConfidence.High
+                    ? run with
+                    {
+                        DecidedBy = DecidedBy.Person,
+                    }
+                    : run
+            );
+        }
+
+        return store.Read();
     }
 
     private static FileTags Tags(params string[] keywords) => TestTags.Of(File1, keywords);
