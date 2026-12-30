@@ -109,7 +109,7 @@ public static class OffsetMeasurer
 
         for (var i = 0; i < rows.Length; i++)
         {
-            if (Rms(Segment(source, starts[i], size)) < OffsetVerdicts.SilentRms)
+            if (IsSilent(Segment(source, starts[i], size)))
                 rows[i].Kind = RowKind.Silent;
             else
                 awake.Add(i);
@@ -207,7 +207,7 @@ public static class OffsetMeasurer
         );
     }
 
-    private static List<int> Starts(int length, int size)
+    internal static List<int> Starts(int length, int size)
     {
         List<int> starts =
         [
@@ -223,8 +223,15 @@ public static class OffsetMeasurer
     private static float[] Segment(float[] source, int start, int size) =>
         source[start..Math.Min(source.Length, start + size)];
 
-    private static double Rms(float[] segment) =>
-        Math.Sqrt(segment.Sum(value => (double)value * value) / segment.Length);
+    internal static bool IsSilent(ReadOnlySpan<float> segment)
+    {
+        var sum = 0.0;
+
+        foreach (var value in segment)
+            sum += (double)value * value;
+
+        return Math.Sqrt(sum / segment.Length) < OffsetVerdicts.SilentRms;
+    }
 
     private static (int Lag, double Psr) PeakOf(Correlation correlation)
     {
