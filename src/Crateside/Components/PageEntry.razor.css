@@ -144,6 +144,12 @@
     color: var(--text-60);
 }
 
+.relate,
+.came {
+    scroll-margin-top: calc(var(--pin-nav) + var(--pin-player));
+    scroll-margin-bottom: 12px;
+}
+
 .relate {
     display: flex;
     flex-direction: column;

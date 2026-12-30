@@ -193,7 +193,8 @@ again); shows the `summary`. Not labelled *Undo*, which pages already use for *N
 - **History:** closed disclosure with a count, hidden for a single reading; table newest first; undated
   readings say so.
 - **Filter:** one more chip with a count.
-- **Related form:** inline under the row, not a dialog; radios with nothing preselected; number input
+- **Related form:** inline directly under the row, above the changed notice (below it, the form opened out
+  of sight, #269), not a dialog; radios with nothing preselected; number input
   -11 to +11 defaulting to 0 with the pitch-or-tempo help; *Count as related* and *Cancel*.
 - **States:** proposed (not counted), confirmed (with the moved key), own recording. Push back with a
   reason.

@@ -81,7 +81,9 @@ not a fault and not a turn, so neither red nor amber, and no `role="alert"`.
 
 *Related recording…*, *Confirm…* and *Change…* open the same form under the row, in the same box as the
 notice; the button carries `aria-expanded` and a `--text-60` border on `--raised` while it is open. One form
-is open at a time on the page. The notice stays above it, since it is what the choice is made from.
+is open at a time on the page. The form, and after it the result line, sit directly under the row, above the
+notice: below the notice the form opened off the bottom of the window and the press seemed to do nothing
+(#269). Opening scrolls only as far as needed to show the whole form clear of the pinned player.
 
 - **Legend:** `How this track uses the page's recording`. **Radios** in one wrapping row, 28px tall, gap 18:
   *Sample*, *Interpolation*, *Speed-up*, *Other*. Nothing chosen for a new one; a proposal or a confirmed
