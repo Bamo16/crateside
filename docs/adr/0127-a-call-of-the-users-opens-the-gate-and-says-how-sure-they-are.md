@@ -82,3 +82,11 @@ unless new evidence says so, since their stems are out.
   today; when one is added it carries sureness with the same default.
 - The song page's control ("Sure" / "Not sure", "I'm sure now" / "I'm not sure"), the picker marks,
   the source timeline and the list of the judge's windows are page design, and follow in a design round.
+
+## Added 2026-12-29: a not-sure pick has seen the evidence
+
+A not-sure pick counts what is held at that moment as seen: its run drops the evidence's
+`read_after_verdict` marker, and a page found earlier is older than the run. Only evidence that arrives
+after the call moves it into needs attention. Without this, picking the same key again as not sure would
+bring the notice straight back.
+

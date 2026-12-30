@@ -113,6 +113,9 @@ public sealed class PersonsKey(
         var names = basis is { Artist: { } artist, Title: { } title }
             ? (artist, title)
             : lookups.NamesOf(order);
+        // A not-sure call is made with the readings held now, so only a later reading is new (ADR 0127).
+        var readings =
+            sure || basis?.Evidence is not { } kept ? basis?.Evidence : LateReading.Unstamped(kept);
         var audio = basis?.InputPath ?? sources.PathFor(order);
         var center = MusicKey.CenterOf(key) with { Mode = mode ?? MusicKey.CenterOf(key).Mode };
 
@@ -157,7 +160,7 @@ public sealed class PersonsKey(
                     $"You chose {center.Name} on the song page{(sure ? string.Empty : ", not sure")}."
                 ),
                 Evidence =
-                    basis?.Evidence
+                    readings
                     ?? (
                         workingSet.TryReadEvidence(order.TrackKey, out var evidence)
                             ? LateReading.Unstamped(evidence)

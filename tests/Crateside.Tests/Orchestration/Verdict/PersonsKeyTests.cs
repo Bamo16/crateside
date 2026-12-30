@@ -91,6 +91,31 @@ public sealed class PersonsKeyTests : IDisposable
     }
 
     [Fact]
+    public void A_not_sure_pick_counts_the_readings_held_then_as_seen_and_a_sure_one_keeps_their_mark()
+    {
+        var late = LateReading.Stamped(Evidence, _time.GetUtcNow())!;
+        _store.Record(
+            new RunRecord
+            {
+                RecordedAt = _time.GetUtcNow(),
+                Song = "artist - song",
+                SourceUrl = Order.SourceUrl,
+                Confidence = KeyConfidence.Unknown,
+                Center = new TonalCenter("D", DiatonicMode.Ionian),
+                Evidence = late,
+            }
+        );
+
+        _time.Advance(TimeSpan.FromHours(1));
+        _person.Choose(Order, MusicKey.FromString("C major")!);
+        Assert.True(LateReading.IsStamped(_store.LatestRecord("artist - song")!.Evidence!));
+
+        _time.Advance(TimeSpan.FromHours(1));
+        _person.Choose(Order, MusicKey.FromString("C major")!, sure: false);
+        Assert.False(LateReading.IsStamped(_store.LatestRecord("artist - song")!.Evidence!));
+    }
+
+    [Fact]
     public void After_a_call_of_the_users_the_lean_still_reads_the_judges_key()
     {
         HoldEvidenceAndPages();
