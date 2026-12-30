@@ -947,6 +947,38 @@
         }
       }
     },
+    "/api/tracks/{trackKey}/premium": {
+      "post": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Bring one track below Premium up to it, replacing its files where they are; only on the user's word.",
+        "operationId": "StartTrackPremiumUpgrade",
+        "parameters": [
+          {
+            "name": "trackKey",
+            "in": "path",
+            "description": "The track key, as in /song/{trackKey}.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremiumUpgradeView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/premium": {
       "get": {
         "tags": [
@@ -1011,6 +1043,67 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PremiumView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/premium/upgrade": {
+      "get": {
+        "tags": [
+          "Premium"
+        ],
+        "summary": "The tracks below Premium with the GPU estimate, and how far the upgrade asked for has come.",
+        "operationId": "GetPremiumUpgrade",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremiumUpgradeView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Premium"
+        ],
+        "summary": "Bring every track below Premium up to it, replacing its files where they are; only on the user's word.",
+        "operationId": "StartPremiumUpgrade",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremiumUpgradeView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/premium/upgrade/stop": {
+      "post": {
+        "tags": [
+          "Premium"
+        ],
+        "summary": "Drop every track whose files have not started to be replaced.",
+        "operationId": "StopPremiumUpgrade",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremiumUpgradeView"
                 }
               }
             }
@@ -1720,6 +1813,54 @@
           }
         },
         "description": "What ffmpeg's `beatdetect` reads on one file, an upload's source or instrumental: the whole file, and each 30 s of it."
+      },
+      "BelowPremiumTrack": {
+        "required": [
+          "videoId",
+          "sourceVideoId",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "videoId": {
+            "type": "string"
+          },
+          "sourceVideoId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "inLibrary": {
+            "type": "boolean"
+          },
+          "files": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Stems and kept sources that would be replaced; 0 where only the download is below.",
+            "format": "int32"
+          },
+          "passes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estimateSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        },
+        "description": "A track below Premium, and what bringing it up costs."
       },
       "ChordTime": {
         "required": [
@@ -3673,6 +3814,75 @@
         ],
         "description": "How an acquisition compared against the premium audio the user's cookies entitle them to:\r\nStemForge's `PremiumStatus`, by the names it serializes."
       },
+      "PremiumUpgradeView": {
+        "required": [
+          "available"
+        ],
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "False with Non-premium chosen, when nothing is counted and nothing can be started."
+          },
+          "below": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BelowPremiumTrack"
+            }
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "passes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estimateSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpgradeItem"
+            },
+            "description": "The tracks of the upgrade asked for, in the order it takes them."
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "done": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "running": {
+            "type": "boolean"
+          }
+        },
+        "description": "What is below Premium, and how far the upgrade asked for has come."
+      },
       "PremiumView": {
         "required": [
           "audio",
@@ -4319,6 +4529,25 @@
           }
         },
         "description": "What a rename did, or with `dryRun` what it would do."
+      },
+      "Replacement": {
+        "required": [
+          "path",
+          "preset"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "preset": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "One file to be replaced where it is; Preset is null for a kept source."
       },
       "ResolvedName": {
         "required": [
@@ -7314,6 +7543,110 @@
           "DoesNotHold",
           null
         ]
+      },
+      "UpgradeItem": {
+        "required": [
+          "videoId",
+          "trackKey",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "videoId": {
+            "type": "string",
+            "description": "The upload fetched again."
+          },
+          "trackKey": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "step": {
+            "$ref": "#/components/schemas/UpgradeStep"
+          },
+          "skip": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UpgradeSkip"
+              }
+            ]
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "resumeAt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The step a skipped track takes up again when asked.",
+                "$ref": "#/components/schemas/UpgradeStep"
+              }
+            ]
+          },
+          "sourceTarget": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Where the new download is going, so a stop between the old going and it landing is finished."
+          },
+          "replacing": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Replacement"
+            },
+            "description": "The files being replaced, written down before the first one is touched."
+          },
+          "processId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The separation, which outlives crateside and still holds the GPU after a restart.",
+            "format": "int32"
+          },
+          "processStartedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "One track the user asked to have brought up to Premium."
+      },
+      "UpgradeSkip": {
+        "enum": [
+          "OpenInLive",
+          "NoPremium",
+          "LengthDiffers",
+          "Failed",
+          null
+        ]
+      },
+      "UpgradeStep": {
+        "enum": [
+          "Fetching",
+          "Cutting",
+          "Replacing",
+          "Done",
+          "Skipped"
+        ],
+        "description": "Where one track's upgrade is: what it does next, or how it ended."
       },
       "VerdictBasis": {
         "required": [

@@ -333,6 +333,7 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
         builder.Services.AddSingleton(details);
         builder.Services.AddSingleton<IStagesReader>(new CannedStages());
         builder.Services.AddSingleton<IPremiumViewReader>(new CannedPremium());
+        builder.Services.AddSingleton<IPremiumUpgrades>(new CannedUpgrades());
         Rejudges = new RejudgeQueue(Path.Combine(_root, "rejudge.json"));
         Actions = new ActionLog(Path.Combine(_root, "actions.jsonl"), time);
         builder.Services.AddSingleton<IRejudgeRequests>(
@@ -548,6 +549,54 @@ internal sealed class CannedPremium : IPremiumViewReader
                 WaitingDownloads = 0,
             }
         );
+}
+
+internal sealed class CannedUpgrades : IPremiumUpgrades
+{
+    private readonly List<UpgradeItem> _items = [];
+
+    public event Action? Changed;
+
+    public PremiumUpgradeView Read() =>
+        new()
+        {
+            Available = true,
+            Below =
+            [
+                new BelowPremiumTrack
+                {
+                    TrackKey = SyntheticCrateside.Judged,
+                    SourceVideoId = SyntheticCrateside.Judged,
+                    Title = "The Examples - Synthetic Song",
+                    Files = 3,
+                    Passes = 3,
+                    EstimateSeconds = 360,
+                },
+            ],
+            Tracks = [.. _items],
+        };
+
+    public PremiumUpgradeView Start(string? trackKey = null)
+    {
+        _items.Add(
+            new UpgradeItem
+            {
+                VideoId = trackKey ?? SyntheticCrateside.Judged,
+                TrackKey = trackKey ?? SyntheticCrateside.Judged,
+                Title = "The Examples - Synthetic Song",
+            }
+        );
+        Changed?.Invoke();
+
+        return Read();
+    }
+
+    public PremiumUpgradeView Stop()
+    {
+        _items.Clear();
+
+        return Read();
+    }
 }
 
 internal sealed class CannedStages : IStagesReader

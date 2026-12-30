@@ -31,4 +31,34 @@ public sealed class PremiumApiTests : IAsyncLifetime
         Assert.Equal("NonPremium", (string?)chosen!["audio"]);
         Assert.False((bool?)chosen["downloadsPaused"]);
     }
+
+    [Fact]
+    public async Task The_upgrade_is_counted_started_for_one_track_and_stopped()
+    {
+        var ct = TestContext.Current.CancellationToken;
+
+        var counted = await _crateside.Client.GetFromJsonAsync<JsonObject>(
+            "/api/premium/upgrade",
+            ct
+        );
+
+        Assert.Equal(1, (int?)counted!["count"]);
+        Assert.Equal(360, (double?)counted["estimateSeconds"]);
+        Assert.Equal(SyntheticCrateside.Judged, (string?)counted["below"]![0]!["videoId"]);
+
+        using var started = await _crateside.Client.PostAsync(
+            $"/api/tracks/{SyntheticCrateside.Judged}/premium",
+            null,
+            ct
+        );
+        var running = await started.Content.ReadFromJsonAsync<JsonObject>(ct);
+
+        Assert.True((bool?)running!["running"]);
+        Assert.Equal("Fetching", (string?)running["tracks"]![0]!["step"]);
+
+        using var stop = await _crateside.Client.PostAsync("/api/premium/upgrade/stop", null, ct);
+        var stopped = await stop.Content.ReadFromJsonAsync<JsonObject>(ct);
+
+        Assert.Equal(0, (int?)stopped!["total"]);
+    }
 }

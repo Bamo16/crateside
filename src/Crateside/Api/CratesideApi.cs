@@ -173,6 +173,29 @@ public static class CratesideApi
                 "Check the YouTube session now; Premium ends a pause. Does nothing while not paused."
             );
 
+        premium
+            .MapGet("/upgrade", ReadUpgrade)
+            .WithName("GetPremiumUpgrade")
+            .WithSummary(
+                "The tracks below Premium with the GPU estimate, and how far the upgrade asked for has come."
+            );
+        premium
+            .MapPost("/upgrade", StartUpgrade)
+            .WithName("StartPremiumUpgrade")
+            .WithSummary(
+                "Bring every track below Premium up to it, replacing its files where they are; only on the user's word."
+            );
+        premium
+            .MapPost("/upgrade/stop", StopUpgrade)
+            .WithName("StopPremiumUpgrade")
+            .WithSummary("Drop every track whose files have not started to be replaced.");
+        tracks
+            .MapPost("/{trackKey}/premium", StartTrackUpgrade)
+            .WithName("StartTrackPremiumUpgrade")
+            .WithSummary(
+                "Bring one track below Premium up to it, replacing its files where they are; only on the user's word."
+            );
+
         endpoints
             .MapGet("/api/stages", ReadStagesAsync)
             .WithTags("Stages")
@@ -608,6 +631,20 @@ public static class CratesideApi
         IPremiumViewReader premium,
         CancellationToken ct
     ) => TypedResults.Ok(await premium.CheckAsync(ct));
+
+    private static Ok<PremiumUpgradeView> ReadUpgrade(IPremiumUpgrades upgrades) =>
+        TypedResults.Ok(upgrades.Read());
+
+    private static Ok<PremiumUpgradeView> StartUpgrade(IPremiumUpgrades upgrades) =>
+        TypedResults.Ok(upgrades.Start());
+
+    private static Ok<PremiumUpgradeView> StopUpgrade(IPremiumUpgrades upgrades) =>
+        TypedResults.Ok(upgrades.Stop());
+
+    private static Ok<PremiumUpgradeView> StartTrackUpgrade(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        IPremiumUpgrades upgrades
+    ) => TypedResults.Ok(upgrades.Start(trackKey));
 
     private static async Task<Ok<StagesView>> ReadStagesAsync(
         IStagesReader stages,
