@@ -271,6 +271,10 @@ public sealed record TracksView
                         known.TrackYears
                     )
                 )
+                // With Non-premium chosen no file is marked as below it (ADR 0128).
+                .Select(sample =>
+                    premium.TakesAsOffered ? sample with { IsPremium = null } : sample
+                )
                 .ToList();
 
             var stops = !premium.TakesAsOffered && acquisition?.Stops is true;

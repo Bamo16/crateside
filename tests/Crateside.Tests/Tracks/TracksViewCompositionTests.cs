@@ -625,6 +625,24 @@ public sealed class TracksViewCompositionTests : IDisposable
         Assert.NotNull(row.Acquisition);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, null)]
+    public void With_non_premium_no_file_is_marked_as_below_it(bool nonPremium, bool? marked)
+    {
+        var files = new Dictionary<string, IReadOnlyList<StemOnDisk>>(StringComparer.Ordinal)
+        {
+            [Video] =
+            [
+                .. Finished("Vocal - Full")[Video].Select(f => f with { IsPremium = false }),
+            ],
+        };
+
+        var row = Assert.Single(Compose(onDisk: files, premium: new(nonPremium, null, null)));
+
+        Assert.Equal(marked, Assert.Single(row.Samples).IsPremium);
+    }
+
     [Fact]
     public void Want_of_a_key_outranks_a_shortfall_because_the_gpu_has_already_run()
     {
