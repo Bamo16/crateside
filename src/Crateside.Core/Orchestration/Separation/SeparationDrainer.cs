@@ -1,5 +1,6 @@
 using Crateside.Core.Ledger;
 using Crateside.Core.MusicBrainz;
+using Crateside.Core.Orchestration.Download;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Loop;
 using Crateside.Core.Playlist;
@@ -20,7 +21,8 @@ public sealed class SeparationDrainer(
     SeparationInterlock interlock,
     DrainControl control,
     IOptions<CratesidePaths> paths,
-    TrackYearStore? years = null
+    TrackYearStore? years = null,
+    PremiumUpgrade? upgrades = null
 )
 {
     private readonly CratesidePaths _paths = paths.Value;
@@ -40,6 +42,10 @@ public sealed class SeparationDrainer(
         if (control.IsPaused)
             return DrainTick.Paused;
 
+        // A cut for Premium started before a restart still holds the GPU.
+        if (upgrades?.HoldsGpu() is true)
+            return DrainTick.Idle;
+
         WorkListsView view;
 
         try
@@ -52,7 +58,7 @@ public sealed class SeparationDrainer(
         }
 
         if (!selector.TryPickNext(view, store.Read(), out var order))
-            return DrainTick.Idle;
+            return await CutForPremiumAsync(ct);
 
         control.Report($"Separating {order.Title}");
 
@@ -68,6 +74,35 @@ public sealed class SeparationDrainer(
             }
 
             return DrainTick.Ran(order, result);
+        }
+        finally
+        {
+            control.Report(null);
+        }
+    }
+
+    /// <summary>A track being brought up to Premium takes its turn once nothing else waits (ADR 0128).</summary>
+    private async Task<DrainTick> CutForPremiumAsync(CancellationToken ct)
+    {
+        if (upgrades?.NextCut() is not { } item || interlock.TryGetLive(out _))
+            return DrainTick.Idle;
+
+        control.Report($"Separating {item.Title}");
+
+        try
+        {
+            var result = await upgrades.CutAsync(item.VideoId, ct);
+
+            return DrainTick.Ran(
+                new WorkOrder
+                {
+                    TrackKey = item.TrackKey,
+                    Title = item.Title,
+                    SourceUrl = $"https://music.youtube.com/watch?v={item.VideoId}",
+                    Destination = StemDestination.UnresolvedKey,
+                },
+                result
+            );
         }
         finally
         {

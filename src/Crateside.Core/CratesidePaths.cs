@@ -330,6 +330,20 @@ public sealed class CratesidePaths
     }
 
     /// <summary>Whether the user paused separation or judging.</summary>
+    /// <summary>The tracks being brought up to Premium, and the uploads found to have none (ADR 0128).</summary>
+    public string PremiumUpgradesFile
+    {
+        get => field ?? Roaming("premium-upgrades.json");
+        set;
+    }
+
+    /// <summary>Where a track's new source and new stems wait until they replace the old ones.</summary>
+    public string PremiumUpgradesFolder
+    {
+        get => field ?? Local("premium-upgrades");
+        set;
+    }
+
     public string PremiumFile
     {
         get => field ?? Roaming("premium.json");

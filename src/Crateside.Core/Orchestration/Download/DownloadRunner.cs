@@ -39,18 +39,20 @@ public sealed class DownloadRunner(
     /// added one.
     /// </param>
     /// <param name="asOffered">The user has taken this file as it comes: an added source (ADR 0128).</param>
+    /// <param name="premiumOnly">Premium or nothing whatever the setting or an accepted upload says.</param>
     public async Task<DownloadResult> RunAsync(
         string url,
         string into,
         string format = "flac",
         CancellationToken ct = default,
-        bool asOffered = false
+        bool asOffered = false,
+        bool premiumOnly = false
     )
     {
         if (premium?.Holds(url) is true)
             return DownloadResult.Paused(premium.Pause!.Reason);
 
-        var require = !asOffered && premium?.Requires(url) is true;
+        var require = premiumOnly || !asOffered && premium?.Requires(url) is true;
         var (result, refusal) = await FetchAsync(url, into, format, require, ct);
 
         // One more go at once: a session, a track or an upload's Premium can be missing for a moment.
@@ -59,7 +61,7 @@ public sealed class DownloadRunner(
 
         if (refusal is { Kind: RefusalKind.Session, Session: { } fault })
         {
-            premium!.Refused(fault);
+            premium?.Refused(fault);
 
             return DownloadResult.Paused(fault);
         }

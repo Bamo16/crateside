@@ -12,6 +12,19 @@ using Humanizer;
 
 namespace Crateside.Core.Orchestration.Separation;
 
+public interface ISourceCutter
+{
+    /// <summary>Separates one file into one folder; <paramref name="started"/> hears the process as it starts.</summary>
+    Task<SeparationResult> CutAsync(
+        string source,
+        string into,
+        SeparationRecipe recipe,
+        string trackKey,
+        Action<int, DateTimeOffset> started,
+        CancellationToken ct = default
+    );
+}
+
 /// <summary>
 /// Runs one <see cref="WorkOrder"/> through <c>stemforge-cli separate</c>.
 /// </summary>
@@ -22,7 +35,7 @@ public sealed class SeparationRunner(
     string fileName = "stemforge-cli",
     ResolvedNameStore? names = null,
     PremiumSession? premium = null
-)
+) : ISourceCutter
 {
     /// <summary>
     /// Separates one track, start to finish; refuses rather than queues if the GPU is already
@@ -145,6 +158,29 @@ public sealed class SeparationRunner(
             FailureFrom(result.ExitCode, result.StandardOutput, result.StandardError) is { } failure
             ? (failure, [])
             : (null, [.. OutputFilesFrom(result.StandardOutput)]);
+    }
+
+    public async Task<SeparationResult> CutAsync(
+        string source,
+        string into,
+        SeparationRecipe recipe,
+        string trackKey,
+        Action<int, DateTimeOffset> started,
+        CancellationToken ct = default
+    )
+    {
+        if (interlock.TryGetLive(out var live))
+            return SeparationResult.Refused($"already separating {live.TrackKey}");
+
+        var running = Separate(source, into, recipe, trackKey, statedUrl: null);
+        started(running.ProcessId, StartTimeOf(running.ProcessId));
+
+        var result = await running.Task.WaitAsync(ct);
+
+        return
+            FailureFrom(result.ExitCode, result.StandardOutput, result.StandardError) is { } failure
+            ? SeparationResult.Failed(failure)
+            : SeparationResult.Succeeded(OutputFilesFrom(result.StandardOutput));
     }
 
     public const string SourceSwapped = "source swapped";
@@ -295,26 +331,41 @@ public sealed class SeparationRunner(
         string? retained,
         bool stateSource
     ) =>
+        Separate(
+            retained ?? order.SourceUrl,
+            paths.DestinationFor(order.Destination),
+            order.Recipe,
+            order.TrackKey,
+            stateSource ? order.SourceUrl : null
+        );
+
+    private CommandTask<BufferedCommandResult> Separate(
+        string source,
+        string into,
+        SeparationRecipe recipe,
+        string trackKey,
+        string? statedUrl
+    ) =>
         Cli.Wrap(fileName)
             .WithArguments(args =>
             {
                 args.Add("separate");
 
-                args.Add(retained ?? order.SourceUrl);
+                args.Add(source);
 
-                if (stateSource)
-                    args.Add("--source-url").Add(order.SourceUrl);
+                if (statedUrl is not null)
+                    args.Add("--source-url").Add(statedUrl);
 
-                foreach (var preset in order.Recipe.Presets)
+                foreach (var preset in recipe.Presets)
                     args.Add("--preset").Add(preset);
 
-                if (order.Recipe.ExtractDrums)
+                if (recipe.ExtractDrums)
                     args.Add("--extract-drums");
 
-                args.Add("--format").Add(order.Recipe.Format);
-                args.Add("--output").Add(paths.DestinationFor(order.Destination));
+                args.Add("--format").Add(recipe.Format);
+                args.Add("--output").Add(into);
                 args.Add("--json");
-                args.Add(DownloadRunner.NamingFor(names, order.TrackKey));
+                args.Add(DownloadRunner.NamingFor(names, trackKey));
             })
             .WithValidation(CommandResultValidation.None)
             .ExecuteBufferedAsync(Encoding.UTF8);
