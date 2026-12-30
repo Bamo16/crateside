@@ -12,9 +12,9 @@ Open any `.dc.html` in a browser. They need `support.js` beside them. Each is a 
 | file | turns | status |
 |---|---|---|
 | `Crateside Unified Page.dc.html` | 1 · Tracks page · 2 · re-cut and rename · 3 · stem selection, uploads, add track (#22) · 4 · opening and closing rows, keeping your place (4a, #85) | 1–2 built, with divergences recorded in the recut brief. 3: check against code. 4: handoff 13; it removes the panel heading that 3a/3b still draw. |
-| `Crateside Track Page.dc.html` | 1 · Track details, all states · 2 · actions, stage flow, embed, genre, activity log (#21) | Built (#21), with differences in `DESIGN.md`. Turn 2 supersedes turn 1 where they differ; the rail's actions and tags are superseded by the Actions Layout canvas. The evidence panel is superseded by Evidence And Sharing (handoff 20). The heading, the band and the upload embed are superseded by Playback (handoff 22). |
+| `Crateside Track Page.dc.html` | 1 · Track details, all states · 2 · actions, stage flow, embed, genre, activity log (#21) | Built (#21), with differences in `DESIGN.md`. Turn 2 supersedes turn 1 where they differ; the rail's actions and tags are superseded by the Actions Layout canvas. The evidence panel is superseded by Evidence And Sharing (handoff 20). The heading, the band and the upload embed are superseded by Playback (handoff 22). The poor-audio finding (1e) and the *below premium* mark (1g) are *superseded* by Require Premium (handoff 36). |
 | `Crateside Actions Layout.dc.html` | 1 · where a track's actions live, row and Track details (1a–1g, #62) | Built (#62), with differences in `DESIGN.md`. Handoff 06. Its Tags group (drawn in 1b, 1d, 1e) is *superseded* by Song Page Corrections (handoff 29). |
-| `Crateside Row Proportions.dc.html` | 1 · the expanded row's two columns (1a–1g) · 2 · genre from the collapsed row (2a–2b, #65) | Handoff 07. Mounts `Crateside Row Stack.dc.html`, so keep the two together. |
+| `Crateside Row Proportions.dc.html` | 1 · the expanded row's two columns (1a–1g) · 2 · genre from the collapsed row (2a–2b, #65) | Handoff 07. Mounts `Crateside Row Stack.dc.html`, so keep the two together. The poor-audio finding in 1f is *superseded* by Require Premium (handoff 36). |
 | `Crateside Row Stack.dc.html` | the side stack as a reusable piece, mounted by Row Proportions | Handoff 07. |
 | `Crateside Counts Page.dc.html` | 1a · the Library page as **Counts**, whole page · 1b · a detector band opened | Handoff 08 (#68, #60, #56). |
 | `Crateside Tools Page.dc.html` | 1a · Partners inside **Tools** · 1b–1d · Re-Pitch · 2a · Re-Pitch inside Partners' table (not recommended) | Handoff 09 (#57, #58). |
@@ -35,6 +35,7 @@ Open any `.dc.html` in a browser. They need `support.js` beside them. Each is a 
 | `Crateside Header Search.dc.html` | 1 · a search box in the header: Bar and Flush at rest, focused, typing (1a), Shade (1b), Pin with the box clamped (1c), below 700px the ⌕ button and the open bar (1d), the reference (1e) | Handoff 33 (#263). The Design artifact keeps one file per artboard; here they are stacked in one file. |
 | `Crateside Page Changed.dc.html` | 1 · Track details' Evidence with a cited page that changed, live (1a), every state of a page row: changed, related, proposed (1b), the narrowest column (1c), the *Page changed* filter on Tracks (1d) | Handoff 34 (#269). The Design artifact keeps one file per artboard; here they are stacked in one file. |
 | `Crateside Not Sure.dc.html` | 1 · the song page with a call that is sure or not sure, live (1a), every state of the key picker (1b), the song page before stems, with the source timeline and the judge's windows, live (1c), every state of both (1d), sureness and new evidence (1e), the *Your call, not sure* filter on Tracks (1f) | Handoff 35 (#270). The Design artifact keeps one file per artboard; here they are stacked in one file. |
+| `Crateside Require Premium.dc.html` | 1 · the pause notice on Tracks, live (1a), every state of it and every header (1b), Settings' Premium and *Tracks below premium* rows, live (1c), their states (1d), *Get premium audio* on one library track, live (1e), its states, the Tracks row and the mark (1f), adding a source with no Premium, live (1g), every state of the add forms (1h), a parked upload and every refusal elsewhere (1i) | Handoff 36 (#272). Supersedes the poor-audio findings of Track Page (1e) and Row Proportions (1f). The Design artifact keeps one file per artboard; here they are stacked in one file. |
 | `Crateside Brand.dc.html` | 1 · five marks · 2 · fifteen more | **1a chosen** (interim). The rest are kept in case the brand is revisited. |
 
 ### `handoffs/`: what was sent to the implementing agent each time
@@ -73,6 +74,7 @@ The written spec for each canvas turn, in the order it was sent. The later ones 
 | `33-header-search.md` | Header Search | #263 |
 | `34-page-changed-and-related-recordings.md` | Page Changed | #269 |
 | `35-a-key-picked-without-being-sure.md` | Not Sure | #270 |
+| `36-require-premium-audio.md` | Require Premium | #272 |
 
 ### `brand/`: the 1a assets
 `mark.svg` (header), `favicon.svg` plus PNG fallbacks (browser tab), `lockup.svg` (README), `mark-tile.svg` (app icon). Usage rules are in `handoffs/04-brand.md`.
