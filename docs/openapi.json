@@ -190,6 +190,110 @@
         }
       }
     },
+    "/api/tracks/{trackKey}/key": {
+      "post": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Record a call of the user's on a track's key, sure or not, as the song page's key picker does; recorded under who asked.",
+        "operationId": "RecordTrackKey",
+        "parameters": [
+          {
+            "name": "trackKey",
+            "in": "path",
+            "description": "The track key, as in /song/{trackKey}.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyCallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyCallView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tracks/{trackKey}/key/sureness": {
+      "put": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Record the key that stands again as sure or not sure; recorded under who asked.",
+        "operationId": "SetTrackKeySureness",
+        "parameters": [
+          {
+            "name": "trackKey",
+            "in": "path",
+            "description": "The track key, as in /song/{trackKey}.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurenessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyCallView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tracks/{trackKey}/rename": {
       "post": {
         "tags": [
@@ -3010,6 +3114,76 @@
           "Absent"
         ],
         "description": "Whether a judge will reach the tracks the rules left open; the person may decide them in every case (ADR 0076)."
+      },
+      "KeyCallRequest": {
+        "type": "object",
+        "properties": {
+          "requestedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who is asking, as free text: `agent: coordination`, `maintainer`."
+          },
+          "key": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The key, such as `G minor` or `Bb major`."
+          },
+          "mode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A mode other than major or minor, such as `Dorian`; the key is then its tag."
+          },
+          "sure": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether the user is sure of it; true when left out."
+          }
+        }
+      },
+      "KeyCallView": {
+        "required": [
+          "videoId",
+          "key",
+          "sure",
+          "confidence",
+          "requestedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "videoId": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "sure": {
+            "type": "boolean"
+          },
+          "confidenceBefore": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KeyConfidence"
+              }
+            ]
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/KeyConfidence"
+          },
+          "requestedBy": {
+            "type": "string"
+          }
+        }
       },
       "KeyConfidence": {
         "enum": [
@@ -5849,6 +6023,24 @@
           }
         },
         "description": "A sample's `.asd` sidecar as parsed, and crateside's records about the warp it holds."
+      },
+      "SurenessRequest": {
+        "type": "object",
+        "properties": {
+          "requestedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who is asking, as free text."
+          },
+          "sure": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
       },
       "TabChord": {
         "required": [

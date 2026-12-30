@@ -556,7 +556,7 @@
 .conf {
     font-size: 11.5px;
     letter-spacing: 0.04em;
-    /* The longest word, "over a dissent, not sure", takes three lines, which this keeps inside the 46px row. */
+    /* The longest word, "mixed evidence, not sure", takes three lines, which this keeps inside the 46px row. */
     line-height: 1.2;
 }
 
@@ -565,6 +565,10 @@
 }
 
 .conf.medium {
+    color: var(--text);
+}
+
+.conf.plain {
     color: var(--text);
 }
 

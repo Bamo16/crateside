@@ -143,9 +143,20 @@ after a file changes and every ten minutes, from the tags the stems carry, so it
 was written. A verdict whose evidence moves it below the line before crateside has looked is new.
 
 **What such a verdict is.** It stays the judge's or the rules': `DecidedBy` and the recorded confidence
-are unchanged and it is not a call of the user's. It is only shown as not sure. Its grade stays the one it
+are unchanged and it is not a call of the user's. It is shown as not sure (and, since 2026-12-29 below, is in *Key caveat*). Its grade stays the one it
 was tagged under (the recorded HIGH or MEDIUM, MEDIUM where the judge wrote none), so the tag gate, the Key
 caveat Collection and everything else that acts on a grade treat it as before. The basis word reads the
 word it would have had plus `, not sure` (`detectors only, not sure`), the basis line starts `not sure, `,
 the song page's confidence reads `not sure`, and `basis.keptTagged` says so in the API, where `basis.row`
 is still the row that put it below the line.
+
+**Amended 2026-12-29 (#270): a kept-tagged verdict is in *Key caveat*.** Whatever reads as not sure on
+screen puts its stems in that Collection, a kept-tagged verdict included, so the page and Live cannot
+disagree. Both ask `VerdictBasis.ReadsNotSure`, which covers this and a not-sure call of the user's
+([ADR 0127](0127-a-call-of-the-users-opens-the-gate-and-says-how-sure-they-are.md)). Its grade, the tag
+gate and the Key tag are still as above.
+
+**Amended 2026-12-29 (#214): plainer words.** The basis word *over a dissent* is now **mixed evidence**,
+and the lines it is read in say what each detector says instead of that it dissents (`madmom says E major
+(0.91)`; `the judge chose this key over madmom's E major`). Every word has one explanation, shown with it
+on Track details and the Tracks page. The calculation, the code's names and the API's fields are unchanged.

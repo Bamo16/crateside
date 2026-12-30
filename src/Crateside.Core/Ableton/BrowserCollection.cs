@@ -47,11 +47,12 @@ public static class BrowserCollections
                 : Array.Empty<BrowserCollection>(),
         ];
 
-    // Modal, LOW or withheld, or a section in another center that something independent of the judge places (ADR 0095).
+    // Modal, LOW or withheld, reading as not sure, or a section in another center that something independent of the judge places (ADR 0095).
     private static bool MayMislead(LedgerRun? verdict) =>
         verdict
             is { IsCollapsed: true }
                 or { Confidence: KeyConfidence.Low or KeyConfidence.Withheld }
                 or { NotSure: true }
+                or { Basis.ReadsNotSure: true }
         || verdict is { Sections: var sections } && sections.Any(section => section.IsConfirmed);
 }

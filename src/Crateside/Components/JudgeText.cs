@@ -23,6 +23,22 @@ public static class JudgeText
     public static string Span(RunWindow window) =>
         window.Bars is { } bars ? $"bars {bars.Text}" : Time(window);
 
+    /// <summary><c>2 judge's windows</c>, <c>1 window of yours</c>, or <c>3 windows</c> where both asked.</summary>
+    public static string Windows(IReadOnlyList<RunWindow> windows)
+    {
+        var plural = windows.Count is 1 ? "window" : "windows";
+
+        return windows
+            .Select(window => window.AskedBy is WindowAsker.User)
+            .Distinct()
+            .ToList() switch
+        {
+            [true] => $"{windows.Count} {plural} of yours",
+            [false] => $"{windows.Count} judge's {plural}",
+            _ => $"{windows.Count} {plural}",
+        };
+    }
+
     public static string Time(RunWindow window) =>
         $"{TempoFormat.Clock(window.Start)}–{TempoFormat.Clock(window.End)}";
 

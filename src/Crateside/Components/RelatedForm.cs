@@ -10,16 +10,12 @@ public sealed class RelatedForm
     {
         Relation = held?.Relation;
         Shift = (held?.Shift ?? 0).ToString(CultureInfo.InvariantCulture);
-        Focused = Relation ?? RecordingRelation.Sample;
     }
 
     public RecordingRelation? Relation { get; set; }
 
     /// <summary>The box as typed, in semitones.</summary>
     public string Shift { get; set; }
-
-    /// <summary>The radio that takes focus when the form opens.</summary>
-    public RecordingRelation Focused { get; }
 
     /// <summary>Why the last save was refused.</summary>
     public string? Refusal { get; set; }

@@ -1,4 +1,5 @@
 @using System.Globalization
+@using Crateside.Api
 @using Crateside.Core
 @using Crateside.Core.Ledger
 @using Crateside.Core.Orchestration
@@ -8,6 +9,7 @@
 @using Crateside.Core.Warps
 @inject KnownBuilds Builds
 @inject PageChoices Choices
+@inject KeyCalls Calls
 @inject TracksService Tracks
 @inject ActionLog Actions
 @inject IJSRuntime Js
@@ -19,9 +21,9 @@
             <h2>@Heading</h2>
             <p class="subtitle">
                 @Summary
-                @if (WindowsNote is { } windows)
+                @if (Run.Readings.Count > 0)
                 {
-                    <text> · </text><a class="to-timeline" href="@WarpViewLink">@windows</a>
+                    <text> · </text><a class="to-windows" href="@PageLink("windows")">@JudgeText.Windows(Run.Windows) ↓</a>
                 }
                 @if (Judged is { Length: > 0 } judged)
                 {
@@ -137,15 +139,23 @@
                 <dl class="basis-readings" aria-label="What the verdict rests on">
                     @if (Basis is { } basis)
                     {
-                        @if (basis.Word is { } word)
+                        @if (basis.YourCall || basis.NotSure)
                         {
                             <dt>Basis</dt>
-                            <dd>@word</dd>
+                            <dd class="call">
+                                <span class="call-line"><ProseText Text="@basis.Line" Inline="true" />@if (Row?.NotSureEvidence is not null)
+                                {<text> · <a class="to-page" href="@PageLink("new-evidence")">new evidence ↑</a></text>}</span>
+                                <span class="meaning">@KeyText.BasisExplanation(basis)</span>
+                                @if (Row is { Verdict: { DecidedBy: DecidedBy.Person, Key: not null } } call && call.NotSureEvidence is null)
+                                {
+                                    <button class="outline small" disabled="@_working" @onclick="() => SetSurenessAsync(call.NotSure)">@(call.NotSure ? "I'm sure now" : "I'm not sure")</button>
+                                }
+                            </dd>
                         }
-                        @if (basis.KeptTagged)
+                        else if (basis.Word is { } word)
                         {
-                            <dt>Not sure</dt>
-                            <dd>the calculation puts it below the tag line; it was already tagged, so it stays tagged</dd>
+                            <dt>Basis</dt>
+                            <dd>@word<span class="meaning">@KeyText.BasisExplanation(basis)</span></dd>
                         }
                         @foreach (var (line, index) in KeyText.BasisReadings(basis).Select((line, index) => (line, index)))
                         {
@@ -160,6 +170,11 @@
                         <dd>@reason</dd>
                     }
                 </dl>
+            }
+            <p class="call-said" role="status">@_callSaid</p>
+            @if (_callProblem is { } refused)
+            {
+                <p class="call-refused" role="alert">@refused</p>
             }
             @Invitation
             @if (!Pending && Run is { Candidates: [], TonicCheck: null, DecidedBy: DecidedBy.Judge })
@@ -370,6 +385,11 @@
                 <p class="muted no-readings">This run has no detector readings.</p>
             }
 
+            @if (Run.Readings.Count > 0)
+            {
+                <JudgeWindows Run="Run" Row="Row" />
+            }
+
             @if (Run.Backers is { } backers)
             {
                 <p class="backers">
@@ -503,10 +523,6 @@
     [Parameter]
     public bool Withheld { get; set; }
 
-    /// <summary>Where the warp view is, for the note that leads to the windows drawn there; null where there is none.</summary>
-    [Parameter]
-    public string? WarpViewLink { get; set; }
-
     /// <summary>The song's headline tempo; the panel lists its other sources under it.</summary>
     [Parameter]
     public TrackTempo? Tempo { get; set; }
@@ -533,7 +549,43 @@
         return true;
     }
 
-    protected override void OnParametersSet() => _pages = null;
+    private string? _callTrack;
+    private string? _callSaid;
+    private string? _callProblem;
+
+    protected override void OnParametersSet()
+    {
+        _pages = null;
+
+        if (_callTrack == Row?.TrackKey)
+            return;
+
+        _callTrack = Row?.TrackKey;
+        _callSaid = _callProblem = null;
+    }
+
+    private async Task SetSurenessAsync(bool sure)
+    {
+        _working = true;
+        _callSaid = _callProblem = null;
+
+        try
+        {
+            switch (await Calls.SetSurenessAsync(Row!, sure))
+            {
+                case KeyCallOutcome.Recorded(var recorded):
+                    _callSaid = recorded.Changed;
+                    break;
+                case KeyCallOutcome.Refused(var why):
+                    _callProblem = $"The ledger refused it: {why}";
+                    break;
+            }
+        }
+        finally
+        {
+            _working = false;
+        }
+    }
 
     private PageRow? RowOf(EvidenceSource source) =>
         source.Url is { Length: > 0 } url
@@ -704,16 +756,6 @@
 
     /// <summary>What the user said they hear, recorded as a source of its own kind.</summary>
     private EvidenceSource? Ear => Run.Sources.FirstOrDefault(source => source.Kind is SourceKind.Ear);
-
-    private string? WindowsNote =>
-        WarpViewLink is not null && Run.Windows is { Count: > 0 } windows
-            ? windows.Select(window => window.AskedBy).Distinct().ToList() switch
-            {
-                [WindowAsker.User] => $"{"window".ToQuantity(windows.Count)} of yours on the timeline ↑",
-                [WindowAsker.Judge] or [null] => $"{windows.Count} judge's {"window".ToQuantity(windows.Count, ShowQuantityAs.None)} on the timeline ↑",
-                _ => $"{"window".ToQuantity(windows.Count)} on the timeline ↑",
-            }
-            : null;
 
     private string FirstPassTail =>
         Run.Windows.Count(window => window.AskedBy is not WindowAsker.User) is > 0 and var asked

@@ -379,7 +379,8 @@ public sealed class NotSureTests
             var caveat =
                 run.IsCollapsed
                 || run.Confidence is KeyConfidence.Low or KeyConfidence.Withheld
-                || run.Sections.Any(section => section.IsConfirmed);
+                || run.Sections.Any(section => section.IsConfirmed)
+                || run.Basis?.ReadsNotSure is true;
 
             Assert.False(run.NotSure, run.Song);
             Assert.Equal(taggable, run.HasTaggableKey);

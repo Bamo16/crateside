@@ -76,6 +76,18 @@ class Playback extends View(Rows(Overview(Follow(Loop(Window(PlayerStrip(AudioEn
             this.player.observer.observe(sentinel);
         }
 
+        // Window buttons sit in the warp view and in Evidence alike.
+        document.addEventListener(
+            "click",
+            (event) => {
+                const button = event.target.closest("[data-play-window]");
+
+                if (button)
+                    this.playWindow(button);
+            },
+            { signal },
+        );
+
         this.syncPlayer();
         this.startFrames();
         this.emit();
@@ -102,6 +114,7 @@ class Playback extends View(Rows(Overview(Follow(Loop(Window(PlayerStrip(AudioEn
         this.grid = null;
         this.snapCache = null;
         this.parked = 0;
+        this.until = null;
         this.failure = null;
         this.loopOn = this.clickOn = false;
         this.loop = null;
@@ -290,6 +303,8 @@ class Playback extends View(Rows(Overview(Follow(Loop(Window(PlayerStrip(AudioEn
         const at = this.scrubbing ? this.scrubbing.at : this.playing ? this.position() : this.parked;
 
         this.paintPosition(at);
+        this.paintPlayWindow();
+        this.paintSourceWave();
 
         if (!this.loose)
             this.follow(at);

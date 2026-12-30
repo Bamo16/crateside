@@ -118,6 +118,8 @@ the views, and running the workflow.
   backers says more about its being right than its own confidence does.
 - **Window** — a stretch of a track detected on its own, given by the user in bars or asked
   for by the judge. The windows of a judged run become its verdict's **sections**.
+- **Source timeline** — the full mix drawn with its key and windows, always whole, on the page of a
+  track with an upload and no stem. The warp view takes its place at the first stem.
 - **Bar number** — a bar as Live's ruler numbers it for a warped clip: the warp's beat 0 is bar 1,
   the bars before it are -1, -2… (there is no bar 0), and the bar length is the warp's time
   signature. The **default clip**'s start is a point on that ruler, not its bar 1
@@ -143,11 +145,11 @@ the views, and running the workflow.
   only; the judge writes none. **Withheld** is an outcome, "no single key to give", not a confidence.
 - **Basis** — what a verdict rests on: its **readings**, its **pages**, the person's call or ear, and the
   **judge's part**. Derived when the verdict is read and shown on the song page as its word, under the
-  confidence word (page-backed, detectors only, over a dissent, your call; the Tracks page uses the same
-  words), with each reading listed under *Why this key*.
+  confidence word (page-backed, detectors only, mixed evidence, your call; the Tracks page uses the same
+  words), with each reading listed under *Why this key*. Each word has one explanation, shown with it.
 - **Kept tagged** — a verdict that was already tagged and that the calculation now puts below the tag
-  line. It keeps the grade it was tagged under, never parks, and reads as not sure; it is still the judge's
-  or the rules', not a call of the user's ([ADR 0119](docs/adr/0119-a-verdict-shows-what-it-rests-on-and-its-confidence-is-calculated-from-that.md)).
+  line. It keeps the grade it was tagged under, never parks, and reads as not sure, which puts its stems in
+  *Key caveat*; it is still the judge's or the rules', not a call of the user's ([ADR 0119](docs/adr/0119-a-verdict-shows-what-it-rests-on-and-its-confidence-is-calculated-from-that.md)).
 - **Agrees / dissents / unread** — a detector's stance on a verdict's key. A missing reading is unread,
   never a dissent. A **confident dissent** is madmom dissenting at 0.80 or more.
 - **Page tier** — gold, silver or bronze: keydetect-harness's ranking of a page, set by its site and what
@@ -162,7 +164,7 @@ the views, and running the workflow.
 - **Same notes / neighbours** — two keys that share all seven notes (relative keys, one Camelot
   number) / that differ by one note (adjacent Camelot numbers). A pairing works across either, so it
   cannot tell them apart.
-- **Judge's part** — "over a dissent", or "placed a second centre".
+- **Judge's part** — "mixed evidence" (the judge chose a key the evidence stands against), or "placed a second centre".
 - **Tonic check** — the argument, against the chord progression and key flicker, for why the
   verdict's tonic is the tonic and not its relative. Owed on every run, and recorded apart from
   the reasoning because it is read against the chords it argues about. It says what the music
@@ -392,7 +394,7 @@ by hand; everything below describes candidates against it.
   default and writes nothing; crateside adds and removes only the numbers mapped
   ([#166](https://github.com/Bamo16/crateside/issues/166)). It puts each staged stem in the one for its warp state (*Auto warp*,
   *Warped*, *Warp by hand*), taken away on import, and every stem of a track whose Key tag
-  may mislead (a second centre counts only once a source, a window or the detectors place it,
+  may mislead or reads as not sure (a not-sure call or a *kept tagged* verdict; a second centre counts only once a source, a window or the detectors place it,
   [ADR 0095](docs/adr/0095-a-second-key-centre-counts-only-when-something-independent-of-the-judge-places-it.md)),
   or that the user marked as changing key, in *Key caveat*. Any number mapped to no meaning is the user's.
   *Odd bars* is every stem of a track the user marked as not consistent 4/4

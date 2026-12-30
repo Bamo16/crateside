@@ -1,6 +1,6 @@
 // The warp view's own parts: the playhead, seeking by click, the grid pick, the right-click menu and the zoom keys.
 
-import { QUANTIZE, ZOOM_STEP, clamp, clock, writeSettings } from "./shared.js";
+import { QUANTIZE, ZOOM_STEP, clamp, clock, drawPeaks, writeSettings } from "./shared.js";
 
 // A press on the clip-start grip that moves less than this is a click.
 const GRIP_CLICK_PX = 4;
@@ -247,11 +247,6 @@ export const View = (Base) =>
                 return;
             }
 
-            const playWindow = target.closest("[data-play-window]");
-
-            if (playWindow)
-                return this.playWindow(playWindow);
-
             if (target.closest("[data-overview]"))
                 return;
 
@@ -300,6 +295,7 @@ export const View = (Base) =>
 
         playWindow(button) {
             const [start, end] = [Number(button.dataset.start), Number(button.dataset.end)];
+            const file = button.dataset.file;
 
             if (button.dataset.on === "1")
                 return this.pause();
@@ -314,16 +310,70 @@ export const View = (Base) =>
                 this.paintLoop();
             }
 
-            if (this.loose)
-                return this.returnToLined(start, { play: true });
+            const until = this.loopOn ? null : { start, end };
 
-            this.followIntoView(start);
-            this.parked = start;
+            this.until = null;
 
-            if (this.playing)
-                this.begin(start);
-            else
-                this.play();
+            if (file && file !== this.fileId && this.fileOf(file)) {
+                this.selectFile(file, { at: start, play: true });
+            } else if (this.loose) {
+                this.returnToLined(start, { play: true });
+            } else {
+                this.followIntoView(start);
+                this.parked = start;
+                this.until = until;
+
+                if (this.playing)
+                    this.begin(start);
+                else
+                    this.play();
+            }
+
+            // Set after a change of file, which begins only once the file is decoded.
+            this.until = until;
+        }
+
+        paintPlayWindow() {
+            for (const button of document.querySelectorAll("[data-play-window]")) {
+                const [start, end] = [Number(button.dataset.start), Number(button.dataset.end)];
+                const at = this.playing ? this.position() : this.parked;
+                const playingIt = this.until
+                    ? this.until.start === start && this.until.end === end && Boolean(this.playing || this.wantPlay)
+                    : this.loopOn && this.playing && at >= start - 1e-3 && at < end;
+                const on = playingIt ? "1" : "0";
+
+                if (button.dataset.on === on)
+                    continue;
+
+                const label = button.querySelector(".pw-label");
+
+                if (label)
+                    label.textContent = playingIt ? "Pause" : label.dataset.idle;
+
+                if (button.dataset.name)
+                    button.setAttribute("aria-label", `${playingIt ? "Pause" : "Play"} ${button.dataset.name}`);
+
+                button.dataset.on = on;
+            }
+        }
+
+        // Before stems the warp view draws the mix from what the player has decoded, so nothing is read or decoded twice.
+        paintSourceWave() {
+            const lane = this.view?.root.querySelector("[data-source-wave]");
+            const canvas = lane?.querySelector("canvas");
+            const entry = canvas && this.cache.get("mix");
+
+            if (!entry || !canvas.clientWidth)
+                return;
+
+            const size = `${canvas.clientWidth}x${canvas.clientHeight}`;
+
+            if (canvas.dataset.drawn === size)
+                return;
+
+            drawPeaks(canvas, entry.buffer, canvas.clientWidth, canvas.clientHeight);
+            canvas.dataset.drawn = size;
+            lane.querySelector("[data-reading]")?.setAttribute("hidden", "");
         }
 
         // Snap and Loop live in the warp view's toolbar; their state is painted from the engine's.

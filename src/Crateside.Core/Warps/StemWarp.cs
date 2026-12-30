@@ -281,8 +281,10 @@ public sealed class StemWarpReader(
 /// <summary>A track's stems on one time axis, and the warp they share (#97).</summary>
 public sealed record WarpGroup(IReadOnlyList<StemWarp> Stems, StemWarp? Lender)
 {
-    /// <summary>The longest stem's length, the axis every lane is drawn on.</summary>
-    public double Seconds => Stems.Count is 0 ? 0 : Stems.Max(stem => stem.Seconds);
+    /// <summary>The longest stem's length, the axis every lane is drawn on; before stems, the source's.</summary>
+    public double Seconds => Stems.Count is 0 ? SourceSeconds : Stems.Max(stem => stem.Seconds);
+
+    public double SourceSeconds { get; init; }
 
     public IReadOnlyList<WarpMarker> SharedMarkers => Lender?.Markers ?? [];
 

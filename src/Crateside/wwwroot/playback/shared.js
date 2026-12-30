@@ -69,3 +69,34 @@ export function writeSettings(settings) {
         // Private windows and blocked site data keep nothing; the page works without.
     }
 }
+
+// A decoded file's peaks, both channels as one, at the canvas's size in CSS pixels.
+export function drawPeaks(canvas, buffer, across, down) {
+    const width = Math.max(1, Math.floor(across));
+    const height = Math.max(1, Math.floor(down));
+
+    canvas.width = width;
+    canvas.height = height;
+
+    const context = canvas.getContext("2d");
+    const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+    const per = buffer.length / width;
+
+    context.clearRect(0, 0, width, height);
+    context.fillStyle = "rgba(236, 231, 220, 0.5)";
+
+    for (let x = 0; x < width; x++) {
+        let peak = 0;
+
+        for (const data of channels) {
+            const stride = Math.max(1, Math.floor(per / 64));
+
+            for (let i = Math.floor(x * per); i < Math.min(data.length, Math.floor((x + 1) * per)); i += stride)
+                peak = Math.max(peak, Math.abs(data[i]));
+        }
+
+        const half = Math.max(0.5, Math.min(1, peak) * (height / 2 - 2));
+
+        context.fillRect(x, height / 2 - half, 1, half * 2);
+    }
+}

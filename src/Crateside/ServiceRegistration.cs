@@ -461,6 +461,7 @@ public static class ServiceRegistration
         services.AddHostedService<VerdictBasisWorker>();
         services.AddHostedService<PageCheckWorker>();
         services.AddSingleton<PersonsKey>();
+        services.AddSingleton<KeyCalls>();
         services.AddSingleton<JudgeSessions>();
         services.AddSingleton<JudgeDetection>();
         services.AddSingleton<JudgePrompt>();

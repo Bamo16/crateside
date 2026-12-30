@@ -3,6 +3,7 @@
 @using Crateside.Core.Ledger
 @using Crateside.Core.Orchestration.Verdict
 @using Crateside.Core.Tracks
+@inject IJSRuntime Js
 
 <li class="page @Page.State.ToString().ToLowerInvariant()" id="@Page.Anchor">
     <div class="said">
@@ -74,62 +75,16 @@
     </div>
 
     <div class="under">
-        @if (Change is { } change)
-        {
-            <div class="box changed-since">
-                <div class="box-head">
-                    <span>Changed since the verdict</span>
-                    <span class="kind mono" title="How far apart the two keys are">@change.Kind</span>
-                    <button class="outline seen" disabled="@Working" aria-label="@(Several ? $"Seen: {Title}" : null)" @onclick="() => Actions.Seen(Page)">Seen</button>
-                </div>
-                <dl class="diff @(change.Sections.All(section => section.Section is null) ? "whole" : null)">
-                    @foreach (var section in change.Sections)
-                    {
-                        @if (section.Section is { } name)
-                        {
-                            <dt>@name</dt>
-                        }
-                        <dd class="mono">@(section.Was ?? "none") → <b>@(section.Now ?? "none")</b></dd>
-                    }
-                </dl>
-                @if (change.EditedAt is not null || change.Editor is not null)
-                {
-                    <p class="edited">
-                        edited
-                        @if (change.EditedAt is { } at)
-                        {
-                            <span class="mono">@Date(at)</span>
-                        }
-                        @if (change.Editor is { } by)
-                        {
-                            @($" by {by}")
-                        }
-                    </p>
-                }
-                @if (Problem is { } refused)
-                {
-                    <p class="problem" role="status">@refused</p>
-                }
-            </div>
-        }
-
         @if (Form is { } form)
         {
-            <form class="box relate" id="@FormId" @onsubmit="ConfirmAsync">
+            <form class="box relate" id="@FormId" @onsubmit="ConfirmAsync" @ref="_form">
                 <fieldset>
                     <legend>How this track uses the page's recording</legend>
                     <div class="relations">
                         @foreach (var relation in Relations)
                         {
                             <label>
-                                @if (relation == form.Focused)
-                                {
-                                    <input type="radio" name="@($"{FormId}-relation")" checked="@(form.Relation == relation)" @onchange="() => form.Relation = relation" @ref="_radio" />
-                                }
-                                else
-                                {
-                                    <input type="radio" name="@($"{FormId}-relation")" checked="@(form.Relation == relation)" @onchange="() => form.Relation = relation" />
-                                }
+                                <input type="radio" name="@($"{FormId}-relation")" checked="@(form.Relation == relation)" @onchange="() => form.Relation = relation" />
                                 @Label(relation)
                             </label>
                         }
@@ -175,6 +130,45 @@
         else if (Problem is { } problem && Change is null)
         {
             <p class="problem" role="status">@problem</p>
+        }
+
+        @if (Change is { } change)
+        {
+            <div class="box changed-since">
+                <div class="box-head">
+                    <span>Changed since the verdict</span>
+                    <span class="kind mono" title="How far apart the two keys are">@change.Kind</span>
+                    <button class="outline seen" disabled="@Working" aria-label="@(Several ? $"Seen: {Title}" : null)" @onclick="() => Actions.Seen(Page)">Seen</button>
+                </div>
+                <dl class="diff @(change.Sections.All(section => section.Section is null) ? "whole" : null)">
+                    @foreach (var section in change.Sections)
+                    {
+                        @if (section.Section is { } name)
+                        {
+                            <dt>@name</dt>
+                        }
+                        <dd class="mono">@(section.Was ?? "none") → <b>@(section.Now ?? "none")</b></dd>
+                    }
+                </dl>
+                @if (change.EditedAt is not null || change.Editor is not null)
+                {
+                    <p class="edited">
+                        edited
+                        @if (change.EditedAt is { } at)
+                        {
+                            <span class="mono">@Date(at)</span>
+                        }
+                        @if (change.Editor is { } by)
+                        {
+                            @($" by {by}")
+                        }
+                    </p>
+                }
+                @if (Problem is { } refused)
+                {
+                    <p class="problem" role="status">@refused</p>
+                }
+            </div>
         }
 
         @if (History is { Count: > 1 } history)
@@ -250,7 +244,7 @@
     private enum Focus
     {
         None,
-        Radio,
+        Form,
         Opener,
         Result,
     }
@@ -260,7 +254,8 @@
     private string? _title;
     private bool _wasOpen;
     private Focus _focus;
-    private ElementReference _radio;
+    private ElementReference _form;
+    private IJSObjectReference? _module;
     private ElementReference _opener;
     private ElementReference _resultLine;
 
@@ -352,7 +347,7 @@
     protected override void OnParametersSet()
     {
         if (FormOpen && !_wasOpen)
-            _focus = Focus.Radio;
+            _focus = Focus.Form;
 
         _wasOpen = FormOpen;
     }
@@ -361,7 +356,7 @@
     {
         ElementReference? target = _focus switch
         {
-            Focus.Radio when FormOpen => _radio,
+            Focus.Form when FormOpen => _form,
             Focus.Opener => _opener,
             Focus.Result when Result is not null => _resultLine,
             _ => null,
@@ -371,8 +366,17 @@
         if (target is not { Context: not null } element)
             return;
 
+        var focus = _focus;
         _focus = Focus.None;
-        await element.FocusAsync();
+
+        if (focus is Focus.Opener)
+        {
+            await element.FocusAsync();
+            return;
+        }
+
+        _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./Components/PageEntry.razor.js");
+        await _module.InvokeVoidAsync("reveal", element);
     }
 
     private RenderFragment OpenButton(string label) =>

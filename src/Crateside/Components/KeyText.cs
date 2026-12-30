@@ -21,11 +21,39 @@ public static class KeyText
 
     public static string BasisWord(string? word) => word ?? "—";
 
+    /// <summary>What the basis word means, for someone who has never seen the app; null where there is no word.</summary>
+    public static string? BasisExplanation(VerdictBasis? basis)
+    {
+        const string NotSure = ", not sure";
+
+        if (basis?.Word is not { } word)
+            return null;
+
+        var unsure = word.EndsWith(NotSure, StringComparison.Ordinal);
+        var meaning = (unsure ? word[..^NotSure.Length] : word) switch
+        {
+            "page-backed" =>
+                "A web page with the song's key or chords, such as Hooktheory or published sheet music, agrees with this key.",
+            "detectors only" =>
+                "No web page reliable enough to count confirms this key. It comes from programs that work out the key from the audio.",
+            "mixed evidence" =>
+                "Some of the evidence points to another key, or too few of the programs that read the audio agree. The judge weighed it all and chose this one.",
+            _ => "You set this key.",
+        };
+
+        return !unsure ? meaning
+            : basis.NotSure ? $"{meaning} You marked it as not sure."
+            : $"{meaning} The evidence is too weak to tag it today, but it was already tagged, so it keeps its tag.";
+    }
+
+    public const string BasisColumn =
+        "What each key rests on: page-backed, detectors only, mixed evidence or your call, with “not sure” added where that applies. Hover a word to read what it means.";
+
     /// <summary>What a verdict rests on, one reading per line: each detector, the pages, the maintainer's ear, the corpus rank.</summary>
     public static IReadOnlyList<string> BasisReadings(VerdictBasis basis) =>
         [
             .. basis.Readings.Select(reading =>
-                $"{reading.Name}: {(reading.Stance is DetectorStance.Unread ? "never read it" : $"{Spell(reading.Key)}{(reading.Confidence is { } r ? $" ({r:0.00})" : "")}, {reading.Stance.ToString().ToLowerInvariant()}")}"
+                $"{reading.Name}: {(reading.Stance is DetectorStance.Unread ? "never read it" : $"{Spell(reading.Key)}{(reading.Confidence is { } r ? $" ({r:0.00})" : "")}, {(reading.Stance is DetectorStance.Agrees ? "agrees" : "disagrees")}")}"
             ),
             .. basis.Pages.Select(page =>
                 $"{(page.IsCounted ? page.Why : $"{page.Why}, shown, not counted")}: {(page.Stance is PageStance.Agrees ? "agrees" : $"states {page.Written ?? Spell(page.StatedKey)}")}"

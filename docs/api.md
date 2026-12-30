@@ -47,6 +47,8 @@ verdict (readings with their stance, pages with tier and stance, `yourCall`, `ov
 `placedSecondCentre`, `corpus`, `keptTagged`, `line`), and each row carries `basisWord` and `basisLine`.
 `keptTagged` is a verdict already tagged that the calculation now puts at LOW: its `confidence` stays the
 one it was tagged under, its key stays tagged and `basisWord` ends `, not sure` (ADR 0119).
+`basisWord` is `page-backed`, `detectors only`, `mixed evidence` (the judge chose a key the evidence
+stands against) or `your call`, and null for a withheld verdict.
 
 A page on `basis` also carries `history`, every reading held of it oldest first (`at`, `isTimed`, the
 page's last edit as `editedAt` and `editor`, and the `keys` it then stated); the last is the one counted.
@@ -759,6 +761,24 @@ the song page's "Judge from these bars" uses, so the page and the API cannot div
 A judge that is not configured is a 409 and an unknown track a 404. Each is a judge session of about
 37k tokens, so an agent asks only when the maintainer has OK'd re-judging that track, or the track's
 earlier judging had a real flaw it can name.
+
+## `POST /api/tracks/{trackKey}/key` and `PUT .../key/sureness`
+
+Records a call of the user's on the track's key, as the song page's key picker does (ADR 0127): the
+stems are tagged with it, and a track parked for want of a key goes on. An agent records one only when
+the maintainer has asked for that key on that track.
+
+| field | means |
+|---|---|
+| `requestedBy` | required: who is asking, such as `agent: coordination` |
+| `key` | required for `POST`: `G minor`, `Bb major` |
+| `mode` | `Dorian`, `Phrygian`, `Lydian`, `Mixolydian` or `Locrian`; `key` is then its tag |
+| `sure` | `POST`: true when left out. `PUT`: required |
+
+`PUT .../key/sureness` records the key that stands again with only the sureness changed. Both answer
+`videoId`, `key`, `sure`, `confidenceBefore` (null when there was no verdict), `confidence` and
+`requestedBy`. A missing or unreadable field is a 400; a `PUT` on a track with no call of the user's,
+or one that is already as asked, is a 409.
 
 ## `POST /api/tracks/{trackKey}/rename`
 

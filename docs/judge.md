@@ -103,8 +103,8 @@ waiting for them.
 ranges from their warp, numbered as Live's ruler numbers them from the warp's beat 0 (ADR 0072) and read as its Time Selection reads them, the end being where the selection stops (`33–49` is bars 33 to 48; ADR 0086)
 and converted to seconds through the warp of the sample Ableton shows, or
 minutes and seconds where there is no warp, each with an optional label, plus a note to the judge
-and what they hear. A track with no stems has no warp view, so the same form shows on its page in
-minutes and seconds, and left empty it judges the whole track again. crateside detects over each window before the first session, so the work
+and what they hear. A track with no stems has a source timeline in the warp view's place, so the
+same form opens there in minutes and seconds (a drag on its ruler adds a range), and left empty it judges the whole track again. crateside detects over each window before the first session, so the work
 order carries them with their evidence and asks for one section per window; no resume is needed
 for them. The windows are recorded with `AskedBy = User` and their bars, the note as the run's
 `Direction`, and what they hear as a source of kind `ear` that crateside writes itself, noting how

@@ -48,6 +48,8 @@
     font-size: 12.5px;
     font-style: normal;
     font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
     line-height: 1.5;
     color: var(--text);
     visibility: hidden;

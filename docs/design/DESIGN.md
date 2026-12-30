@@ -437,8 +437,9 @@ lines at most), on rows the three share:
   `· possible` on an unconfirmed one), four at most.
 - **Confidence**: the word (`HIGH`, `MEDIUM`, `LOW`, `WITHHELD`, or a dim `—`; red for LOW and
   WITHHELD, and the word is the signal, not the colour) with the basis word as its caption
-  (`page-backed ↓`, `detectors only`, `over a dissent`, `your call`, `no single key`, `not judged`),
-  which links to *Why this key*, where the readings are listed.
+  (`page-backed ↓`, `detectors only`, `mixed evidence`, `your call`, `no single key`, `not judged`),
+  which links to *Why this key*, where the readings are listed; its tooltip holds what the word means, then
+  the basis line. The Tracks Basis cell's title holds the same two, and the column heading has an info tip.
 - **BPM**: the figure with its pennant, then the time signature as a small outlined mark when it is
   not 4/4 (`13/8`), and the caption naming where the figure comes from. The sentence about an
   off-tempo warp and the tempo strip are in the Warp view, above its grid.
@@ -936,7 +937,7 @@ Where the build departs from a canvas, by page. Clear an entry once a later desi
 - **The notice that the pages were changed after the verdict stays** at the head of Pages.
 - **Related recording is offered only on a page in the verdict's basis**, so a track with no verdict has
   none.
-- **The Tracks Basis word is set at line height 1.2**, so *over a dissent, not sure* takes its three lines
+- **The Tracks Basis word is set at line height 1.2**, so *mixed evidence, not sure* takes its three lines
   inside the 46px row.
 
 ### Tempo at a glance (handoff 32, #243, #244)

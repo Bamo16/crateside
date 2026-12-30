@@ -90,7 +90,7 @@ public sealed class ActivityRowKeyTests
         }
     }
 
-    private sealed class NoScript : IJSRuntime
+    internal sealed class NoScript : IJSRuntime
     {
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => default;
 

@@ -7,6 +7,8 @@
 :root {
     /* The pinned site nav's height, which the player pins beneath. */
     --pin-nav: 38px;
+    /* The pinned player and a gap under it, which a jump within Track details has to clear. */
+    --pin-player: 124px;
     /* Surfaces, darkest first. --ink is for text *on* a filled chip, never for a background. */
     --bg: #141310;
     --surface: #1b1a15;
@@ -74,6 +76,31 @@
     --ok: var(--green);
     --warn: var(--amber);
     --alert: var(--red);
+}
+
+/* The player wraps to more rows as the window narrows. */
+@media (max-width: 75rem) {
+    :root {
+        --pin-player: 160px;
+    }
+}
+
+@media (max-width: 56rem) {
+    :root {
+        --pin-player: 170px;
+    }
+}
+
+@media (max-width: 52rem) {
+    :root {
+        --pin-player: 210px;
+    }
+}
+
+@media (max-width: 31rem) {
+    :root {
+        --pin-player: 262px;
+    }
 }
 
 * {

@@ -94,8 +94,15 @@
                     <div class="line">
                         <span class="mono value conf @(Verdict?.Basis is { KeptTagged: true } ? "weak" : KeyText.ConfidenceTone(Confidence))">@(Verdict?.Basis is { KeptTagged: true } ? "not sure" : KeyText.Confidence(Confidence))</span>
                     </div>
-                    <span class="note">
-                        @if (HasEvidenceSection)
+                    <span class="note @(BasisMeaning is null ? null : "has-tip")">
+                        @if (HasEvidenceSection && BasisMeaning is { } meaning)
+                        {
+                            <InfoTip Href="@($"{EvidenceLink}-why")" Label="@($"{KeyText.BasisCaption(Verdict)} ↓")">
+                                <span class="basis-meaning">@meaning</span>
+                                <span class="basis-meaning"><ProseText Text="@Verdict!.Basis!.Line" Inline="true" /></span>
+                            </InfoTip>
+                        }
+                        else if (HasEvidenceSection)
                         {
                             <a class="basis-line" href="@($"{EvidenceLink}-why")" title="What the verdict rests on">@KeyText.BasisCaption(Verdict) ↓</a>
                         }
@@ -124,7 +131,7 @@
         @if (_row is not null)
         {
             <Player Row="_row" Editor="_stems" />
-            <TrackFindings Row="_row" />
+            <TrackFindings Row="_row" OnTrackDetails="true" PageAnchor="@NewEvidencePage" PickAnother="() => _pickRequests++" />
         }
 
         @if (HasFlow)
@@ -149,7 +156,7 @@
 
                 @if (_row is not null)
                 {
-                    <KeyPicker Row="_row" Run="_run ?? _pending" />
+                    <KeyPicker Row="_row" Run="_run ?? _pending" OpenRequests="_pickRequests" />
                 }
 
                 <TuningStrip TrackKey="@CutFrom" />
@@ -176,7 +183,7 @@
                             <Evidence Run="_run" Row="_row" Tempo="Tempo" Heading="@($"Why {HeadingKey}")" Summary="@RunSummary.Of(_run)" Subject="ShareOf(_run)"
                                       Withheld="Confidence is KeyConfidence.Withheld" Basis="Verdict?.Basis" Judged="@(Verdict is null ? null : ConfidenceNote)"
                                       KeyReason="@(Center is { } modeCenter ? ModeText.Reason(modeCenter, Mixed) : null)" Invitation="InviteBlock"
-                                      WarpViewLink="@(_row is null ? null : WarpViewLink)" @bind-SelectedSection="_section" />
+                                      @bind-SelectedSection="_section" />
                         }
                     </section>
                 }
@@ -224,11 +231,24 @@
     private string? _remembered;
     private string? _selectedWarp;
     private int _openRequests;
+    private int _pickRequests;
     private RunWindow? _suggested;
     private string? _section;
     private BarRuler? _meter;
 
     private LedgerRun? Verdict => _row?.Verdict;
+
+    private string? BasisMeaning => KeyText.BasisExplanation(Verdict?.Basis);
+
+    /// <summary>The Pages row of the page whose later reading stands against a not-sure call; null where the reason is not a page's.</summary>
+    private string? NewEvidencePage =>
+        _row is { NotSureEvidence: { } reason, Verdict.Basis: { } basis }
+        && basis.CountedPages.FirstOrDefault(page =>
+            page.Stance is PageStance.StatesAnother
+            && reason.StartsWith($"{page.Site} states ", StringComparison.Ordinal)
+        ) is { } found
+            ? PageRow.AnchorOf(found.Url)
+            : null;
 
     private ShareSubject? ShareOf(RunEvidence run) =>
         Name is { } name
