@@ -456,6 +456,24 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
             warpEditor,
             _ => AfterWarpPlanned?.Invoke()
         );
+        builder.Services.AddSingleton(
+            new DrumCutWarps(
+                new CratesidePaths
+                {
+                    KeptWarpGuides = Path.Combine(_root, "Drums"),
+                    DrumCutsFile = Path.Combine(_root, "drum-cuts.json"),
+                },
+                new SidecarWriter(
+                    SteadyHits.Decoder,
+                    SteadyHits.Detector(),
+                    written,
+                    new TransientOrigins()
+                ),
+                written,
+                Microsoft.Extensions.Options.Options.Create(new WarpOptions()),
+                time
+            )
+        );
         builder.Services.AddSingleton<ITrackWarpRequests>(warpRequests);
         builder.Services.AddSingleton<IClipStartTrueUps>(
             new ClipStartTrueUps(rowWarpPlans, warpRequests)

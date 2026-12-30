@@ -17,6 +17,7 @@ namespace Crateside;
 public sealed class WarpWorker(
     WarpLending lending,
     WarpActions actions,
+    DrumCutWarps drumCuts,
     StagingMarks marks,
     KeptStemMarks keptMarks,
     FileChanges changes,
@@ -55,6 +56,16 @@ public sealed class WarpWorker(
             catch (Exception ex)
             {
                 logger.LogWarning(ex, "Lending warps failed");
+            }
+
+            try
+            {
+                foreach (var cut in drumCuts.WarpNew())
+                    Log(cut);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Warping drum cuts failed");
             }
 
             try
@@ -112,6 +123,28 @@ public sealed class WarpWorker(
 
             default:
                 throw new UnreachableException();
+        }
+    }
+
+    private void Log(DrumCutResult cut)
+    {
+        var name = Path.GetFileName(cut.Path);
+
+        switch (cut.Outcome)
+        {
+            case DrumCutOutcome.Warped(var from, _):
+                logger.LogInformation(
+                    "Warped the drum cut {Cut} with the warp of {From}",
+                    name,
+                    Path.GetFileName(from)
+                );
+
+                break;
+
+            case DrumCutOutcome.Left(var why):
+                logger.LogInformation("Left the drum cut {Cut} alone: {Why}", name, why);
+
+                break;
         }
     }
 
