@@ -12,8 +12,21 @@
 {
     <div class="premium-track" role="status">
         <span>
-            <span class="premium-now">● @Doing(running)</span>
-            The files below stay in use until the new ones are ready.
+            @if (_downloadsPaused && running is { Step: UpgradeStep.Fetching, Busy: false })
+            {
+                <span class="premium-held">Waiting on YouTube: downloads are paused.</span>
+                <text> The files below stay as they are until then.</text>
+            }
+            else if (_separationPaused && running is { Step: UpgradeStep.Cutting, Busy: false })
+            {
+                <span class="premium-held">Downloaded, but separation is paused.</span>
+                <text> Resume it on <a href="tracks">Tracks</a>.</text>
+            }
+            else
+            {
+                <span class="premium-now">● @Doing(running)</span>
+                <text> The files below stay in use until the new ones are ready.</text>
+            }
         </span>
     </div>
 }
@@ -99,6 +112,8 @@ else if (_below is { } below)
     private bool _focusConfirm;
     private bool _focusAsk;
     private bool _working;
+    private bool _downloadsPaused;
+    private bool _separationPaused;
     private string? _track;
 
     [Parameter, EditorRequired]
@@ -137,6 +152,8 @@ else if (_below is { } below)
         try
         {
             var view = await Task.Run(Upgrades.Read, _circuit.Token);
+            _downloadsPaused = view.DownloadsPaused;
+            _separationPaused = view.SeparationPaused;
             _below = view.Below.FirstOrDefault(track => track.TrackKey == Row.TrackKey);
             Item = view
                 .Tracks.Where(item => item.TrackKey == Row.TrackKey)

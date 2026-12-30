@@ -19,6 +19,15 @@
     color: var(--text-75);
 }
 
+.ended strong {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.ended a {
+    color: var(--text);
+}
+
 /* Where the header keeps room beneath it, that room goes below the notice instead. */
 header.bar + .download-notice {
     margin-bottom: 1.75rem;

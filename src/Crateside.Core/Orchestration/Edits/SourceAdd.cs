@@ -27,6 +27,11 @@ public sealed class SourceAdd(
     TimeProvider time
 )
 {
+    /// <summary>Whether the form has to say that a source added now waits.</summary>
+    public bool DownloadsPaused => probe.IsPaused;
+
+    public bool AsksForPremium => probe.AsksForPremium;
+
     /// <summary>What adding this source would do, or why it cannot be done.</summary>
     public AddPlan PlanFor(TrackRowFacts track, string? url, string? label, SampleType? type) =>
         PlanFor(track, url, label, type, store.Read());

@@ -590,6 +590,8 @@ internal sealed class CannedUpgrades : IPremiumUpgrades
 
     private readonly List<UpgradeItem> _items = [];
 
+    public bool DownloadsPaused { get; init; }
+
     public event Action? Changed;
 
     public PremiumUpgradeView Read() =>
@@ -609,6 +611,7 @@ internal sealed class CannedUpgrades : IPremiumUpgrades
                 },
             ],
             Tracks = [.. _items],
+            DownloadsPaused = DownloadsPaused,
         };
 
     public PremiumUpgradeView Start(string? trackKey = null)

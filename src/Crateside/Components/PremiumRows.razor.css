@@ -148,3 +148,13 @@ dd {
 a {
     color: var(--text);
 }
+
+/* On a phone the second column is too narrow to read a paragraph or a list in. */
+@media (max-width: 640px) {
+    .control > .confirm,
+    .control > .run,
+    .control > .skipped {
+        grid-column: 1 / -1;
+        grid-row: auto;
+    }
+}

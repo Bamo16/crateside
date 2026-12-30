@@ -62,11 +62,11 @@ else if (_ended is { } ended)
     <div class="download-notice ended" role="status">
         @if (ended is PremiumAudio.NonPremium)
         {
-            <span>Non-premium. Downloads go on with the best audio on offer. <a href="settings">Undo it in Settings</a></span>
+            <span><strong>Non-premium.</strong> Downloads go on with the best audio on offer. <a href="settings">Undo it in Settings</a></span>
         }
         else
         {
-            <span>YouTube downloads resumed. The sign-in has Premium again.@(_toGo > 0 ? $" {"download".ToQuantity(_toGo)} to go." : null)</span>
+            <span><strong>YouTube downloads resumed.</strong> The sign-in has Premium again.@(_toGo > 0 ? $" {"download".ToQuantity(_toGo)} to go." : null)</span>
         }
     </div>
 }

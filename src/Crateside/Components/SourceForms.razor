@@ -45,9 +45,9 @@
             {
                 <text>Asking YouTube for its Premium audio. Nothing is downloaded yet.</text>
             }
-            else if (Row.PausedFor is not null && Editor.AddPlan?.Refusal is null)
+            else if (Editor.DownloadsPaused && Editor.AddPlan is null or { Refusal: null, Fold: null })
             {
-                <text>YouTube downloads are paused, so this waits with the others. If the upload has no Premium audio, you are asked under its line.</text>
+                <text>YouTube downloads are paused, so crateside cannot tell yet whether this upload has Premium audio. Add it and it waits with the others; if it has none, crateside asks you here before it downloads anything.</text>
             }
             else if (Editor.AddPlan is { Fold: { } fold, IsPossible: true })
             {
@@ -55,7 +55,7 @@
             }
             else
             {
-                @(Editor.AddPlan?.Refusal ?? StemEditor.AddNote(Row))
+                @(Editor.AddPlan?.Refusal ?? StemEditor.AddNote(Row, Editor.AsksForPremium))
             }
         </p>
 

@@ -221,7 +221,7 @@
             @if (_trackShortfall is { } poor)
             {
                 <PremiumQuestion @key="poor" Best="@poor.Best" Ending="and every stem would be cut from it."
-                                 Yes="Use it anyway" Working="_working"
+                                 Yes="Add it anyway" Working="_working"
                                  Accept="() => ConfirmAddTrack(anyway: true)" Cancel="CancelAddTrack" />
             }
             else
@@ -255,7 +255,7 @@
                 {
                     @why
                 }
-                else if (Rows.Any(row => row.PausedFor is not null))
+                else if (Adding.DownloadsPaused)
                 {
                     <text>YouTube downloads are paused, so this waits with the others. If the upload has no Premium audio, the track parks and asks you.</text>
                 }

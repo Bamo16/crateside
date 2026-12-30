@@ -161,6 +161,13 @@ public sealed record PremiumUpgradeView
     /// <summary>Set by <em>Stop</em> until the next run.</summary>
     public StoppedRun? Stopped { get; init; }
 
+    /// <summary>What can hold a track's run up, for the line its page gives it.</summary>
+    [JsonIgnore]
+    public bool DownloadsPaused { get; init; }
+
+    [JsonIgnore]
+    public bool SeparationPaused { get; init; }
+
     public int Total => Tracks.Count;
 
     public int Done => Tracks.Count(track => track.Step is UpgradeStep.Done);
@@ -203,7 +210,8 @@ public sealed class PremiumUpgrade(
     ISetLinks? sets = null,
     StageSignals? signals = null,
     TimeProvider? time = null,
-    StageHub? hub = null
+    StageHub? hub = null,
+    DrainControl? separation = null
 ) : IPremiumUpgrades
 {
     private const string Incoming = ".premium-new.tmp";
@@ -250,6 +258,8 @@ public sealed class PremiumUpgrade(
                 Available = premium.Audio is PremiumAudio.Premium,
                 Tracks = [.. State.Items.Select(item => item with { Busy = IsWorked(item) })],
                 Stopped = State.Stopped,
+                DownloadsPaused = premium.Pause is not null,
+                SeparationPaused = separation?.IsPaused is true,
             };
             without = [.. State.WithoutPremium];
         }

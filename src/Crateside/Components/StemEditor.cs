@@ -80,6 +80,10 @@ public sealed class StemEditor(
     public string AddUrl { get; private set; } = string.Empty;
     public string AddLabel { get; private set; } = string.Empty;
     public AddPlan? AddPlan { get; private set; }
+
+    public bool DownloadsPaused => sources.DownloadsPaused;
+
+    public bool AsksForPremium => sources.AsksForPremium;
     public SampleType? AddType { get; private set; }
 
     /// <summary>What the upload offers, once it has been asked and found wanting.</summary>
@@ -494,8 +498,14 @@ public sealed class StemEditor(
         });
 
     /// <summary>What an added source is, said where the boxes to describe one are.</summary>
-    public static string AddNote(TrackRow row) =>
-        "Another file of this song, kept whole and never separated. the ledger records it as this "
+    public static string AddNote(TrackRow row, bool asksForPremium = false) =>
+        "Another file of this song, kept whole and never separated. "
+        + (
+            asksForPremium
+                ? "crateside asks YouTube for its Premium audio, and asks you first if it has none. "
+                : string.Empty
+        )
+        + "The ledger records it as this "
         + "song so it stages beside the stems"
         + (
             row.Key is { } key

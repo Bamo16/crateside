@@ -19,6 +19,9 @@ public sealed class TrackAdd(
     RecipeStore? recipes = null
 )
 {
+    /// <summary>Whether the form has to say that a track added now waits.</summary>
+    public bool DownloadsPaused => probe.IsPaused;
+
     /// <summary>What adding this track would do, or why it cannot be done.</summary>
     public AddTrackPlan PlanFor(string? url, IReadOnlyList<TrackRowFacts> known) =>
         PlanFor(url, known, store.Read());

@@ -40,6 +40,9 @@ public sealed class SourceProbe(
     /// <summary>Whether downloads are paused, so an upload's shortfall cannot be asked about.</summary>
     public bool IsPaused => premium?.Pause is not null;
 
+    /// <summary>Whether an upload is asked for Premium audio at all.</summary>
+    public bool AsksForPremium => premium?.Audio is PremiumAudio.Premium;
+
     public async Task<ProbedSource> ReadAsync(string url, CancellationToken ct = default)
     {
         ProcessOutcome outcome;

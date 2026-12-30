@@ -32,3 +32,11 @@
 .premium-now {
     color: var(--teal);
 }
+
+.premium-held {
+    color: var(--amber);
+}
+
+.premium-track a {
+    color: var(--text);
+}

@@ -117,6 +117,36 @@ public sealed class PremiumPagesTests
         Assert.Contains("Get premium audio", html);
     }
 
+    [Fact]
+    public async Task A_track_waiting_on_a_paused_download_says_so()
+    {
+        var upgrades = new Api.CannedUpgrades { DownloadsPaused = true };
+        upgrades.Start(Api.SyntheticCrateside.Judged);
+        await using var services = new ServiceCollection()
+            .AddSingleton<IPremiumUpgrades>(upgrades)
+            .AddSingleton<ISetLinks>(new NoSets())
+            .BuildServiceProvider();
+        await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+        var row = new TrackRow
+        {
+            TrackKey = Api.SyntheticCrateside.Judged,
+            Title = "The Examples - Synthetic Song",
+        };
+
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+            (
+                await renderer.RenderComponentAsync<PremiumTrack>(
+                    ParameterView.FromDictionary(
+                        new Dictionary<string, object?> { [nameof(PremiumTrack.Row)] = row }
+                    )
+                )
+            ).ToHtmlString()
+        );
+
+        Assert.Contains("Waiting on YouTube: downloads are paused.", html);
+        Assert.Contains("The files below stay as they are until then.", html);
+    }
+
     private sealed class NoSets : ISetLinks
     {
         public IReadOnlyList<string> Using(IReadOnlyCollection<string> samples) => [];
