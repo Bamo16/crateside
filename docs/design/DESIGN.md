@@ -558,6 +558,9 @@ carries them.
 `waiting on YouTube`, dashed; an upgrade being worked on reads `premium · downloading`, `separating`
 or `replacing`, teal. A sample below Premium carries the neutral `below premium` tag, never amber,
 and only where the file records its format.
+An upload refused before download parks as `parked · no Premium`. A question for the user about one
+(adding it, or a source that waited) is a `--surface` box with a 1px amber border at 50%, a primary
+button, focus on the box; Enter never answers it.
 
 ## Shared controls
 
