@@ -7,6 +7,9 @@ namespace Crateside.Core.Ledger;
 /// <summary>How a page relates to the track's recording; it counts only once confirmed, with its keys moved by the shift (ADR 0132).</summary>
 public sealed record PageRelation(RecordingRelation Relation, int Shift, bool Confirmed);
 
+/// <summary>The rows one edit of a page's related recording added and undid.</summary>
+internal sealed record RelatedEdit(long? Added, IReadOnlyList<long> Undone);
+
 internal static partial class RelatedPages
 {
     /// <summary>Judge verdicts recorded before this carry no relation field (ADR 0132).</summary>

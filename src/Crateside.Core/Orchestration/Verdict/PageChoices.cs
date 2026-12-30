@@ -92,10 +92,9 @@ public sealed class PageChoices(
         if (shift is < -11 or > 11)
             return new PageChoiceOutcome.Refused("The shift is -11 to 11 semitones.");
 
-        ledger.Relate(order.TrackKey, url, relation, shift, time.GetUtcNow());
-        store.Announce(order.TrackKey);
+        var edit = ledger.Relate(order.TrackKey, url, relation, shift, time.GetUtcNow());
 
-        return await RuleAgainAsync(order, ct);
+        return await RuleAfterAsync(order, edit, ct);
     }
 
     /// <summary>Says a page proposed as a related recording is the track's own, so it counts as any page does (ADR 0132).</summary>
@@ -105,10 +104,9 @@ public sealed class PageChoices(
         CancellationToken ct = default
     )
     {
-        ledger.Relate(order.TrackKey, url, null, 0, time.GetUtcNow());
-        store.Announce(order.TrackKey);
+        var edit = ledger.Relate(order.TrackKey, url, null, 0, time.GetUtcNow());
 
-        return await RuleAgainAsync(order, ct);
+        return await RuleAfterAsync(order, edit, ct);
     }
 
     public async Task<PageChoiceOutcome> UnrelateAsync(
@@ -117,14 +115,12 @@ public sealed class PageChoices(
         CancellationToken ct = default
     )
     {
-        if (!ledger.Unrelate(order.TrackKey, url, time.GetUtcNow()))
+        if (ledger.Unrelate(order.TrackKey, url, time.GetUtcNow()) is not { } edit)
             return new PageChoiceOutcome.Refused(
                 "Nothing was said about which recording that page is about."
             );
 
-        store.Announce(order.TrackKey);
-
-        return await RuleAgainAsync(order, ct);
+        return await RuleAfterAsync(order, edit, ct);
     }
 
     /// <summary>Stops counting a recorded human source for the track; the recorded verdict stands (ADR 0081).</summary>
@@ -158,6 +154,25 @@ public sealed class PageChoices(
         );
 
         return await RuleAgainAsync(order, ct);
+    }
+
+    /// <summary>Rules again after an edit of the related recordings; a refusal takes the edit back.</summary>
+    private async Task<PageChoiceOutcome> RuleAfterAsync(
+        WorkOrder order,
+        RelatedEdit edit,
+        CancellationToken ct
+    )
+    {
+        store.Announce(order.TrackKey);
+        var outcome = await RuleAgainAsync(order, ct);
+
+        if (outcome is PageChoiceOutcome.Refused)
+        {
+            ledger.Revert(edit);
+            store.Announce(order.TrackKey);
+        }
+
+        return outcome;
     }
 
     private async Task<PageChoiceOutcome> RuleAgainAsync(WorkOrder order, CancellationToken ct)

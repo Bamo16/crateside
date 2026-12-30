@@ -197,6 +197,43 @@ public sealed class PageChoicesTests : IDisposable
     }
 
     [Fact]
+    public async Task A_refused_ruling_leaves_the_related_recordings_as_they_were()
+    {
+        HoldEvidenceAndPages(Hooktheory([Page("Hooktheory", Tab, "A minor")]), NothingOnMusicnotes);
+        // A damaged name is what the ledger refuses a ruling for.
+        var damaged = Order with
+        {
+            Title = "Artist - So\uFFFDng",
+        };
+
+        Assert.IsType<PageChoiceOutcome.Refused>(
+            await _service.RelateAsync(
+                damaged,
+                Tab,
+                RecordingRelation.Sample,
+                0,
+                TestContext.Current.CancellationToken
+            )
+        );
+        Assert.Empty(_store.RelatedFor(TrackKey));
+
+        Assert.IsType<PageChoiceOutcome.Refused>(
+            await _service.OwnRecordingAsync(damaged, Tab, TestContext.Current.CancellationToken)
+        );
+        Assert.Null(_store.Unrelate(TrackKey, Tab, _time.GetUtcNow()));
+
+        _store.Relate(TrackKey, Tab, RecordingRelation.SpeedUp, 3, _time.GetUtcNow());
+
+        Assert.IsType<PageChoiceOutcome.Refused>(
+            await _service.UnrelateAsync(damaged, Tab, TestContext.Current.CancellationToken)
+        );
+        Assert.Equal(
+            (RecordingRelation.SpeedUp, 3),
+            Assert.Single(_store.RelatedFor(TrackKey)).Value
+        );
+    }
+
+    [Fact]
     public async Task An_added_Hooktheory_address_is_read_as_a_found_page_is_and_counts()
     {
         var pages = SourcesServing(

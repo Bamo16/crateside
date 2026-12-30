@@ -295,6 +295,26 @@ public sealed class PageChangeTests : IDisposable
         );
     }
 
+    [Fact]
+    public void A_section_new_to_the_page_has_no_old_key()
+    {
+        const string track = "newSection1";
+        ProposedCited(track);
+        ReadEdited("2026-08-01", ("Verse", "C minor"), ("Bridge", "Ab major"));
+        _clock.Advance(TimeSpan.FromDays(31));
+        ReadEdited(
+            "2027-01-15",
+            ("Intro", "F# major"),
+            ("Verse", "C minor"),
+            ("Bridge", "Ab major")
+        );
+
+        Assert.Equal(
+            new SectionChange("Intro", null, "F# major"),
+            Assert.Single(Change(track).Sections)
+        );
+    }
+
     private void ProposedCited(string track) =>
         _ledger.Record(
             new RunRecord

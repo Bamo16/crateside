@@ -82,6 +82,9 @@ nine with this rule, since each of their pages was edited after its verdict and 
 No verdict or confidence differs. Several of the nine come from an older verdict that stated one key for a
 page that states one per section; the comparison against a judge's statement stays as written above.
 
+A section new to the page has no old key (`was` is null), unless the baseline states one key for the whole
+song.
+
 ## A tagged track keeps its tags
 
 Point 8 of the issue (a page change never touches the files) and ADR 0119's amendment of the same day
@@ -120,6 +123,11 @@ page again. A tagged verdict it puts below the tag line stays tagged, as above.
 
 The line names the pages: `your call, with Hooktheory; against 2 detectors (C major)`, or
 `your call; Hooktheory states D minor`. Row 1 still sets the confidence.
+
+## A refused ruling changes nothing
+
+Confirming a related recording, saying a page is the track's own or taking either back rules again. Where
+the ledger refuses that ruling, the change to the page is taken back too (2026-12-29).
 
 ## Consequences
 

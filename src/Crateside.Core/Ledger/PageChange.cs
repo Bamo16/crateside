@@ -50,33 +50,37 @@ public sealed record PageChange(
         if (!changed)
             return null;
 
+        // A key stated once for the whole song is every section's old key; a section new to the page has none.
+        var whole = was is [(null, _, _)] ? was[0] : ((string?, string Text, Stated Value)?)null;
         var pairs = now.Select(section =>
-                (
+            {
+                var same = was.FindIndex(old => old.Section == section.Section);
+                var old = same >= 0 ? was[same] : whole;
+
+                return (
                     section.Section,
-                    Was: was.FirstOrDefault(old => old.Section == section.Section)
-                        is { Text: not null } same
-                        ? same
-                        : was[0],
-                    Now: section
-                )
+                    WasText: old?.Text,
+                    // For the kind, a new section is measured from the nearest key stated before.
+                    Was: old?.Value ?? was.MinBy(entry => Weight(entry.Value, section.Value)).Value,
+                    Now: section,
+                    IsNew: old is null
+                );
+            })
+            .Where(pair =>
+                pair.IsNew
+                    ? !was.Any(old => old.Value == pair.Now.Value)
+                    : pair.Was != pair.Now.Value
             )
-            .Where(pair => pair.Was.Value != pair.Now.Value)
             .ToList();
+        var (from, to) = pairs.Count is 0
+            ? (was[0].Value, now[0].Value)
+            : pairs
+                .Select(pair => (pair.Was, pair.Now.Value))
+                .MaxBy(pair => Weight(pair.Was, pair.Value));
 
         return new(
-            pairs.Count is 0
-                ? Name(was[0].Value, now[0].Value)
-                : Name(
-                    pairs.MaxBy(pair => Weight(pair.Was.Value, pair.Now.Value)).Was.Value,
-                    pairs.MaxBy(pair => Weight(pair.Was.Value, pair.Now.Value)).Now.Value
-                ),
-            [
-                .. pairs.Select(pair => new SectionChange(
-                    pair.Section,
-                    pair.Was.Text,
-                    pair.Now.Text
-                )),
-            ],
+            Name(from, to),
+            [.. pairs.Select(pair => new SectionChange(pair.Section, pair.WasText, pair.Now.Text))],
             newest.Page.Tab?.LastEdited,
             newest.Page.Tab?.LastEditor
         );

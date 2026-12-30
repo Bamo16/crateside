@@ -196,7 +196,7 @@ public sealed class LedgerStore : IDisposable
         );
 
     /// <summary>Records what a page is about, a null relation being the track's own recording; replaces any before it.</summary>
-    internal void Relate(
+    internal RelatedEdit Relate(
         string trackKey,
         string url,
         RecordingRelation? relation,
@@ -205,36 +205,60 @@ public sealed class LedgerStore : IDisposable
     )
     {
         var page = VerdictBasisReader.Normal(url);
+        List<RelatedRecordingRow> replaced = [];
+        var added = new RelatedRecordingRow
+        {
+            TrackKey = trackKey,
+            Url = page,
+            Relation = relation,
+            Shift = shift,
+            At = at,
+        };
 
         Save(context =>
         {
-            Undo(context, trackKey, page, at);
-            context.RelatedRecordings.Add(
-                new RelatedRecordingRow
-                {
-                    TrackKey = trackKey,
-                    Url = page,
-                    Relation = relation,
-                    Shift = shift,
-                    At = at,
-                }
+            replaced = Undo(context, trackKey, page, at);
+            context.RelatedRecordings.Add(added);
+        });
+        Invalidate();
+
+        return new(added.Id, [.. replaced.Select(row => row.Id)]);
+    }
+
+    /// <summary>Takes back what was said a page is about; false when nothing was in force.</summary>
+    internal RelatedEdit? Unrelate(string trackKey, string url, DateTimeOffset at)
+    {
+        List<RelatedRecordingRow> taken = [];
+
+        Save(context => taken = Undo(context, trackKey, VerdictBasisReader.Normal(url), at));
+        Invalidate();
+
+        return taken.Count > 0 ? new(null, [.. taken.Select(row => row.Id)]) : null;
+    }
+
+    /// <summary>Puts back what one edit of the related recordings changed, when what followed from it was refused.</summary>
+    internal void Revert(RelatedEdit edit)
+    {
+        Save(context =>
+        {
+            context.RelatedRecordings.RemoveRange(
+                context.RelatedRecordings.Where(row => row.Id == edit.Added)
             );
+
+            foreach (
+                var row in context.RelatedRecordings.Where(row => edit.Undone.Contains(row.Id))
+            )
+                row.UndoneAt = null;
         });
         Invalidate();
     }
 
-    /// <summary>Takes back what was said a page is about; false when nothing was in force.</summary>
-    internal bool Unrelate(string trackKey, string url, DateTimeOffset at)
-    {
-        var any = false;
-
-        Save(context => any = Undo(context, trackKey, VerdictBasisReader.Normal(url), at));
-        Invalidate();
-
-        return any;
-    }
-
-    private static bool Undo(LedgerContext context, string trackKey, string page, DateTimeOffset at)
+    private static List<RelatedRecordingRow> Undo(
+        LedgerContext context,
+        string trackKey,
+        string page,
+        DateTimeOffset at
+    )
     {
         var held = context
             .RelatedRecordings.Where(row =>
@@ -245,7 +269,7 @@ public sealed class LedgerStore : IDisposable
         foreach (var row in held)
             row.UndoneAt = at;
 
-        return held.Count > 0;
+        return held;
     }
 
     /// <summary>Every checked page's last check, by normalized address.</summary>
