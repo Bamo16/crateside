@@ -626,6 +626,7 @@ public static class ServiceRegistration
         services.AddHostedService<WarpOffRepairWorker>();
         services.AddSingleton<IAudioDecoder, FfmpegAudioDecoder>();
         services.AddSingleton<ITransientDetector, OnsetDetector>();
+        services.AddSingleton<DetectedTransients>();
         services.AddSingleton<SidecarWriter>();
         services.AddSingleton<IAutoWarpGrids, AutoWarpGrids>();
         services.AddSingleton<WarpLending>();

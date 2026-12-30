@@ -232,6 +232,12 @@ public sealed class CratesidePaths
     }
 
     /// <summary>Where the transients crateside wrote into sidecars came from.</summary>
+    public string DetectedTransientsFolder
+    {
+        get => field ?? Local("detected-transients");
+        set;
+    }
+
     public string TransientOriginsFile
     {
         get => field ?? Roaming("transients.json");

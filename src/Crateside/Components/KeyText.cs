@@ -19,7 +19,9 @@ public static class KeyText
     public static string Confidence(KeyConfidence confidence) =>
         confidence is KeyConfidence.Unknown ? "—" : confidence.ToString().ToUpperInvariant();
 
-    public static string BasisWord(string? word) => word ?? "—";
+    // "not sure" is kept together, so a word too long for its column breaks before it.
+    public static string BasisWord(string? word) =>
+        word?.Replace("not sure", "not\u00a0sure", StringComparison.Ordinal) ?? "—";
 
     /// <summary>What the basis word means, for someone who has never seen the app; null where there is no word.</summary>
     public static string? BasisExplanation(VerdictBasis? basis)

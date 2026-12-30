@@ -28,8 +28,42 @@ public sealed class WarpWorker(
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(10);
 
     private readonly FileChanges.Listener _wake = changes.Listen();
+    private readonly FileChanges.Listener _cutWake = changes.Listen();
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    // The cuts have a loop of their own: one is dragged into Live within minutes of a start, and the
+    // first pass of lending can take as long.
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
+        Task.WhenAll(
+            Task.Run(() => WarpCutsAsync(stoppingToken), CancellationToken.None),
+            Task.Run(() => LendAsync(stoppingToken), CancellationToken.None)
+        );
+
+    private async Task WarpCutsAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                foreach (var cut in drumCuts.WarpNew())
+                    Log(cut);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Warping drum cuts failed");
+            }
+
+            try
+            {
+                await _cutWake.WaitAsync(Interval, stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+        }
+    }
+
+    private async Task LendAsync(CancellationToken stoppingToken)
     {
         var lends = options.Value is not { LendAutomatically: false, AutoWarps: AutoWarps.Off };
 
@@ -56,16 +90,6 @@ public sealed class WarpWorker(
             catch (Exception ex)
             {
                 logger.LogWarning(ex, "Lending warps failed");
-            }
-
-            try
-            {
-                foreach (var cut in drumCuts.WarpNew())
-                    Log(cut);
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "Warping drum cuts failed");
             }
 
             try

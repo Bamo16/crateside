@@ -956,8 +956,8 @@ Where the build departs from a canvas, by page. Clear an entry once a later desi
 - **The notice that the pages were changed after the verdict stays** at the head of Pages.
 - **Related recording is offered only on a page in the verdict's basis**, so a track with no verdict has
   none.
-- **The Tracks Basis word is set at line height 1.2**, so *mixed evidence, not sure* takes its three lines
-  inside the 46px row.
+- **The Tracks Basis column holds *mixed evidence* and *detectors only* on one line** (116px). A word with
+  *, not sure* takes two, broken before *not sure*, at line height 1.2 inside the 46px row.
 
 ### Tempo at a glance (handoff 32, #243, #244)
 
