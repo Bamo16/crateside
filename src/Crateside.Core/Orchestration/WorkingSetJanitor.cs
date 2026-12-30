@@ -16,7 +16,8 @@ public sealed class WorkingSetJanitor(
     IOptions<CratesidePaths> paths,
     SourceRetentionStore retention,
     TimeProvider time,
-    TrackInstructionStore? instructions = null
+    TrackInstructionStore? instructions = null,
+    DeletionLog? deletions = null
 )
 {
     private readonly CratesidePaths _paths = paths.Value;
@@ -91,7 +92,11 @@ public sealed class WorkingSetJanitor(
         }
 
         foreach (var trackKey in discarded)
-            workingSet.Discard(trackKey);
+            workingSet.Discard(
+                trackKey,
+                deletions ?? DeletionLog.None,
+                "the download's retention ran out"
+            );
 
         return discarded.Count;
     }

@@ -1,5 +1,6 @@
 using Crateside.Core.Orchestration;
 using Crateside.Core.Orchestration.Download;
+using Crateside.Core.Orchestration.Jobs;
 
 namespace Crateside.Tests.Orchestration;
 
@@ -38,6 +39,24 @@ public sealed class WorkingSetTests : IDisposable
         Assert.False(Set.HasEvidence(TrackKey));
         Assert.False(Set.TryGetSource(TrackKey, out _));
         Assert.Empty(Set.TrackKeys);
+    }
+
+    [Fact]
+    public void A_discarded_download_is_recycled_and_recorded()
+    {
+        var audio = Write("track.flac");
+        Write(WorkingSet.EvidenceFileName);
+        var log = new DeletionLog(Path.Combine(_root, "deletions.jsonl"));
+
+        Set.Discard(TrackKey, log, "removed with the track");
+
+        Assert.False(File.Exists(audio));
+        Assert.DoesNotContain(TrackKey, Set.TrackKeys);
+        var recycled = Assert.Single(log.All());
+        Assert.Equal(
+            ("track.flac", "removed with the track"),
+            (recycled.FileName, recycled.Reason)
+        );
     }
 
     [Fact]

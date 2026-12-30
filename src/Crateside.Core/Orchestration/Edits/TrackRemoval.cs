@@ -38,7 +38,7 @@ public sealed class TrackRemoval(
         intake.Forget(trackKey);
 
         foreach (var upload in uploads.Distinct(StringComparer.Ordinal))
-            workingSet.Discard(upload);
+            workingSet.Discard(upload, _deletions, "removed with the track");
 
         var recycled = 0;
 

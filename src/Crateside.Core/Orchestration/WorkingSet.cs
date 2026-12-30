@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using Crateside.Core.Imports;
 using Crateside.Core.Orchestration.Download;
+using Crateside.Core.Orchestration.Jobs;
+using Crateside.Core.Samples;
 
 namespace Crateside.Core.Orchestration;
 
@@ -300,6 +302,69 @@ public sealed class WorkingSet(CratesidePaths paths, TimeProvider? time = null)
             File.Delete(Path.Combine(DirectoryFor(trackKey), LeftStagingFileName));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary><see cref="Discard(string)"/>, the download going to the Recycle Bin first; nothing is thrown away if it cannot.</summary>
+    public void Discard(string trackKey, DeletionLog deletions, string reason)
+    {
+        try
+        {
+            var directory = DirectoryFor(trackKey);
+
+            if (Directory.Exists(directory))
+                foreach (
+                    var download in Directory
+                        .EnumerateFiles(directory)
+                        .Where(SampleFiles.IsAudio)
+                        .ToArray()
+                )
+                    deletions.Recycle(download, reason);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        Discard(trackKey);
+    }
+
+    /// <summary>Notes what a track's folder holds now, and answers with what puts it back so.</summary>
+    public Action Snapshot(string trackKey)
+    {
+        var directory = DirectoryFor(trackKey);
+        var existed = Directory.Exists(directory);
+        var held = existed
+            ? Directory.EnumerateFiles(directory).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : [];
+        var clock = Path.Combine(directory, LeftStagingFileName);
+        var stood = File.Exists(clock) ? File.ReadAllBytes(clock) : null;
+
+        return () =>
+        {
+            try
+            {
+                if (!Directory.Exists(directory))
+                    return;
+
+                if (!existed)
+                {
+                    Directory.Delete(directory, recursive: true);
+                    return;
+                }
+
+                foreach (
+                    var made in Directory.EnumerateFiles(directory).Except(held, held.Comparer)
+                )
+                    File.Delete(made);
+
+                if (stood is not null)
+                    File.WriteAllBytes(clock, stood);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // What could not be removed stays; nothing of the user's is at stake.
+            }
+        };
     }
 
     /// <summary>Throws the whole working set away, once the track is imported.</summary>

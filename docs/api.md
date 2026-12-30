@@ -692,7 +692,9 @@ the Recycle Bin), so an agent sends them only on the user's word. All four answe
 - `available` is `false` with Non-premium chosen: nothing is counted and nothing can be started.
 - `tracks` is the upgrade asked for. `step` is `Fetching`, `Cutting`, `Replacing`, `Done` or
   `Skipped`. A skipped one has `skip` (`OpenInLive`, `NoPremium`, `LengthDiffers` or `Failed`),
-  `detail`, and `resumeAt` when starting again takes it up at that step.
+  `detail`, and `resumeAt` when starting again takes it up at that step. `busy` says it is being worked
+  on now rather than waiting its turn. One track is downloaded ahead of the one being cut, and the old
+  download is replaced together with the stems.
 - Nothing starts on its own. A started upgrade carries on after a restart. A bad session holds the
   fetching with the download pause. Cuts wait until the separation line is empty.
 

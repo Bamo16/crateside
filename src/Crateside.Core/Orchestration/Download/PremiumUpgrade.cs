@@ -62,6 +62,9 @@ public sealed record UpgradeItem
     /// <summary>The step a skipped track takes up again when asked.</summary>
     public UpgradeStep? ResumeAt { get; init; }
 
+    /// <summary>Whether it is being fetched, cut or replaced now, rather than waiting its turn.</summary>
+    public bool Busy { get; init; }
+
     /// <summary>Where the new download is going, so a stop between the old going and it landing is finished.</summary>
     public string? SourceTarget { get; init; }
 
@@ -77,8 +80,13 @@ public sealed record UpgradeItem
     public bool IsActive => Step is not (UpgradeStep.Done or UpgradeStep.Skipped);
 }
 
+/// <summary>How far a run had come when <em>Stop</em> ended it.</summary>
+public sealed record StoppedRun(int Done, int Total);
+
 internal sealed record PremiumUpgradeState
 {
+    public StoppedRun? Stopped { get; set; }
+
     public List<string> WithoutPremium { get; init; } = [];
 
     public List<UpgradeItem> Items { get; init; } = [];
@@ -129,6 +137,9 @@ public sealed record PremiumUpgradeView
     /// <summary>The tracks of the upgrade asked for, in the order it takes them.</summary>
     public IReadOnlyList<UpgradeItem> Tracks { get; init; } = [];
 
+    /// <summary>Set by <em>Stop</em> until the next run.</summary>
+    public StoppedRun? Stopped { get; init; }
+
     public int Total => Tracks.Count;
 
     public int Done => Tracks.Count(track => track.Step is UpgradeStep.Done);
@@ -145,8 +156,11 @@ public interface IPremiumUpgrades
     /// <summary>Brings every track below Premium up to it, or the one named; also tries its skipped ones again.</summary>
     PremiumUpgradeView Start(string? trackKey = null);
 
-    /// <summary>Drops every track whose files have not started to be replaced.</summary>
+    /// <summary>Drops every track not yet being cut or replaced, a download made ahead with it.</summary>
     PremiumUpgradeView Stop();
+
+    /// <summary>Takes the tracks skipped for a file open in Live up again, and starts no other.</summary>
+    PremiumUpgradeView Retry();
 }
 
 /// <summary>
@@ -182,6 +196,16 @@ public sealed class PremiumUpgrade(
 
     public event Action? Changed;
 
+    /// <summary>Tracks of the upgrade asked for that still have their download to make.</summary>
+    public int AwaitingDownload
+    {
+        get
+        {
+            lock (_gate)
+                return State.Items.Count(item => item.Step is UpgradeStep.Fetching);
+        }
+    }
+
     public PremiumUpgradeView Read()
     {
         PremiumUpgradeView view;
@@ -192,7 +216,8 @@ public sealed class PremiumUpgrade(
             view = new()
             {
                 Available = premium.Audio is PremiumAudio.Premium,
-                Tracks = [.. State.Items],
+                Tracks = [.. State.Items.Select(item => item with { Busy = IsWorked(item) })],
+                Stopped = State.Stopped,
             };
             without = [.. State.WithoutPremium];
         }
@@ -225,10 +250,13 @@ public sealed class PremiumUpgrade(
         lock (_gate)
         {
             var items = State.Items;
+            State.Stopped = null;
 
+            // The last run's summary goes when the next one starts.
             if (!items.Any(item => item.IsActive))
                 items.RemoveAll(item =>
-                    item.Step is UpgradeStep.Done || item.Skip is UpgradeSkip.NoPremium
+                    item.Step is UpgradeStep.Done
+                    || item is { Step: UpgradeStep.Skipped, ResumeAt: null }
                 );
 
             // A track skipped with its new files ready is taken up where it was, counted or not.
@@ -280,16 +308,24 @@ public sealed class PremiumUpgrade(
         {
             var dropped = State
                 .Items.Where(item =>
-                    item.Step is UpgradeStep.Fetching or UpgradeStep.Cutting
-                    && !_running.Contains(item.VideoId)
-                    && !IsAlive(item)
+                    item.Step is UpgradeStep.Fetching
+                    || item.Step is UpgradeStep.Cutting && !IsWorked(item)
                 )
                 .ToArray();
+
+            if (dropped.Length > 0)
+                State.Stopped = new StoppedRun(
+                    State.Items.Count(item => item.Step is UpgradeStep.Done),
+                    State.Items.Count
+                );
 
             foreach (var item in dropped)
             {
                 State.Items.Remove(item);
-                Wipe(item.VideoId);
+
+                // A download in flight wipes its own folder when it comes back.
+                if (!_running.Contains(item.VideoId))
+                    Wipe(item.VideoId);
             }
 
             Write();
@@ -300,10 +336,35 @@ public sealed class PremiumUpgrade(
         return Read();
     }
 
+    public PremiumUpgradeView Retry()
+    {
+        if (premium.Audio is not PremiumAudio.Premium)
+            return Read();
+
+        lock (_gate)
+        {
+            for (var i = 0; i < State.Items.Count; i++)
+                if (State.Items[i] is { Skip: UpgradeSkip.OpenInLive, ResumeAt: { } step } skipped)
+                    State.Items[i] = skipped with
+                    {
+                        Step = step,
+                        Skip = null,
+                        Detail = null,
+                        ResumeAt = null,
+                    };
+
+            Write();
+        }
+
+        Wake();
+
+        return Read();
+    }
+
     /// <summary>Fetches or replaces for the next track that can be taken on; false when none can.</summary>
     public async Task<bool> AdvanceAsync(CancellationToken ct = default)
     {
-        var mayFetch = premium is { Audio: PremiumAudio.Premium, Pause: null };
+        var mayFetch = premium is { Audio: PremiumAudio.Premium, Pause: null } && !HoldsOneAhead();
 
         if (
             Claim(item =>
@@ -334,6 +395,21 @@ public sealed class PremiumUpgrade(
         }
     }
 
+    private bool IsWorked(UpgradeItem item) => _running.Contains(item.VideoId) || IsAlive(item);
+
+    /// <summary>One track is downloaded ahead of the one being cut, and no more.</summary>
+    private bool HoldsOneAhead()
+    {
+        lock (_gate)
+            return State.Items.Any(item => item.Step is UpgradeStep.Cutting && !IsWorked(item));
+    }
+
+    private bool IsWanted(string videoId)
+    {
+        lock (_gate)
+            return State.Items.Any(item => item.VideoId == videoId && item.IsActive);
+    }
+
     /// <summary>The next track waiting for its cut.</summary>
     public UpgradeItem? NextCut()
     {
@@ -356,6 +432,10 @@ public sealed class PremiumUpgrade(
             is not { } item
         )
             return SeparationResult.Canceled("no longer waiting for its cut");
+
+        // The track claimed for the GPU is no longer the one ahead, so the next may be fetched.
+        Work.Wake();
+        Changed?.Invoke();
 
         try
         {
@@ -409,6 +489,13 @@ public sealed class PremiumUpgrade(
                 if (fetched.PausedFor is not null)
                     return false;
 
+                if (!IsWanted(item.VideoId))
+                {
+                    Wipe(item.VideoId);
+
+                    return true;
+                }
+
                 if (fetched.NoPremium is not null)
                 {
                     lock (_gate)
@@ -447,69 +534,56 @@ public sealed class PremiumUpgrade(
             return true;
         }
 
-        if (PlaceSource(upload, source) is { } held2)
-        {
-            Skip(item.VideoId, UpgradeSkip.OpenInLive, held2, UpgradeStep.Fetching);
-
-            return true;
-        }
-
-        if (upload.Files.Count is 0)
-            Finish(item.VideoId);
-        else
-        {
-            Change(
-                item.VideoId,
-                was =>
-                    was with
-                    {
-                        Step = upload.Stems.Count is 0
-                            ? UpgradeStep.Replacing
-                            : UpgradeStep.Cutting,
-                        SourceTarget = null,
-                    }
-            );
-            signals?.Wake(JobStage.Separation);
-        }
+        // The old download stays where it is until the stems are ready to go with it.
+        Change(
+            item.VideoId,
+            was =>
+                was with
+                {
+                    Step = upload.Stems.Count is 0 ? UpgradeStep.Replacing : UpgradeStep.Cutting,
+                }
+        );
+        signals?.Wake(JobStage.Separation);
 
         return true;
     }
 
     /// <summary>
-    /// The new download takes the held one's place, or is held where the track keeps no other source;
-    /// answers why it could not.
+    /// Where the new download goes: the held one's place, or a new held copy where the track keeps no
+    /// other source. Null where there is nothing to put down.
     /// </summary>
-    private string? PlaceSource(BelowPremiumUpload upload, string source)
+    private string? SourceTargetFor(BelowPremiumUpload upload, string source)
+    {
+        // One in the same format is replaced where it is, with the stems.
+        if (upload.HeldSource is { } held)
+            return StemReplacement.IsDone(held) || SameFormat(held, source)
+                ? null
+                : Path.ChangeExtension(held, Path.GetExtension(source));
+
+        // A kept source is the download where one is held in the library, and is replaced with the stems.
+        return
+            upload.Files.Any(file => file.IsVerbatimSource)
+            || workingSet.TryGetSource(upload.TrackKey, out _)
+            ? null
+            : Path.Combine(workingSet.Prepare(upload.TrackKey), Path.GetFileName(source));
+    }
+
+    private static bool SameFormat(string one, string other) =>
+        Path.GetExtension(one).Equals(Path.GetExtension(other), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Puts the staged download in the old one's place, which goes to the Recycle Bin; answers why it could not.</summary>
+    private string? PlaceSource(BelowPremiumUpload upload, string? target)
     {
         var held = upload.HeldSource;
         var key = held is null ? upload.TrackKey : Path.GetFileName(Path.GetDirectoryName(held)!);
-        string target;
 
-        if (held is not null)
+        if (target is null)
         {
-            target = Path.ChangeExtension(held, Path.GetExtension(source));
-
-            if (StemReplacement.IsDone(held))
-            {
+            if (held is not null && StemReplacement.IsDone(held))
                 RecordPremium(key);
 
-                return null;
-            }
-
-            if (StemReplacement.IsHeld(held))
-                return $"{Path.GetFileName(held)} is open";
-        }
-        // A kept source is the download where one is held in the library, and is replaced with the stems.
-        else if (
-            upload.Files.Any(file => file.IsVerbatimSource)
-            || workingSet.TryGetSource(upload.TrackKey, out _)
-        )
             return null;
-        else
-            target = Path.Combine(workingSet.Prepare(upload.TrackKey), Path.GetFileName(source));
-
-        File.Copy(source, target + Incoming, overwrite: true);
-        Change(upload.VideoId, was => was with { SourceTarget = target });
+        }
 
         if (held is not null)
         {
@@ -519,8 +593,6 @@ public sealed class PremiumUpgrade(
             }
             catch (IOException ex)
             {
-                File.Delete(target + Incoming);
-
                 return ex.Message;
             }
         }
@@ -541,7 +613,8 @@ public sealed class PremiumUpgrade(
         if (item.SourceTarget is not { } target || !File.Exists(target + Incoming))
             return;
 
-        if (File.Exists(target))
+        // While the old download is still there, the new one is staged again when its turn to land comes.
+        if (Directory.EnumerateFiles(Path.GetDirectoryName(target)!).Any(SampleFiles.IsAudio))
             File.Delete(target + Incoming);
         else
         {
@@ -697,17 +770,19 @@ public sealed class PremiumUpgrade(
 
     private void Replace(UpgradeItem item)
     {
+        Land(item);
+
+        if (below.Of(item.VideoId) is not { } upload)
+        {
+            Finish(item.VideoId);
+
+            return;
+        }
+
         var replacements = item.Replacing;
 
         if (replacements is null)
         {
-            if (below.Of(item.VideoId) is not { Files.Count: > 0 } upload)
-            {
-                Finish(item.VideoId);
-
-                return;
-            }
-
             replacements =
             [
                 .. upload.Files.Select(file => new Replacement(
@@ -715,10 +790,33 @@ public sealed class PremiumUpgrade(
                     file.IsVerbatimSource ? null : BelowPremium.PresetOf(file)
                 )),
             ];
+
+            // Among them, the held download is put back with the rest if one cannot be replaced.
+            if (
+                upload.HeldSource is { } own
+                && !StemReplacement.IsDone(own)
+                && NewSource(item.VideoId) is { } fetched
+                && SameFormat(own, fetched)
+            )
+                replacements = [.. replacements, new Replacement(own, null)];
         }
 
         var source = NewSource(item.VideoId);
         var stems = NewStems(item.VideoId, replacements.Select(one => one.Preset).OfType<string>());
+
+        // Nothing to put down and no file to replace.
+        if (replacements.Count is 0 && source is null)
+        {
+            if (upload.HeldSource is { } done && StemReplacement.IsDone(done))
+            {
+                RecordPremium(Path.GetFileName(Path.GetDirectoryName(done)!));
+                Finish(item.VideoId);
+            }
+            else
+                Change(item.VideoId, was => was with { Step = UpgradeStep.Fetching });
+
+            return;
+        }
 
         if (source is null || stems is null)
         {
@@ -742,10 +840,7 @@ public sealed class PremiumUpgrade(
             var name = Path.GetFileName(one.Path);
             var audio = AudioFor(one);
 
-            if (
-                !Path.GetExtension(one.Path)
-                    .Equals(Path.GetExtension(audio), StringComparison.OrdinalIgnoreCase)
-            )
+            if (!SameFormat(one.Path, audio))
             {
                 Skip(
                     item.VideoId,
@@ -753,6 +848,7 @@ public sealed class PremiumUpgrade(
                     $"{name} is in another format than the new audio",
                     resumeAt: null
                 );
+                Wipe(item.VideoId);
 
                 return;
             }
@@ -785,7 +881,25 @@ public sealed class PremiumUpgrade(
             return;
         }
 
-        Change(item.VideoId, was => was with { Replacing = replacements });
+        if (upload.HeldSource is { } heldOpen && StemReplacement.IsHeld(heldOpen))
+        {
+            Skip(
+                item.VideoId,
+                UpgradeSkip.OpenInLive,
+                $"{Path.GetFileName(heldOpen)} is open",
+                UpgradeStep.Replacing
+            );
+
+            return;
+        }
+
+        // The new download is copied beside its place before any stem goes, so a full disk stops nothing halfway.
+        var target = SourceTargetFor(upload, source);
+
+        if (target is not null)
+            File.Copy(source, target + Incoming, overwrite: true);
+
+        Change(item.VideoId, was => was with { Replacing = replacements, SourceTarget = target });
 
         if (
             StemReplacement.Apply(
@@ -798,12 +912,23 @@ public sealed class PremiumUpgrade(
         )
         {
             var held = replacements.Any(one => StemReplacement.IsHeld(one.Path));
+
+            if (target is not null)
+                File.Delete(target + Incoming);
+
             Skip(
                 item.VideoId,
                 held ? UpgradeSkip.OpenInLive : UpgradeSkip.Failed,
                 problem,
                 UpgradeStep.Replacing
             );
+
+            return;
+        }
+
+        if (PlaceSource(upload, target) is { } unplaced)
+        {
+            Skip(item.VideoId, UpgradeSkip.OpenInLive, unplaced, UpgradeStep.Replacing);
 
             return;
         }

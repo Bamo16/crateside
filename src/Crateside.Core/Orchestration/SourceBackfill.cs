@@ -68,6 +68,8 @@ public sealed class SourceBackfill(
             if (!TrackKeys.IsVideoId(trackKey))
                 continue;
 
+            var putBack = workingSet.Snapshot(trackKey);
+
             // First, so the janitor reads the folder as joined to the store and not as a judging run's.
             workingSet.Prepare(trackKey);
             workingSet.RecordLeftStaging(trackKey, time.GetUtcNow(), adHoc: true);
@@ -81,7 +83,7 @@ public sealed class SourceBackfill(
             if (download is { IsSuccess: true, Acquisition: { } acquisition })
                 workingSet.SaveAcquisition(trackKey, acquisition);
             else
-                workingSet.Discard(trackKey);
+                putBack();
 
             var result = new BackfillResult(trackKey, download.Error);
 

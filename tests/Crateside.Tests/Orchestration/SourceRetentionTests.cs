@@ -147,6 +147,36 @@ public sealed class SourceRetentionTests : IDisposable
     }
 
     [Fact]
+    public async Task A_failed_backfill_keeps_the_files_the_folder_already_held()
+    {
+        var set = new WorkingSet(Path.Combine(_directory, "working"));
+        var folder = set.Prepare("dQw4w9WgXcQ");
+        string[] held = [Path.Combine(folder, "one.flac"), Path.Combine(folder, "two.flac")];
+
+        foreach (var file in held)
+            File.WriteAllText(file, "x");
+
+        var backfill = new SourceBackfill(
+            TestLedger.Store(),
+            set,
+            new DownloadRunner(
+                new ProcessRunner(),
+                Path.Combine(_directory, "no-such-stemforge.exe")
+            ),
+            TimeProvider.System,
+            new CratesidePaths
+            {
+                StagingFolder = Path.Combine(_directory, "Staging"),
+                LibraryFolder = Path.Combine(_directory, "Library"),
+            }
+        );
+
+        await backfill.RunAsync(["dQw4w9WgXcQ"], ct: TestContext.Current.CancellationToken);
+
+        Assert.Equal(held, Directory.EnumerateFiles(folder).Order());
+    }
+
+    [Fact]
     public void A_library_track_the_ledger_never_judged_still_counts_as_missing_its_source()
     {
         var library = Path.Combine(_directory, "Library");

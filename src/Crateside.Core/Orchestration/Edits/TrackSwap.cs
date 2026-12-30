@@ -149,7 +149,7 @@ public sealed class TrackSwap(
         }
 
         // The retained download is the old upload, and separation prefers it over the URL.
-        workingSet.Discard(trackKey);
+        workingSet.Discard(trackKey, _deletions, "superseded by a source swap");
 
         // The cover and the resolved name belong to the old upload; both are fetched again from the new one.
         covers?.Forget(trackKey);

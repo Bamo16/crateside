@@ -97,7 +97,8 @@ public sealed class PremiumUpgradeTests : IDisposable
         string format,
         string? preset = null,
         double seconds = 0.5,
-        string? title = null
+        string? title = null,
+        string video = Video
     )
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -108,7 +109,7 @@ public sealed class PremiumUpgradeTests : IDisposable
         file.Tag.Comment =
             "stemforge/0.4.0.0"
             + (preset is null ? "" : $" | preset: {preset}")
-            + $" | source: https://music.youtube.com/watch?v={Video}"
+            + $" | source: https://music.youtube.com/watch?v={video}"
             + (format is "" ? "" : $" | format-id: {format}");
         file.Save();
     }
@@ -216,11 +217,12 @@ public sealed class PremiumUpgradeTests : IDisposable
 
         Assert.True(await Upgrade().AdvanceAsync(Ct));
         AssertOldSet();
-        Assert.True(IsPremium(Source));
+        Assert.False(IsPremium(Source));
         Assert.Equal(UpgradeStep.Cutting, Item(Upgrade()).Step);
 
         await Upgrade().CutAsync(Video, Ct);
         AssertOldSet();
+        Assert.False(IsPremium(Source));
         Assert.Equal(UpgradeStep.Replacing, Item(Upgrade()).Step);
 
         Assert.True(await Upgrade().AdvanceAsync(Ct));
@@ -262,10 +264,10 @@ public sealed class PremiumUpgradeTests : IDisposable
     }
 
     [Theory]
-    [InlineData(1)] // the download
+    [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    [InlineData(4)]
+    [InlineData(4)] // the download, which goes with the stems
     public async Task A_stop_between_an_old_file_going_and_the_new_one_landing_is_finished(int at)
     {
         Below();
@@ -294,6 +296,7 @@ public sealed class PremiumUpgradeTests : IDisposable
         await RunAsync(upgrade);
 
         AssertOldSet();
+        Assert.False(IsPremium(Source));
         Assert.Equal(UpgradeSkip.Failed, Item(upgrade).Skip);
 
         _recycles.FailAt = 0;
@@ -336,6 +339,7 @@ public sealed class PremiumUpgradeTests : IDisposable
         await RunAsync(upgrade);
 
         AssertOldSet();
+        Assert.False(IsPremium(Source));
         Assert.Equal(UpgradeSkip.LengthDiffers, Item(upgrade).Skip);
     }
 
@@ -418,11 +422,47 @@ public sealed class PremiumUpgradeTests : IDisposable
         Assert.Empty(upgrade.Stop().Tracks);
 
         AssertOldSet();
+        Assert.False(IsPremium(Source));
+        Assert.False(Directory.Exists(Path.Combine(_paths.PremiumUpgradesFolder, Video)));
         upgrade.Start();
         await RunAsync(upgrade);
         AssertNewSet();
-        // The download already in place is not fetched a second time.
-        Assert.Single(_stemforge.Downloads);
+    }
+
+    [Fact]
+    public async Task One_track_is_downloaded_ahead_of_the_one_being_cut_and_stop_drops_it()
+    {
+        Below();
+        string[] others = [Other, "dQw4w9WgXcQ"];
+
+        foreach (var (id, at) in others.Select((id, at) => (id, at)))
+            Audio(
+                Path.Combine(_paths.WorkingFolder, id, $"Another - Song {at}.wav"),
+                "251",
+                video: id
+            );
+
+        var upgrade = Upgrade();
+        upgrade.Start();
+
+        Assert.True(await upgrade.AdvanceAsync(Ct));
+        // Nothing is being cut, so the one downloaded is the one ahead.
+        while (upgrade.NextCut() is null && await upgrade.AdvanceAsync(Ct)) { }
+        var first = upgrade.NextCut()!.VideoId;
+        _cutter.During = async () =>
+        {
+            while (await upgrade.AdvanceAsync(Ct)) { }
+
+            Assert.Equal(
+                1,
+                upgrade.Read().Tracks.Count(t => t.Step is UpgradeStep.Cutting && !t.Busy)
+                    + upgrade.Read().Tracks.Count(t => t.Step is UpgradeStep.Replacing)
+            );
+            var left = upgrade.Stop().Tracks;
+            Assert.Equal(first, Assert.Single(left, t => t.IsActive).VideoId);
+        };
+
+        await upgrade.CutAsync(first, Ct);
     }
 
     [Fact]
@@ -482,7 +522,9 @@ public sealed class PremiumUpgradeTests : IDisposable
 
         public bool StopAfterOneStem { get; set; }
 
-        public Task<SeparationResult> CutAsync(
+        public Func<Task>? During { get; set; }
+
+        public async Task<SeparationResult> CutAsync(
             string source,
             string into,
             SeparationRecipe recipe,
@@ -493,6 +535,10 @@ public sealed class PremiumUpgradeTests : IDisposable
         {
             Runs++;
             started(4242, DateTimeOffset.UnixEpoch);
+
+            if (During is { } during)
+                await during();
+
             List<string> outputs = [];
 
             foreach (var preset in recipe.Presets)
@@ -506,7 +552,7 @@ public sealed class PremiumUpgradeTests : IDisposable
                     throw new OperationCanceledException("stopped");
             }
 
-            return Task.FromResult(SeparationResult.Succeeded(outputs));
+            return SeparationResult.Succeeded(outputs);
         }
     }
 

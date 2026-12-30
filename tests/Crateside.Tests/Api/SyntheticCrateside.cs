@@ -586,6 +586,8 @@ internal sealed class CannedPremium : IPremiumViewReader
 
 internal sealed class CannedUpgrades : IPremiumUpgrades
 {
+    public PremiumUpgradeView Retry() => Read();
+
     private readonly List<UpgradeItem> _items = [];
 
     public event Action? Changed;

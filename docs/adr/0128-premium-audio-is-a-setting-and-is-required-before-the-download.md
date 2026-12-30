@@ -52,6 +52,16 @@ Measured on Bamo's machine, 2026-12-20:
    for one track or all. Its stems are cut again and replaced where they are, library included, with
    warps (auto warps too), clip starts, marks and tags unchanged. Nothing is measured first.
 8. **Its verdict stays.** Nothing is detected or judged again.
+9. **A run downloads one track ahead of the one being cut**, and the old download is replaced together
+   with the new stems, never before. *Stop* lets the one being cut finish and drops the one ahead. A
+   track that is skipped, stopped or fails holds no new download beside old stems.
+10. **A new track goes ahead of a run on the GPU.**
+11. **A re-judge refused because the upload has no Premium, with the mix gone, offers *Use it anyway***
+    beside the reason. Only parking offered it, and such a track is not parked.
+12. **An added source fetched again later** (*Download the missing ones*) uses the answer already given
+    for that source. Each use of the add form asks again.
+13. **A session that cannot be told signed in from signed out** pauses until a StemForge update or
+    Non-premium. A sign-in checked by hand does not end the pause.
 
 ## Alternatives
 
