@@ -157,12 +157,17 @@ public sealed record VerdictBasis
     /// <summary>The song page's one-line basis.</summary>
     public string Line { get; init; } = string.Empty;
 
+    /// <summary>The verdict reads as not sure wherever it is shown, and its stems go in Key caveat (ADR 0127).</summary>
+    [JsonIgnore]
+    public bool ReadsNotSure =>
+        Confidence is not KeyConfidence.Withheld && (NotSure || (KeptTagged && !YourCall));
+
     /// <summary>The Tracks page's word for the basis; null when the verdict is withheld.</summary>
     public string? Word =>
         Confidence is KeyConfidence.Withheld ? null
         : NotSure ? "your call, not sure"
         : YourCall ? "your call"
-        : KeptTagged ? $"{Grounds}, not sure"
+        : ReadsNotSure ? $"{Grounds}, not sure"
         : Grounds;
 
     private string Grounds =>

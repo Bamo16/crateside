@@ -4,7 +4,8 @@
   write the clip gain as well as the color, in the library too; *Place beat* no longer given since
   [ADR 0054](0054-a-starter-warps-marker-sits-on-a-beat-the-loud-transients-place.md)'s amendment
   of 2026-10-19; *Key caveat* and *Odd bars* also set by a **track mark** the maintainer sets
-  (#128, #86), and *Key caveat* by a verdict whose sections have different centers (2026-10-20)
+  (#128, #86), and *Key caveat* by a verdict whose sections have different centers (2026-10-20) or that
+  reads as not sure ([ADR 0119](0119-a-verdict-shows-what-it-rests-on-and-its-confidence-is-calculated-from-that.md), 2026-12-29)
 - Date: 2026-10-17
 - Amends [ADR 0043](0043-a-borrowed-warp-is-finished-and-says-where-it-came-from.md): crateside
   may rewrite a sidecar the user saved, to set its color and nothing else. Builds
@@ -41,7 +42,7 @@ Live has two places crateside can write to:
 | 3 yellow | Place beat | it holds a tempo-only auto warp *(no longer given from 2026-10-19: there are no tempo-only auto warps. crateside still owns 3, so a stem left in it is taken out)* |
 | 4 green | Warped | it holds a warp the maintainer saved, or one lent from it |
 | 5 blue | Warp by hand | it holds no auto warp: its tempo drifts or is unread |
-| 6 purple | Key caveat | its verdict is modal, LOW or withheld, has sections in different centers, or the maintainer marked the track as changing key |
+| 6 purple | Key caveat | its verdict is modal, LOW or withheld, has sections in different centers, reads as not sure (amended 2026-12-29, #270), or the maintainer marked the track as changing key |
 | 7 gray | Odd bars | the maintainer marked its track as not consistent 4/4: a bar that gains or drops beats, a meter that changes, or a whole track in 3/4 or 6/8 (amended 2026-10-18, #86) |
 
 - **2 to 5 are one per stem, in staging only.** A stem whose sidecar is with Live (#97) keeps the

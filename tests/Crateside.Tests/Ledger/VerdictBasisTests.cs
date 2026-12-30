@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Crateside.Core.Ableton;
 using Crateside.Core.Audit;
 using Crateside.Core.Ledger;
 using Crateside.Core.Orchestration.Verdict;
@@ -321,6 +322,9 @@ public sealed class VerdictBasisTests
         Assert.Equal(tagged, run.HasTaggableKey);
         Assert.Equal(tagged, run.Basis!.KeptTagged);
         Assert.Equal(word, run.Basis.Word);
+        Assert.Equal(tagged, run.Basis.ReadsNotSure);
+        // A kept tag is in Key caveat for reading as not sure, a parked one for being LOW.
+        Assert.Contains(BrowserCollection.KeyCaveat, BrowserCollections.TrackMarksFor(run));
         Assert.Equal(tagged, run.Basis.Line.StartsWith("not sure, ", StringComparison.Ordinal));
         Assert.False(run.NotSure);
         Assert.Equal(DecidedBy.Judge, run.DecidedBy);

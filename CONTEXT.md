@@ -148,8 +148,8 @@ the views, and running the workflow.
   confidence word (page-backed, detectors only, over a dissent, your call; the Tracks page uses the same
   words), with each reading listed under *Why this key*.
 - **Kept tagged** — a verdict that was already tagged and that the calculation now puts below the tag
-  line. It keeps the grade it was tagged under, never parks, and reads as not sure; it is still the judge's
-  or the rules', not a call of the user's ([ADR 0119](docs/adr/0119-a-verdict-shows-what-it-rests-on-and-its-confidence-is-calculated-from-that.md)).
+  line. It keeps the grade it was tagged under, never parks, and reads as not sure, which puts its stems in
+  *Key caveat*; it is still the judge's or the rules', not a call of the user's ([ADR 0119](docs/adr/0119-a-verdict-shows-what-it-rests-on-and-its-confidence-is-calculated-from-that.md)).
 - **Agrees / dissents / unread** — a detector's stance on a verdict's key. A missing reading is unread,
   never a dissent. A **confident dissent** is madmom dissenting at 0.80 or more.
 - **Page tier** — gold, silver or bronze: keydetect-harness's ranking of a page, set by its site and what
@@ -394,7 +394,7 @@ by hand; everything below describes candidates against it.
   default and writes nothing; crateside adds and removes only the numbers mapped
   ([#166](https://github.com/Bamo16/crateside/issues/166)). It puts each staged stem in the one for its warp state (*Auto warp*,
   *Warped*, *Warp by hand*), taken away on import, and every stem of a track whose Key tag
-  may mislead (a second centre counts only once a source, a window or the detectors place it,
+  may mislead or reads as not sure (a not-sure call or a *kept tagged* verdict; a second centre counts only once a source, a window or the detectors place it,
   [ADR 0095](docs/adr/0095-a-second-key-centre-counts-only-when-something-independent-of-the-judge-places-it.md)),
   or that the user marked as changing key, in *Key caveat*. Any number mapped to no meaning is the user's.
   *Odd bars* is every stem of a track the user marked as not consistent 4/4
