@@ -1,7 +1,7 @@
 # 0128 - Premium audio is a setting, and is required before the download
 
-- Status: Accepted. Built: decisions 1 to 13, the pages included. A file that holds a sidecar is
-  replaced only by audio of the same sample count and rate; otherwise the track is skipped.
+- Status: Accepted. Built: decisions 1 to 15, the pages included. Amended 2026-12-30: decision 7
+  measured nothing first; decisions 14 and 15 now do.
 - Date: 2026-12-20
 - For [#272](https://github.com/Bamo16/crateside/issues/272) (require Premium audio, pause on a bad
   session, and bring tracks below it up to it). Needs
@@ -49,7 +49,8 @@ Measured on Bamo's machine, 2026-12-20:
    user's answer.
 7. **A track below Premium is brought up to it by fetching the same video again**, when the user asks,
    for one track or all. Its stems are cut again and replaced where they are, library included, with
-   warps (auto warps too), clip starts, marks and tags unchanged. Nothing is measured first.
+   warps (auto warps too), clip starts, marks and tags unchanged, once decisions 14 and 15 hold for
+   every file.
 8. **Its verdict stays.** Nothing is detected or judged again.
 9. **A run downloads one track ahead of the one being cut**, and the old download is replaced together
    with the new stems, never before. *Stop* lets the one being cut finish and drops the one ahead. A
@@ -63,6 +64,17 @@ Measured on Bamo's machine, 2026-12-20:
     for that source. Each use of the add form asks again.
 13. **A session that cannot be told signed in from signed out** pauses until a StemForge update or
     Non-premium. A sign-in checked by hand does not end the pause.
+14. **A file is replaced only by audio of the same sample count and rate**, with a warp or without.
+    Otherwise the track is skipped, before the cut where the new download already shows it. The held
+    download of a track is exempt: it is crateside's own copy and nothing the user made stands on it.
+15. **A file with a warp is replaced only by audio shown to start where the old does, to within
+    0.5 ms.** Equal length does not prove it. Every 5 s window of the new file is correlated against
+    the second either side of the same moment of the old one, by ADR 0111's correlation and its
+    threshold (a peak 12 times the noise). The track is skipped when:
+    - two confident windows in a row sit on another offset, or more than a tenth of them do;
+    - fewer than three windows, or a quarter of those that are not silent, are confident (all of them
+      in a file with fewer than three). An offset that cannot be measured is never taken for zero, so
+      a silent stem with a warp keeps its old audio.
 
 ## Alternatives
 
@@ -81,7 +93,19 @@ Measured on Bamo's machine, 2026-12-20:
   with no bin or with it turned off, a file larger than the bin): Windows deletes it there for good and
   reports success (measured on a network path, 2026-12-30).
 - A replacement stopped partway is undone at the next start and then made again.
-- Rule 7 rests on two songs. A song whose formats do not line up would keep a warp that is off, with
-  nothing to say so.
+- The 0.5 ms is the step ADR 0111 groups windows by, not a bound on what is audible. The margin
+  around it is wide (measured 2026-12-30): three uploads against their Premium downloads (two from
+  format 251, one from 140) and one drum stem cut from 251 against the same from 774 sat at 0 samples
+  in all 167 windows; 41 library stems (vocals, instrumentals, drums) encoded to 128 kbps AAC or Opus
+  and back all fitted, 1,770 of 1,779 windows at 0 and the rest on a repeat up to a second away. Five
+  stems moved by 1 ms and four pairs of different songs were all refused, with no window at 0. The
+  weakest window peaked at 26 times the noise, against the threshold of 12.
+- A song whose formats do not line up is left below Premium, and the page says which file and by how
+  much.
+- Rule 14 refuses pairs that do line up. YouTube's Opus formats are trimmed to the sample and its AAC
+  ones are padded to a whole frame, so a file from format 251 is a few hundred samples shorter than
+  one from 141: 380 on `FrsOnNxIrg8`, 948 on `nI6GP8wKJ6o`, with both starting at 0. Such a track
+  stays below Premium. Format 140 pads as 141 does (`VlNktqr9cYk`, no difference).
+- Comparing takes about 20 s of CPU for each warped file, after the cut.
 - Rule 8 assumes the detectors read both formats alike. The correlation suggests it; no detector was
   run to confirm it.

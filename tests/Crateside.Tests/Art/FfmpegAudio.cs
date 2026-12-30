@@ -73,6 +73,48 @@ internal static partial class FfmpegAudio
         Assert.True(outcome?.Succeeded, outcome?.StandardError);
     }
 
+    /// <summary>The WAV put through a lossy codec and back, as long as it was; answers where it is.</summary>
+    public static async Task<string> EncodeAsync(
+        string wav,
+        string codec,
+        string container,
+        string bitrate,
+        int frames
+    )
+    {
+        var encoded = $"{wav}.{container}";
+        var back = $"{encoded}.wav";
+        var there = await Run([
+            "-v",
+            "error",
+            "-y",
+            "-i",
+            wav,
+            "-c:a",
+            codec,
+            "-b:a",
+            bitrate,
+            encoded,
+        ]);
+        Assert.True(there?.Succeeded, there?.StandardError);
+        var again = await Run([
+            "-v",
+            "error",
+            "-y",
+            "-i",
+            encoded,
+            "-af",
+            $"aresample=44100,apad,atrim=end_sample={frames}",
+            "-c:a",
+            "pcm_s16le",
+            back,
+        ]);
+        Assert.True(again?.Succeeded, again?.StandardError);
+        File.Delete(encoded);
+
+        return back;
+    }
+
     /// <summary>A JPEG of one color and the given size.</summary>
     public static async Task MakePictureAsync(string path, int width, int height, string color)
     {

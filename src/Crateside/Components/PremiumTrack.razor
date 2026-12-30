@@ -60,7 +60,7 @@ else if (_below is { } below)
     if (Item is { Skip: { } skip } skipped)
     {
         <div class="premium-track">
-            <span>Nothing was changed: @(skip is UpgradeSkip.LengthDiffers ? "the new audio differs in length or sample rate, so a warp could be off on it" : skipped.Detail).</span>
+            <span>Nothing was changed: @(skip is UpgradeSkip.DoesNotLineUp ? $"{skipped.Detail}, so a warp could be off on it" : skipped.Detail).</span>
         </div>
     }
 

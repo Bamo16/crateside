@@ -694,7 +694,8 @@ the Recycle Bin), so an agent sends them only on the user's word. All four answe
   `tracks` it is the other way round: `videoId` is the upload and `trackKey` the track.
 - `available` is `false` with Non-premium chosen: nothing is counted and nothing can be started.
 - `tracks` is the upgrade asked for. `step` is `Fetching`, `Cutting`, `Replacing`, `Done` or
-  `Skipped`. A skipped one has `skip` (`OpenInLive`, `NoPremium`, `LengthDiffers` or `Failed`),
+  `Skipped`. A skipped one has `skip` (`OpenInLive`, `NoPremium`, `LengthDiffers`,
+  `DoesNotLineUp` or `Failed`),
   `detail`, and `resumeAt` when starting again takes it up at that step. `busy` says it is being worked
   on now rather than waiting its turn. A `Done` one has `finishedAt` and `replaced`, the number of
   files it replaced.

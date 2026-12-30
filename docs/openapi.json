@@ -7962,6 +7962,7 @@
           "OpenInLive",
           "NoPremium",
           "LengthDiffers",
+          "DoesNotLineUp",
           "Failed",
           null
         ]

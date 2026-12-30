@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Crateside.Core;
+using Crateside.Core.Beats;
 using Crateside.Core.Ledger;
 using Crateside.Core.Orchestration;
 using Crateside.Core.Orchestration.Download;
@@ -8,7 +9,9 @@ using Crateside.Core.Orchestration.Loop;
 using Crateside.Core.Orchestration.Separation;
 using Crateside.Core.Plans;
 using Crateside.Core.Samples;
+using Crateside.Core.Warps;
 using Crateside.Core.WorkLists;
+using Crateside.Tests.Art;
 using Crateside.Tests.Ledger;
 
 namespace Crateside.Tests.Orchestration.Download;
@@ -33,6 +36,9 @@ public sealed class PremiumUpgradeTests : IDisposable
     private readonly Cutter _cutter = new();
     private readonly Recycles _recycles = new();
     private readonly FakeProcessProbe _probe = new();
+    private readonly WavDecoder _decoder = new();
+    private IAudioDecoder? _decode;
+    private BeatReader? _beats;
     private Func<string, string?>? _refusal;
 
     public PremiumUpgradeTests()
@@ -98,7 +104,9 @@ public sealed class PremiumUpgradeTests : IDisposable
                 },
                 Refusal = path => _refusal?.Invoke(path),
             },
-            _probe
+            _probe,
+            _decode ?? _decoder,
+            beats: _beats
         );
     }
 
@@ -108,11 +116,18 @@ public sealed class PremiumUpgradeTests : IDisposable
         string? preset = null,
         double seconds = 0.5,
         string? title = null,
-        string video = Video
+        string video = Video,
+        int lateBy = 0,
+        string? recording = null,
+        double loud = 1
     )
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        TestWav.Write(path, seconds, _ => 0.1);
+
+        if (recording is not null)
+            File.Copy(recording, path, overwrite: true);
+        else
+            TestWav.Write(path, seconds, at => loud * Noise((int)Math.Round(at * 44100) - lateBy));
 
         using var file = TagLib.File.Create(path);
         file.Tag.Title = title;
@@ -122,6 +137,15 @@ public sealed class PremiumUpgradeTests : IDisposable
             + $" | source: https://music.youtube.com/watch?v={video}"
             + (format is "" ? "" : $" | format-id: {format}");
         file.Save();
+    }
+
+    /// <summary>The recording every file here is of, the same at a sample wherever it is asked for.</summary>
+    private static double Noise(int sample)
+    {
+        var mixed = (uint)sample * 2654435761u;
+        mixed = (mixed ^ (mixed >> 15)) * 2246822519u;
+
+        return ((mixed ^ (mixed >> 13)) / (double)uint.MaxValue - 0.5) * 0.5;
     }
 
     /// <summary>A held download, a staged vocal and a filed instrumental with warps, and a kept source, all below.</summary>
@@ -351,6 +375,260 @@ public sealed class PremiumUpgradeTests : IDisposable
         AssertOldSet();
         Assert.False(IsPremium(Source));
         Assert.Equal(UpgradeSkip.LengthDiffers, Item(upgrade).Skip);
+    }
+
+    [Fact]
+    public async Task A_new_stem_that_starts_later_leaves_the_warped_one_as_it_was()
+    {
+        Below();
+        _cutter.LateBy = 441;
+        var upgrade = Upgrade();
+        upgrade.Start();
+
+        await RunAsync(upgrade);
+
+        AssertOldSet();
+        Assert.False(IsPremium(Source));
+        Assert.Equal(UpgradeSkip.DoesNotLineUp, Item(upgrade).Skip);
+        Assert.Contains("starts 10 ms later than the old", Item(upgrade).Detail);
+        Assert.False(Directory.Exists(Path.Combine(_paths.PremiumUpgradesFolder, Video)));
+    }
+
+    [Fact]
+    public async Task A_warped_stem_with_nothing_to_compare_is_left_as_it_was()
+    {
+        Below();
+        _cutter.Loud = 0;
+        var upgrade = Upgrade();
+        upgrade.Start();
+
+        await RunAsync(upgrade);
+
+        AssertOldSet();
+        Assert.Equal(UpgradeSkip.DoesNotLineUp, Item(upgrade).Skip);
+        Assert.Contains("could not be compared", Item(upgrade).Detail);
+    }
+
+    [Fact]
+    public async Task A_file_with_no_warp_is_not_compared_but_has_to_be_as_long()
+    {
+        Audio(Kept, "251");
+        _stemforge.LateBy = 441;
+        Upgrade().Start();
+        await RunAsync();
+        Assert.True(IsPremium(Kept));
+
+        Audio(Kept, "251", seconds: 0.4);
+        var upgrade = Upgrade();
+        upgrade.Start();
+        await RunAsync(upgrade);
+
+        Assert.False(IsPremium(Kept));
+        Assert.Equal(UpgradeSkip.LengthDiffers, Item(upgrade).Skip);
+        Assert.Contains("Artist - Song.wav", Item(upgrade).Detail);
+    }
+
+    [Fact]
+    public async Task Nothing_is_cut_from_a_download_of_another_length()
+    {
+        Below();
+        _stemforge.Seconds = 0.6;
+        var upgrade = Upgrade();
+        upgrade.Start();
+
+        await RunAsync(upgrade);
+
+        AssertOldSet();
+        Assert.Equal(UpgradeSkip.LengthDiffers, Item(upgrade).Skip);
+        Assert.Equal(0, _cutter.Runs);
+    }
+
+    [Fact]
+    public async Task A_stem_whose_audio_never_reached_the_disk_replaces_nothing_and_is_made_again()
+    {
+        // As a power cut leaves one: tagged, its header giving the whole length, the end missing.
+        Below();
+        File.Delete($"{Staged}.asd");
+        File.Delete($"{Filed}.asd");
+        _decoder.IsCutShort = path => path.Contains("premium-upgrades");
+        var upgrade = Upgrade();
+        upgrade.Start();
+
+        await RunAsync(upgrade);
+
+        AssertOldSet();
+        Assert.Contains("damaged", Item(upgrade).Detail);
+
+        _decoder.IsCutShort = null;
+        upgrade.Start();
+        await RunAsync(upgrade);
+        Assert.All(Files, path => Assert.True(IsPremium(path), path));
+    }
+
+    [Fact]
+    public async Task A_stop_partway_is_undone_even_when_the_record_of_it_is_lost()
+    {
+        Below();
+        Upgrade().Start();
+        _recycles.StopAt = 2;
+        await Assert.ThrowsAsync<OperationCanceledException>(() => RunAsync());
+        _recycles.StopAt = 0;
+        File.WriteAllText(_paths.PremiumUpgradesFile, "{");
+
+        Assert.False(await Upgrade().AdvanceAsync(Ct));
+
+        AssertOldSet();
+        Assert.False(IsPremium(Source));
+        Assert.Empty(Directory.EnumerateFiles(_directory, "*.tmp", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task A_file_filed_away_after_a_stop_is_still_replaced_with_the_rest()
+    {
+        Below();
+        Upgrade().Start();
+        _recycles.StopAt = 1;
+        await Assert.ThrowsAsync<OperationCanceledException>(() => RunAsync());
+        _recycles.StopAt = 0;
+
+        // Filed is the last of the stems, so it was still the old one.
+        var moved = Path.Combine(_paths.LibraryFolder, "Sub", Path.GetFileName(Filed));
+        Directory.CreateDirectory(Path.GetDirectoryName(moved)!);
+        var last = Files.First(path => File.Exists(path) && path != Staged && path != Kept);
+        File.Move(last, moved);
+        File.Move($"{last}.asd", $"{moved}.asd");
+
+        var upgrade = await RunAsync();
+
+        Assert.Equal(UpgradeStep.Done, Item(upgrade).Step);
+        Assert.True(IsPremium(moved));
+        Assert.False(File.Exists(last));
+    }
+
+    [Fact]
+    public async Task A_file_renamed_while_it_is_compared_is_replaced_under_its_new_name()
+    {
+        Below();
+        var renamed = Path.Combine(_paths.StagingFolder, "Artist - New (Vocal - Full).wav");
+        _decoder.Before = path =>
+        {
+            if (path != Staged)
+                return;
+
+            _decoder.Before = null;
+            File.Copy(Staged, renamed);
+            File.Copy($"{Staged}.asd", $"{renamed}.asd");
+            File.Delete($"{Staged}.asd");
+            _decoder.After = () => File.Delete(Staged);
+        };
+        var upgrade = Upgrade();
+        upgrade.Start();
+
+        await RunAsync(upgrade);
+
+        Assert.Equal(UpgradeStep.Done, Item(upgrade).Step);
+        Assert.False(File.Exists(Staged));
+        Assert.True(IsPremium(renamed));
+        Assert.True(IsPremium(Filed));
+    }
+
+    [Fact]
+    public async Task A_file_warped_while_the_others_are_compared_is_compared_too()
+    {
+        Below();
+        _stemforge.LateBy = 441;
+        _decoder.Before = path =>
+        {
+            if (path == Staged)
+                File.WriteAllBytes($"{Kept}.asd", [7]);
+        };
+        var upgrade = Upgrade();
+        upgrade.Start();
+
+        await RunAsync(upgrade);
+
+        AssertOldSet();
+        Assert.Equal(UpgradeSkip.DoesNotLineUp, Item(upgrade).Skip);
+        Assert.Contains("Artist - Song.wav", Item(upgrade).Detail);
+    }
+
+    [Fact]
+    public async Task The_beat_reading_an_auto_warp_stands_on_is_kept_with_nothing_read_again()
+    {
+        Below();
+        _beats = new BeatReader(new Silent());
+        await _beats.MeasureAsync(Source, Ct);
+        await _beats.MeasureAsync(Filed, Ct);
+        Upgrade().Start();
+
+        await RunAsync();
+
+        AssertNewSet();
+        Assert.NotNull(_beats.Read(Source));
+        Assert.NotNull(_beats.Read(Filed));
+    }
+
+    [Theory]
+    [InlineData("aac", "m4a", 0)]
+    [InlineData("libopus", "opus", 0)]
+    [InlineData("aac", "m4a", 882)]
+    public async Task Real_encodings_of_one_recording_fit_and_one_that_starts_late_does_not(
+        string codec,
+        string container,
+        int lateBy
+    )
+    {
+        Assert.SkipUnless(FfmpegAudio.IsAvailable, "ffmpeg is not on PATH");
+
+        var recorded = Path.Combine(_directory, "recorded.wav");
+        var late = Path.Combine(_directory, "late.wav");
+        const int Frames = 20 * 44100;
+        Directory.CreateDirectory(_directory);
+        TestWav.Write(recorded, 20, at => Song((int)Math.Round(at * 44100)));
+        TestWav.Write(late, 20, at => Song((int)Math.Round(at * 44100) - lateBy));
+        var old = await FfmpegAudio.EncodeAsync(recorded, codec, container, "128k", Frames);
+        var made = await FfmpegAudio.EncodeAsync(late, "aac", "m4a", "256k", Frames);
+
+        foreach (
+            var (path, preset) in ((string, string?)[])
+                [(Source, null), (Staged, Vocal), (Filed, Instrumental), (Kept, null)]
+        )
+            Audio(path, "251", preset, recording: old, title: path == Staged ? "My title" : null);
+
+        File.WriteAllBytes($"{Staged}.asd", [1, 2, 3]);
+        File.WriteAllBytes($"{Filed}.asd", [4, 5, 6]);
+        _decode = new FfmpegAudioDecoder();
+        _stemforge.Recording = _cutter.Recording = made;
+        var upgrade = Upgrade();
+        upgrade.Start();
+
+        await RunAsync(upgrade);
+
+        if (lateBy is 0)
+            AssertNewSet();
+        else
+        {
+            AssertOldSet();
+            Assert.Contains("starts 20 ms later", Item(upgrade).Detail);
+        }
+    }
+
+    /// <summary>Struck chords over a noise burst on every beat, so an encoder has something to spend its bits on.</summary>
+    private static double Song(int sample)
+    {
+        if (sample < 0)
+            return 0;
+
+        var at = sample / 44100.0;
+        var beat = (int)(at / 0.5);
+        var since = at - beat * 0.5;
+        var pitch = 110 * Math.Pow(2, (beat * 5 % 12) / 12.0);
+        var chord =
+            Math.Sin(2 * Math.PI * pitch * at)
+            + Math.Sin(2 * Math.PI * pitch * 2.52 * at)
+            + Math.Sin(2 * Math.PI * pitch * 5.98 * at);
+
+        return 0.12 * chord * Math.Exp(-3 * since) + Noise(sample) * Math.Exp(-30 * since);
     }
 
     [Fact]
@@ -666,6 +944,14 @@ public sealed class PremiumUpgradeTests : IDisposable
 
         public double Seconds { get; set; } = 0.5;
 
+        /// <summary>Samples of the recording's own start that come late in every stem.</summary>
+        public int LateBy { get; set; }
+
+        public double Loud { get; set; } = 1;
+
+        /// <summary>A WAV every stem is a copy of, instead of one made here.</summary>
+        public string? Recording { get; set; }
+
         public bool StopAfterOneStem { get; set; }
 
         /// <summary>Writes every stem and then fails, as a full disk can.</summary>
@@ -694,7 +980,7 @@ public sealed class PremiumUpgradeTests : IDisposable
             {
                 var name = preset is "vocal_full" ? Vocal : Instrumental;
                 var path = Path.Combine(into, $"Song ({name}).wav");
-                Audio(path, "141", name, Seconds);
+                Audio(path, "141", name, Seconds, lateBy: LateBy, recording: Recording, loud: Loud);
                 outputs.Add(path);
 
                 if (StopAfterOneStem)
@@ -707,6 +993,52 @@ public sealed class PremiumUpgradeTests : IDisposable
         }
     }
 
+    /// <summary>Reads the 16-bit WAV files made here, with no ffmpeg to be installed.</summary>
+    private sealed class WavDecoder : IAudioDecoder
+    {
+        /// <summary>Runs before a file is read, for what happens while the audio is compared.</summary>
+        public Action<string>? Before { get; set; }
+
+        public Func<string, bool>? IsCutShort { get; set; }
+
+        /// <summary>Runs once, after the file has been read.</summary>
+        public Action? After { get; set; }
+
+        public Task<DecodedAudio?> DecodeAsync(string path, CancellationToken ct = default)
+        {
+            Before?.Invoke(path);
+
+            var bytes = File.ReadAllBytes(path);
+            var at = bytes.AsSpan().IndexOf("data"u8);
+            var length = Math.Min(BitConverter.ToInt32(bytes, at + 4), bytes.Length - at - 8);
+            var samples = new float[length / (IsCutShort?.Invoke(path) is true ? 4 : 2)];
+
+            for (var i = 0; i < samples.Length; i++)
+                samples[i] = BitConverter.ToInt16(bytes, at + 8 + i * 2) / 32768f;
+
+            After?.Invoke();
+            After = null;
+
+            return Task.FromResult<DecodedAudio?>(new DecodedAudio(samples, 1, 44100));
+        }
+    }
+
+    private sealed class Silent : IProcessRunner
+    {
+        public Task<ProcessOutcome> RunAsync(
+            ProcessRequest request,
+            CancellationToken ct = default
+        ) =>
+            Task.FromResult(
+                new ProcessOutcome
+                {
+                    ExitCode = 0,
+                    StandardOutput = string.Empty,
+                    StandardError = string.Empty,
+                }
+            );
+    }
+
     private sealed class Stemforge : IProcessRunner
     {
         public List<ProcessRequest> Downloads { get; } = [];
@@ -714,6 +1046,12 @@ public sealed class PremiumUpgradeTests : IDisposable
         public (string Status, string Check)? Refusal { get; set; }
 
         public bool Interrupt { get; set; }
+
+        public double Seconds { get; set; } = 0.5;
+
+        public int LateBy { get; set; }
+
+        public string? Recording { get; set; }
 
         public Task<ProcessOutcome> RunAsync(ProcessRequest request, CancellationToken ct = default)
         {
@@ -767,7 +1105,7 @@ public sealed class PremiumUpgradeTests : IDisposable
                     1
                 );
 
-            Audio(path, "141");
+            Audio(path, "141", seconds: Seconds, lateBy: LateBy, recording: Recording);
 
             return Says(new[] { new { succeeded = true, path } });
         }

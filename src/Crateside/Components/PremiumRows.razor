@@ -157,7 +157,7 @@
                     {
                         <span class="status">
                             <a href="@($"song/{Uri.EscapeDataString(track.TrackKey)}")">@track.Title</a>
-                            @if (group.Key is UpgradeSkip.OpenInLive or UpgradeSkip.Failed && track.Detail is { } detail)
+                            @if (group.Key is not UpgradeSkip.NoPremium && track.Detail is { } detail)
                             {
                                 <text> · @detail</text>
                             }
@@ -221,6 +221,7 @@
             UpgradeSkip.OpenInLive => "Open in Live",
             UpgradeSkip.NoPremium => "No Premium on the upload",
             UpgradeSkip.LengthDiffers => "Not the same length",
+            UpgradeSkip.DoesNotLineUp => "Does not line up",
             _ => "Failed",
         };
 
@@ -229,7 +230,8 @@
         {
             UpgradeSkip.OpenInLive => "None of their files were replaced; the new stems are cut and waiting. Close the sets in Live, then try again; the GPU is not needed.",
             UpgradeSkip.NoPremium => "Left as they were, and out of the count from now on.",
-            UpgradeSkip.LengthDiffers => "Left as they were: the new audio differs in length or sample rate, so a warp could be off on it.",
+            UpgradeSkip.LengthDiffers => "Left as they were: the new audio differs from the old in length or sample rate.",
+            UpgradeSkip.DoesNotLineUp => "Left as they were: a warp made on the old audio could be off on the new.",
             _ => "Left as it was, and still in the count.",
         };
 

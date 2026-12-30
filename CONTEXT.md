@@ -679,7 +679,8 @@ it. The two run types below are named after which of **evidence** and **verdict*
   141 or 774. A file that records no format is not below it, nor is an **added source**.
 - **Get premium audio** — the user's request to bring one track, or all below Premium, up to it:
   the same upload fetched again, its stems cut again, and each file replaced where it is, the old
-  one going to the Recycle Bin. Not a **swap**, which changes the upload.
+  one going to the Recycle Bin. A track whose new audio differs in length, or starts elsewhere
+  under a warp, is skipped whole. Not a **swap**, which changes the upload.
 - **Waiting on YouTube** — what a download held up by a **download pause** is called where its
   track or line is shown. It is not queued, parked or failed.
 - **YouTube session** — the sign-in StemForge reads from the user's browser cookies. *Good*

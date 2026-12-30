@@ -48,8 +48,10 @@ The Collections below are written only for a meaning mapped to a number in Setti
   to an auto warp.
 - **Get premium audio keeps the auto warp** ([ADR 0128](adr/0128-premium-audio-is-a-setting-and-is-required-before-the-download.md)):
   the same video is fetched again and each stem replaced where it is, its sidecar untouched. No
-  auto warp is made anew. Where a new stem differs in sample count or rate from the warped one, the
-  track is skipped and the old stems stay.
+  auto warp is made anew: the beat reading of each replaced file is kept for the new audio
+  (`BeatReader.Replaced`), so the pass over staging finds the same grid. Where a new file differs in
+  sample count or rate, or a warped one's new audio is not shown to start where the old does, the
+  track is skipped and the old files stay.
 - **At handoff**, while the stems are still in the working set (`HandoffSidecars`). Each sidecar is
   written as its stem lands in staging, so a stem never sits there unanalyzed.
 - **Over staging when Staging or the library changes, and every ten minutes besides**

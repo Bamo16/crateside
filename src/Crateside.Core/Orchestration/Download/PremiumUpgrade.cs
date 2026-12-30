@@ -1,12 +1,15 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Crateside.Core.Ableton;
+using Crateside.Core.Beats;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Loop;
 using Crateside.Core.Orchestration.Separation;
 using Crateside.Core.Plans;
 using Crateside.Core.Samples;
+using Crateside.Core.SourceOffsets;
 using Crateside.Core.Staging;
+using Crateside.Core.Warps;
 
 namespace Crateside.Core.Orchestration.Download;
 
@@ -38,8 +41,11 @@ public enum UpgradeSkip
     /// <summary>The upload offers no Premium audio, and is left out from now on.</summary>
     NoPremium,
 
-    /// <summary>A new stem differs in length or rate from the one holding a warp, which could be off on it.</summary>
+    /// <summary>A new file differs in length or rate from the old one.</summary>
     LengthDiffers,
+
+    /// <summary>The new audio starts at another moment than the audio a warp was made on, or could not be shown to start at the same one.</summary>
+    DoesNotLineUp,
 
     Failed,
 }
@@ -207,11 +213,13 @@ public sealed class PremiumUpgrade(
     Ledger.LedgerStore ledger,
     DeletionLog deletions,
     IProcessProbe probe,
+    IAudioDecoder decoder,
     ISetLinks? sets = null,
     StageSignals? signals = null,
     TimeProvider? time = null,
     StageHub? hub = null,
-    DrainControl? separation = null
+    DrainControl? separation = null,
+    BeatReader? beats = null
 ) : IPremiumUpgrades
 {
     private const string Incoming = ".premium-new.tmp";
@@ -220,6 +228,7 @@ public sealed class PremiumUpgrade(
     private readonly Lock _gate = new();
     private readonly HashSet<string> _running = new(StringComparer.Ordinal);
     private PremiumUpgradeState? _state;
+    private bool _undone;
 
     /// <summary>Wakes the loop that fetches and replaces.</summary>
     public DrainSignal Work { get; } = new();
@@ -406,6 +415,21 @@ public sealed class PremiumUpgrade(
     /// <summary>Fetches or replaces for the next track that can be taken on; false when none can.</summary>
     public async Task<bool> AdvanceAsync(CancellationToken ct = default)
     {
+        if (!_undone)
+        {
+            StemReplacement.RestoreAll(
+                [
+                    paths.StagingFolder,
+                    paths.LibraryFolder,
+                    paths.StemsKeyIdentified,
+                    paths.StemsUnresolvedKey,
+                    paths.WorkingFolder,
+                ],
+                KeepBeats
+            );
+            _undone = true;
+        }
+
         var mayFetch = premium is { Audio: PremiumAudio.Premium, Pause: null } && !HoldsOneAhead();
 
         if (
@@ -421,7 +445,7 @@ public sealed class PremiumUpgrade(
             if (item.Step is UpgradeStep.Fetching)
                 return await FetchAsync(item, ct);
 
-            Replace(item);
+            await ReplaceAsync(item, ct);
 
             return true;
         }
@@ -641,6 +665,12 @@ public sealed class PremiumUpgrade(
 
         File.Move(target + Incoming, target, overwrite: true);
 
+        if (held is not null)
+        {
+            beats?.Moved(held, target);
+            KeepBeats(target);
+        }
+
         if (held is null)
             workingSet.RecordLeftStaging(key, _time.GetUtcNow(), adHoc: true);
 
@@ -715,6 +745,18 @@ public sealed class PremiumUpgrade(
                 return Fail(item.VideoId, $"StemForge cannot be asked for {name}");
 
             presets.Add(id);
+        }
+
+        // A stem is as long as what it is cut from, so a track that would be skipped is not cut first.
+        if (
+            StemReplacement.Shape(source) is { } shape
+            && upload.Files.FirstOrDefault(file => StemReplacement.Shape(file.Path) != shape)
+                is { } other
+        )
+        {
+            SkipForLength(item.VideoId, other.Path);
+
+            return SeparationResult.Canceled("the new audio differs in length");
         }
 
         if (NewStems(upload) is { } ready)
@@ -815,11 +857,11 @@ public sealed class PremiumUpgrade(
         return found;
     }
 
-    private void Replace(UpgradeItem item)
+    private async Task ReplaceAsync(UpgradeItem item, CancellationToken ct)
     {
         // A stop partway is undone first, so every file is where it was before anything is looked at.
         if (item.Replacing is { } begun)
-            StemReplacement.Restore(begun);
+            StemReplacement.Restore(begun, KeepBeats);
 
         Land(item);
 
@@ -830,32 +872,21 @@ public sealed class PremiumUpgrade(
             return;
         }
 
-        IReadOnlyList<Replacement>? replacements = item.Replacing is { } listed
-            ? [.. listed.Where(one => File.Exists(one.Path))]
-            : null;
+        var source = NewSource(item.VideoId);
+        var replacements = FilesOf(upload, source);
 
-        if (replacements is null)
-        {
+        // A file moved since the list was made is in the new one, under the name it has now.
+        if (item.Replacing is { } listed)
             replacements =
             [
-                .. upload.Files.Select(file => new Replacement(
-                    file.Path,
-                    file.IsVerbatimSource ? null : BelowPremium.PresetOf(file)
-                )),
+                .. listed
+                    .Where(one => File.Exists(one.Path))
+                    .UnionBy(replacements, one => one.Path, StringComparer.OrdinalIgnoreCase),
             ];
 
-            // Among them, the held download is put back with the rest if one cannot be replaced.
-            if (
-                upload.HeldSource is { } own
-                && !StemReplacement.IsDone(own)
-                && NewSource(item.VideoId) is { } fetched
-                && SameFormat(own, fetched)
-            )
-                replacements = [.. replacements, new Replacement(own, null)];
-        }
-
-        var source = NewSource(item.VideoId);
-        var stems = NewStems(item.VideoId, replacements.Select(one => one.Preset).OfType<string>());
+        var stems = upload.Stems.All(stem => BelowPremium.PresetOf(stem) is not null)
+            ? NewStems(item.VideoId, replacements.Select(one => one.Preset).OfType<string>())
+            : null;
 
         // Nothing to put down and no file to replace.
         if (replacements.Count is 0 && source is null)
@@ -874,7 +905,7 @@ public sealed class PremiumUpgrade(
         if (source is null || stems is null)
         {
             // Nothing to finish a half-done replacement with, so the old files go back first.
-            StemReplacement.Restore(replacements);
+            StemReplacement.Restore(replacements, KeepBeats);
             var back = source is null ? UpgradeStep.Fetching : UpgradeStep.Cutting;
             Change(item.VideoId, was => was with { Step = back, Replacing = null });
             signals?.Wake(JobStage.Separation);
@@ -884,21 +915,18 @@ public sealed class PremiumUpgrade(
 
         string AudioFor(Replacement one) => one.Preset is { } preset ? stems[preset] : source;
 
-        foreach (
-            var one in replacements.Where(one =>
-                File.Exists(one.Path) && !StemReplacement.IsDone(one.Path)
-            )
-        )
-        {
-            var name = Path.GetFileName(one.Path);
-            var audio = AudioFor(one);
+        var pending = replacements
+            .Where(one => File.Exists(one.Path) && !StemReplacement.IsDone(one.Path))
+            .ToArray();
 
-            if (!SameFormat(one.Path, audio))
+        foreach (var one in pending)
+        {
+            if (!SameFormat(one.Path, AudioFor(one)))
             {
                 Skip(
                     item.VideoId,
                     UpgradeSkip.Failed,
-                    $"{name} is in another format than the new audio",
+                    $"{Path.GetFileName(one.Path)} is in another format than the new audio",
                     resumeAt: null
                 );
                 Wipe(item.VideoId);
@@ -906,45 +934,61 @@ public sealed class PremiumUpgrade(
                 return;
             }
 
-            // A warp is carried over only onto audio of the very same length and rate.
+            // The held download is no file of the user's, and nothing they made stands on it alone.
             if (
-                File.Exists(StemFileName.AnalysisFor(one.Path))
+                one.Path != upload.HeldSource
                 && (
                     StemReplacement.Shape(one.Path) is not { } old
-                    || StemReplacement.Shape(audio) != old
+                    || StemReplacement.Shape(AudioFor(one)) != old
                 )
             )
             {
+                SkipForLength(item.VideoId, one.Path);
+
+                return;
+            }
+        }
+
+        if (SkipIfOpen(item, upload, replacements))
+            return;
+
+        var seen = pending.Select(one => FileStamp.Of(one.Path)).ToArray();
+        var warped = pending.Where(IsWarped).ToArray();
+
+        foreach (var audio in stems.Values.Append(source).Distinct())
+            if (!await IsWholeAsync(audio, ct))
+            {
                 Skip(
                     item.VideoId,
-                    UpgradeSkip.LengthDiffers,
-                    $"the new audio for {name} differs in length or sample rate",
+                    UpgradeSkip.Failed,
+                    $"the new audio in {Path.GetFileName(audio)} is damaged, and will be made again",
+                    UpgradeStep.Fetching
+                );
+                Wipe(item.VideoId);
+
+                return;
+            }
+
+        foreach (var one in warped)
+            if (await MisalignmentAsync(one.Path, AudioFor(one), ct) is { } off)
+            {
+                Skip(
+                    item.VideoId,
+                    UpgradeSkip.DoesNotLineUp,
+                    $"the new audio for {Path.GetFileName(one.Path)} {off}",
                     resumeAt: null
                 );
                 Wipe(item.VideoId);
 
                 return;
             }
-        }
 
-        if (OpenSetUsing(replacements) is { } open)
-        {
-            Skip(item.VideoId, UpgradeSkip.OpenInLive, open, UpgradeStep.Replacing);
-
+        // Comparing takes a while: what was moved, changed or warped meanwhile is looked at again.
+        if (seen.Any(file => file is not { Holds: true }) || pending.Except(warped).Any(IsWarped))
             return;
-        }
 
-        if (upload.HeldSource is { } heldOpen && StemReplacement.IsHeld(heldOpen))
-        {
-            Skip(
-                item.VideoId,
-                UpgradeSkip.OpenInLive,
-                $"{Path.GetFileName(heldOpen)} is open",
-                UpgradeStep.Replacing
-            );
-
+        if (SkipIfOpen(item, upload, replacements))
             return;
-        }
 
         // The new download is copied beside its place before any stem goes, so a full disk stops nothing halfway.
         var target = SourceTargetFor(upload, source);
@@ -975,7 +1019,8 @@ public sealed class PremiumUpgrade(
                 replacements,
                 AudioFor,
                 Path.Combine(Folder(item.VideoId), "tagging"),
-                deletions
+                deletions,
+                KeepBeats
             ) is
             { } problem
         )
@@ -1002,7 +1047,82 @@ public sealed class PremiumUpgrade(
             return;
         }
 
+        beats?.Save();
         Finish(item.VideoId);
+    }
+
+    /// <summary>The files to replace, the held download among them so it is put back with the rest if one cannot be.</summary>
+    private static IReadOnlyList<Replacement> FilesOf(BelowPremiumUpload upload, string? source)
+    {
+        IEnumerable<Replacement> files = upload.Files.Select(file => new Replacement(
+            file.Path,
+            file.IsVerbatimSource ? null : BelowPremium.PresetOf(file)
+        ));
+
+        return
+            upload.HeldSource is { } own
+            && !StemReplacement.IsDone(own)
+            && source is not null
+            && SameFormat(own, source)
+            ? [.. files, new Replacement(own, null)]
+            : [.. files];
+    }
+
+    private static bool IsWarped(Replacement one) =>
+        File.Exists(StemFileName.AnalysisFor(one.Path));
+
+    /// <summary>Whether the audio decodes to the length its header gives, which a file a power cut left does not.</summary>
+    private async Task<bool> IsWholeAsync(string audio, CancellationToken ct) =>
+        await decoder.DecodeAsync(audio, ct) is { } decoded
+        && StemReplacement.Shape(audio) is { Frames: var frames }
+        && decoded.Frames == frames;
+
+    /// <summary>Why the warp made on the old audio may be off on the new, or null when it fits.</summary>
+    private async Task<string?> MisalignmentAsync(string old, string made, CancellationToken ct)
+    {
+        if (
+            await decoder.DecodeAsync(old, ct) is not { } before
+            || await decoder.DecodeAsync(made, ct) is not { } after
+        )
+            return StartCheck.Unmeasured;
+
+        return await Task.Run(() => StartCheck.Refusal(before, after, ct), ct);
+    }
+
+    /// <summary>The verdict stays, and so does the reading the auto warps stand on: nothing is detected again (ADR 0128).</summary>
+    private void KeepBeats(string path) => beats?.Replaced(path);
+
+    private void SkipForLength(string videoId, string path)
+    {
+        Skip(
+            videoId,
+            UpgradeSkip.LengthDiffers,
+            $"the new audio for {Path.GetFileName(path)} differs in length or sample rate",
+            resumeAt: null
+        );
+        Wipe(videoId);
+    }
+
+    private bool SkipIfOpen(
+        UpgradeItem item,
+        BelowPremiumUpload upload,
+        IReadOnlyList<Replacement> replacements
+    )
+    {
+        var open =
+            OpenSetUsing(replacements)
+            ?? (
+                upload.HeldSource is { } held && StemReplacement.IsHeld(held)
+                    ? $"{Path.GetFileName(held)} is open"
+                    : null
+            );
+
+        if (open is null)
+            return false;
+
+        Skip(item.VideoId, UpgradeSkip.OpenInLive, open, UpgradeStep.Replacing);
+
+        return true;
     }
 
     /// <summary>Live does not always hold a file of the set it has open, so the set is asked too.</summary>
