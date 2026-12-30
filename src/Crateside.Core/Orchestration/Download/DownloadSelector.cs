@@ -88,7 +88,9 @@ public sealed class DownloadSelector(
         var audio = AudioCandidates(view)
             .Where(item => WhyNotAudio(item) is SkipCause.DownloadsPaused)
             .Select(item => item.TrackKey);
+        // A source that waits for the user's answer is not waiting on YouTube.
         var added = MissingAdded(view)
+            .Where(source => source.Added.AsOffered || !AwaitsAnswer(source.Added.TrackKey))
             .Where(source =>
                 WhyNotEligible(source.Added.TrackKey, source.Added.WatchUrl)
                 is SkipCause.DownloadsPaused

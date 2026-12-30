@@ -73,6 +73,7 @@
             @if (Row.Acquisition is { NothingFetched: true } refused)
             {
                 <strong>This upload has no Premium audio, so nothing was downloaded.</strong>
+                @(" ")
                 @(refused.PremiumStatus is PremiumStatus.NoPremiumLadder
                     ? "It is a video upload rather than a YouTube Music track. If a song version exists, swapping to it gets better audio than anything separation can recover."
                     : "It offers nothing better than its freely available formats. Your sign-in has Premium, so nothing is wrong there.")

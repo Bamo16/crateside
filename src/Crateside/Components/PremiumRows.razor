@@ -159,7 +159,7 @@
                             <a href="@($"song/{Uri.EscapeDataString(track.TrackKey)}")">@track.Title</a>
                             @if (group.Key is UpgradeSkip.OpenInLive or UpgradeSkip.Failed && track.Detail is { } detail)
                             {
-                                <text>· @detail</text>
+                                <text> · @detail</text>
                             }
                         </span>
                     }
