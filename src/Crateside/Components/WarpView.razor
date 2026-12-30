@@ -47,7 +47,7 @@
     </div>
 }
 
-@if (_group is { } disk && (disk.Stems.Count > 0 || (Row.HasUpload && Judge.Value.IsConfigured)))
+@if (_group is { } disk && (disk.Stems.Count > 0 || Row.HasUpload))
 {
     var group = Drawn(disk);
     var wording = Wording(group);
@@ -57,10 +57,24 @@
     <section class="warp" id="warp-view" @ref="_section" @onkeydown="OnKey"
              data-editing="@(_editing ? "true" : "false")" data-asking="@(_asking is not Ask.None ? "true" : "false")">
         <div class="head">
-            <span class="section-label">@(group.Stems.Count > 0 ? "Warp" : "Judge")</span>
+            <span class="section-label">@(group.Stems.Count > 0 ? "Warp" : "Source")</span>
             @if (group.Stems.Count > 0)
             {
                 <span class="group-line @(group.OnTheirOwn.Any() ? "loud" : null)">@GroupLine(group, wording)</span>
+            }
+            else if (group.Seconds > 0)
+            {
+                <span class="group-line">the full mix@(Run?.Windows is { Count: > 0 } read ? $" · {JudgeText.Windows(read)}" : null)</span>
+            }
+            else
+            {
+                <span class="group-line">
+                    the mix is not on disk @(Run is null ? "yet" : "any more")
+                    @if (Run?.Windows is { Count: > 0 } gone)
+                    {
+                        <text> · its <a href="@($"song/{Uri.EscapeDataString(Row.TrackKey)}#windows")">@("window".ToQuantity(gone.Count)) @(gone.Count is 1 ? "is" : "are") in Evidence ↓</a></text>
+                    }
+                </span>
             }
             @if (Row.HasUpload && Judge.Value.IsConfigured && _form is null && BarRun is not { IsRunning: true } && _phase is Phase.Idle)
             {
@@ -146,7 +160,7 @@
                 }
                 <div class="range-row add">
                     <span></span>
-                    <button class="add-line" @onclick="form.Add">+ another range <span class="faint">@(group.Stems.Count > 0 ? "· or drag on the ruler below" : null)</span></button>
+                    <button class="add-line" @onclick="form.Add">+ another range <span class="faint">· or drag on the ruler below</span></button>
                 </div>
                 <div class="hear">
                     <span></span>
@@ -457,21 +471,7 @@
                     }
                     @if (_form is { } dragged)
                     {
-                        @foreach (var (line, index) in dragged.Lines.Select((line, index) => (line, index)))
-                        {
-                            @if (dragged.Window(line, group) is { } window)
-                            {
-                                var (left, right) = (X(window.Start, from, to), X(window.End, from, to));
-                                @if (left is >= 0 and <= 100)
-                                {
-                                    <span class="edge" style="left: @P(left)%" data-line="@index" data-side="start" data-fixed="@F(right / 100)"></span>
-                                }
-                                @if (right is >= 0 and <= 100)
-                                {
-                                    <span class="edge" style="left: @P(right)%" data-line="@index" data-side="end" data-fixed="@F(left / 100)"></span>
-                                }
-                            }
-                        }
+                        @RangeEdges(dragged, group, from, to)
                     }
                 </div>
 
@@ -803,6 +803,57 @@
 
             <WarpMenu Grid="_gridDensity" />
         }
+        else if (group.Seconds > 0)
+        {
+            var bands = Bands(group);
+
+            <div class="grid source">
+                <span class="gutter faint ruler-gutter">
+                    <span>Time</span>
+                    @if (_form is not null)
+                    {
+                        <span class="drag-hint">drag here to add a range</span>
+                    }
+                </span>
+                <div class="ruler @(_form is not null ? "dragging" : null)"
+                     data-snaps="@(_form is null ? null : string.Join(',', SnapBounds(group, from, to).Select(F)))">
+                    <div class="seek-row"></div>
+                    @BandsIn(bands, from, to, tags: true)
+                    @for (var at = 0d; at < to; at += 30)
+                    {
+                        <span class="tick numbered" style="left: @P(X(at, from, to))%"></span>
+                        <span class="mono source-time @(at % 60 is 0 ? null : "half")" style="left: @P(X(at, from, to))%">@TempoFormat.Clock(at)</span>
+                    }
+                    @if (_form is { } dragged)
+                    {
+                        @RangeEdges(dragged, group, from, to)
+                    }
+                </div>
+
+                <div class="lane" data-source-wave>
+                    <span class="gutter lane-gutter">
+                        <span class="name">Mix</span>
+                        <span class="sub">what the stems will be cut from</span>
+                    </span>
+                    <div class="plot">
+                        <canvas class="source-wave" aria-hidden="true"></canvas>
+                        <span class="reading-mix" data-reading>● reading the mix…</span>
+                        @BandsIn(bands, from, to, tags: false)
+                    </div>
+                </div>
+
+                <KeyLane Run="Run" BeforeStems="true" Seconds="group.Seconds" From="from" To="to" Bands="BandsIn(bands, from, to, tags: false)"
+                         SelectedSection="SelectedSection" SelectedSectionChanged="SelectedSectionChanged" />
+
+                <WarpField />
+            </div>
+
+            @if (OpenReading is { } open)
+            {
+                <WindowDrawer Run="Run!" Reading="open.Reading" Index="open.Index" Span="@DrawerSpan(group, open.Reading.Window)"
+                              At="WindowCenter(group, open.Reading.Window)" OnClose="() => _openWindow = null" OnStep="StepWindow" />
+            }
+        }
     </section>
 }
 
@@ -906,7 +957,11 @@
 
     /// <param name="Line">The form's line the band is drawn for, which a drag on the ruler moves.</param>
     /// <param name="Window">The recorded window the band is drawn for, whose tag opens its drawer.</param>
-    private sealed record Band(double Start, double End, string Tag, string Style, int? Line = null, int? Window = null);
+    private sealed record Band(double Start, double End, string Tag, string Style, int? Line = null, int? Window = null)
+    {
+        public string? Title { get; init; }
+    }
+
 
     private (WindowReading Reading, int Index)? OpenReading =>
         _form is null && _openWindow is { } index && Run?.Readings is { } readings && index < readings.Count
@@ -1082,6 +1137,23 @@
             ];
         }
 
+        // Before stems a tag holds the label alone and its title adds the span.
+        if (group.Stems.Count is 0)
+            return
+            [
+                .. Run?.Readings.Select((reading, index) =>
+                {
+                    var window = reading.Window;
+                    var yours = window.AskedBy is WindowAsker.User;
+                    var label = window.Label ?? (yours ? "Window" : "Asked for");
+
+                    return new Band(window.Start, window.End, label, yours ? "yours" : "judge", Window: index)
+                    {
+                        Title = $"{label} · {JudgeText.Time(window)}",
+                    };
+                }) ?? [],
+            ];
+
         return
         [
             .. Run?.Readings.Select((reading, index) =>
@@ -1099,6 +1171,26 @@
         ];
     }
 
+    /// <summary>The two edges of each range the form holds, which a drag on the ruler moves.</summary>
+    private RenderFragment RangeEdges(BarForm form, WarpGroup group, double from, double to) =>
+        @<text>
+            @foreach (var (line, index) in form.Lines.Select((line, index) => (line, index)))
+            {
+                @if (form.Window(line, group) is { } window)
+                {
+                    var (left, right) = (X(window.Start, from, to), X(window.End, from, to));
+                    @if (left is >= 0 and <= 100)
+                    {
+                        <span class="edge" style="left: @P(left)%" data-line="@index" data-side="start" data-fixed="@F(right / 100)"></span>
+                    }
+                    @if (right is >= 0 and <= 100)
+                    {
+                        <span class="edge" style="left: @P(right)%" data-line="@index" data-side="end" data-fixed="@F(left / 100)"></span>
+                    }
+                }
+            }
+        </text>;
+
     private RenderFragment BandsIn(IReadOnlyList<Band> bands, double from, double to, bool tags) =>
         @<text>
             @foreach (var band in bands)
@@ -1109,11 +1201,11 @@
                     <div class="jband @band.Style @(band.Window is { } window && window == _openWindow ? "open" : null) @(X(band.Start, from, to) < 0 ? "open-left" : null) @(X(band.End, from, to) > 100 ? "open-right" : null)" style="left: @P(left)%; width: @P(right - left)%" data-line="@band.Line">
                         @if (tags && band.Window is { } opens)
                         {
-                            <button class="mono jtag" aria-expanded="@(opens == _openWindow ? "true" : "false")" title="@band.Tag · @(opens == _openWindow ? "close this window" : "what this window settled")" @onclick="() => ToggleWindow(opens)">@band.Tag</button>
+                            <button class="mono jtag" aria-expanded="@(opens == _openWindow ? "true" : "false")" title="@(band.Title ?? band.Tag) · @(opens == _openWindow ? "close this window" : "what this window settled")" @onclick="() => ToggleWindow(opens)">@band.Tag</button>
                         }
                         else if (tags)
                         {
-                            <span class="mono jtag" title="@band.Tag">@band.Tag</span>
+                            <span class="mono jtag" title="@(band.Title ?? band.Tag)">@band.Tag</span>
                         }
                     </div>
                 }
@@ -1343,7 +1435,7 @@
 
                 await _engine.InvokeVoidAsync("setGrid", GridOf(group), group.Seconds);
 
-                if (LiveOf(group, Bands(group)) is { } live)
+                if (group.Stems.Count > 0 && LiveOf(group, Bands(group)) is { } live)
                     await _engine.InvokeVoidAsync("setLive", live);
             }
         }
@@ -1364,7 +1456,8 @@
     private bool Reload(bool force)
     {
         var paths = StemWarpReader.LanePaths(Row);
-        var stamp = Stamp(paths) + AddedStamp();
+        var mix = paths.Any() || !Row.HasUpload ? null : Playable.MixPathOf(Row);
+        var stamp = Stamp(paths) + AddedStamp() + mix;
         var undoMoved = _undo is { HasMoved: true };
 
         if (undoMoved)
@@ -1375,6 +1468,10 @@
 
         _stamp = stamp;
         (_group, _mixLane) = RowPlans.GroupOf(Row);
+
+        if (mix is not null && _group.Stems.Count is 0)
+            _group = _group with { SourceSeconds = PlayableFiles.SecondsOf(mix) };
+
         _added = AddedLanesNow();
         _offGrid = _group.Lender is { } lender ? WarpTrueUp.Check(lender) : null;
 

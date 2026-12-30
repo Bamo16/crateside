@@ -21,6 +21,9 @@ export const AudioEngine = (Base) =>
         wantPlay = false;
         playing = false;
         parked = 0;
+
+        // The stretch a window's button is playing, until anything else moves or stops the playback.
+        until = null;
         session = null;
         scheduler = null;
         clickOn = false;
@@ -222,6 +225,7 @@ export const AudioEngine = (Base) =>
 
         pause() {
             this.wantPlay = false;
+            this.until = null;
 
             if (this.playing) {
                 this.parked = this.position();
@@ -266,7 +270,8 @@ export const AudioEngine = (Base) =>
 
             source.onended = () => {
                 if (this.session?.source === source && !source.loop) {
-                    this.parked = 0;
+                    this.parked = this.until?.end ?? 0;
+                    this.until = null;
                     this.playing = false;
                     this.session = null;
                     this.stopClicks();
@@ -274,6 +279,11 @@ export const AudioEngine = (Base) =>
                 }
             };
             source.start(when, start);
+
+            // A window's play ends where the window does, on the audio clock, so a hidden tab stops there too.
+            if (this.until && !source.loop && start < this.until.end)
+                source.stop(when + (this.until.end - start));
+
             this.session = {
                 source,
                 ctxStart: when,
@@ -373,6 +383,8 @@ export const AudioEngine = (Base) =>
 
         // `own` is a place in the file that sounds; without it a place on the mix's timeline, which a file that is not lined up has none of.
         seek(at, { play = false, own = false } = {}) {
+            this.until = null;
+
             if (this.loose && !own)
                 return this.returnToLined(at, { play });
 

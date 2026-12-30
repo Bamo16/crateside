@@ -472,7 +472,7 @@ public sealed partial class BeatReader
             );
     }
 
-    private static double SecondsOf(string audioPath)
+    internal static double SecondsOf(string audioPath)
     {
         try
         {

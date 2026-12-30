@@ -1,0 +1,138 @@
+@using System.Globalization
+@using Crateside.Core
+@using Crateside.Core.Ledger
+@using Crateside.Core.Pairing
+@using Crateside.Core.Playback
+@using Crateside.Core.Tracks
+@using Crateside.Core.Warps
+@inject PlayableFiles Playable
+@inject RowWarpPlans RowPlans
+
+<div class="judge-windows" id="windows">
+    <h3>@Heading</h3>
+    @if (Run.Center is { } center)
+    {
+        <p class="note">In bold, the readings that name <ProseText Text="@Verdict(center)" Inline="true" />.</p>
+    }
+    @if (_gone)
+    {
+        <p class="note">The mix is not on disk any more, so the windows cannot be played. Get the mix again from <a href="@($"song/{Uri.EscapeDataString(Row!.TrackKey)}#player")">the player</a>.</p>
+    }
+
+    <table>
+        <thead>
+            <tr>
+                @foreach (var detector in Detectors)
+                {
+                    <th scope="col">@detector</th>
+                }
+            </tr>
+        </thead>
+        @foreach (var reading in Run.Readings)
+        {
+            var window = reading.Window;
+            var label = window.Label ?? (window.AskedBy is WindowAsker.User ? "Window" : "Asked for");
+
+            <tbody>
+                <tr>
+                    <th class="window" colspan="@Math.Max(Detectors.Count, 1)" scope="rowgroup">
+                        <span class="line">
+                            @if (Both)
+                            {
+                                <span class="who @(window.AskedBy is WindowAsker.User ? "yours" : "judges")">@(window.AskedBy is WindowAsker.User ? "yours" : "judge")</span>
+                            }
+                            <span class="label"><ProseText Text="@label" Inline="true" /></span>
+                            <span class="mono span">@Span(window)</span>
+                            @if (_playable)
+                            {
+                                <button type="button" class="outline small play" data-play-window data-file="@PlayableFiles.MixId" data-start="@F(window.Start)" data-end="@F(window.End)"
+                                        data-name="@label" aria-label="Play @label">
+                                    <span class="pw-icon" aria-hidden="true"></span>
+                                    <span class="pw-label" data-idle="Play">Play</span>
+                                </button>
+                            }
+                        </span>
+                        <span class="why">
+                            @if (window.AskedBy is WindowAsker.User)
+                            {
+                                <text>Given by you.</text>
+                            }
+                            else if (Run.WhyOf(window) is { } why)
+                            {
+                                <ProseText Text="@why" Inline="true" />
+                            }
+                            else
+                            {
+                                <text>The judge asked for it, and crateside ran it unattended.</text>
+                            }
+                        </span>
+                    </th>
+                </tr>
+                <tr>
+                    @foreach (var detector in Detectors)
+                    {
+                        var result = reading.Algorithms.FirstOrDefault(algorithm => algorithm.Label == detector);
+
+                        <td class="mono">
+                            @if (result is { Key: { } key })
+                            {
+                                <span class="@(Names(key) ? "named" : null)"><ProseText Text="@key" Inline="true" Mono="true" /></span>
+                                <span class="score">@result.Confidence?.ToString("F3", CultureInfo.InvariantCulture)</span>
+                            }
+                            else if (result?.Error is { Length: > 0 } error)
+                            {
+                                <span class="problem">@error</span>
+                            }
+                            else
+                            {
+                                <span>never read it</span>
+                            }
+                        </td>
+                    }
+                </tr>
+            </tbody>
+        }
+    </table>
+</div>
+
+@code {
+    private WarpGroup? _group;
+    private bool _playable;
+    private bool _gone;
+
+    [Parameter, EditorRequired]
+    public required RunEvidence Run { get; set; }
+
+    /// <summary>The track's row; without one there is nothing to play.</summary>
+    [Parameter]
+    public TrackRow? Row { get; set; }
+
+    private IReadOnlyList<string> Detectors =>
+        [.. Run.Readings.SelectMany(reading => reading.Algorithms).Select(algorithm => algorithm.Label).Distinct()];
+
+    private bool Both => Run.Windows.Select(window => window.AskedBy is WindowAsker.User).Distinct().Count() > 1;
+
+    private string Heading =>
+        Both ? "Windows"
+        : Run.Windows.Any(window => window.AskedBy is WindowAsker.User) ? "Your windows"
+        : "Judge's windows";
+
+    protected override void OnParametersSet()
+    {
+        _playable = Row is not null && Playable.MixPathOf(Row) is not null;
+        _gone = Row is not null && !_playable;
+        _group = Row is null ? null : RowPlans.GroupOf(Row).Group;
+    }
+
+    private static string Verdict(TonalCenter center) => ModeText.Named(center);
+
+    private bool Names(string key) =>
+        Run.Center is { } center && MusicKey.FromString(key) is { } read && read == MusicKey.Of(center);
+
+    private string Span(RunWindow window) =>
+        _group is { Lender: not null } group && BarRanges.Show(group, window.Start, window.End) is { } bars
+            ? $"bars {bars} · {JudgeText.Time(window)}"
+            : JudgeText.Time(window);
+
+    private static string F(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+}

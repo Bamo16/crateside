@@ -84,7 +84,7 @@
     color: var(--red);
 }
 
-.to-timeline {
+.to-windows {
     color: var(--text-75);
     text-decoration: underline;
     text-underline-offset: 3px;

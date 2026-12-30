@@ -176,7 +176,7 @@
                             <Evidence Run="_run" Row="_row" Tempo="Tempo" Heading="@($"Why {HeadingKey}")" Summary="@RunSummary.Of(_run)" Subject="ShareOf(_run)"
                                       Withheld="Confidence is KeyConfidence.Withheld" Basis="Verdict?.Basis" Judged="@(Verdict is null ? null : ConfidenceNote)"
                                       KeyReason="@(Center is { } modeCenter ? ModeText.Reason(modeCenter, Mixed) : null)" Invitation="InviteBlock"
-                                      WarpViewLink="@(_row is null ? null : WarpViewLink)" @bind-SelectedSection="_section" />
+                                      @bind-SelectedSection="_section" />
                         }
                     </section>
                 }

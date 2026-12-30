@@ -1,11 +1,11 @@
 @using Crateside.Core.Ledger
 @using Crateside.Core.Warps
 
-@if (!Plan.IsEmpty)
+@if (!Plan.IsEmpty || BeforeStems)
 {
     <span class="gutter key-gutter">
         <span class="key-name">Key</span>
-        <span class="gist">@Gist</span>
+        <span class="gist">@(Plan.IsEmpty ? "no key yet" : Gist)</span>
         @foreach (var unplaced in Plan.Unplaced)
         {
             <span class="mono unplaced"><ProseText Text="@unplaced.Label" Inline="true" /> · @KeyStrip.Short(unplaced.Center): no window placed it</span>
@@ -21,7 +21,7 @@
                      @onclick="() => PickAsync(band)">
                     @if ((right - left) / 100 * PlotPixels >= 56)
                     {
-                        <span class="mono key-label">@KeyStrip.Text(Run, band)</span>
+                        <span class="mono key-label">@KeyStrip.Text(Run!, band)</span>
                     }
                 </button>
             }
@@ -30,11 +30,11 @@
     </div>
 }
 
-@if (!Plan.IsEmpty || Run.Chords is not [])
+@if (!BeforeStems && Run is not null && (!Plan.IsEmpty || Run.Chords is not []))
 {
     <span class="gutter chord-gutter">
         <span class="key-name">Chords</span>
-        @if (Run.Chords is [])
+        @if (Run!.Chords is [])
         {
             <span class="gist">none read</span>
         }
@@ -70,7 +70,11 @@
     private const double ChordLabelPadding = 6;
 
     [Parameter, EditorRequired]
-    public required RunEvidence Run { get; set; }
+    public required RunEvidence? Run { get; set; }
+
+    /// <summary>Over the source before stems: the Key row always, empty without a verdict, and no chords.</summary>
+    [Parameter]
+    public bool BeforeStems { get; set; }
 
     /// <summary>The track's length in seconds.</summary>
     [Parameter, EditorRequired]
@@ -103,12 +107,12 @@
             ? SelectedSectionChanged.InvokeAsync(IsPicked(band) ? null : label)
             : Task.CompletedTask;
 
-    private KeyStripPlan Plan => KeyStrip.Plan(Run, Seconds);
+    private KeyStripPlan Plan => Run is null ? new([], []) : KeyStrip.Plan(Run, Seconds);
 
-    private IReadOnlyList<ChordBand> ChordBands => ChordStrip.Plan(Run, Seconds);
+    private IReadOnlyList<ChordBand> ChordBands => ChordStrip.Plan(Run!, Seconds);
 
     private string Gist =>
-        Run.Center is { } center
+        Run?.Center is { } center
             ? Run.Sections.Select(section => section.Center).Distinct().Count() switch
             {
                 <= 1 => $"{Named(center)}, one center",

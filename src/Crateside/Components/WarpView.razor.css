@@ -1769,3 +1769,51 @@ button.jtag:hover {
         margin-left: auto;
     }
 }
+
+/* The source before stems: the mix as the player decoded it, over the whole track. */
+.source .lane > .lane-gutter {
+    cursor: default;
+}
+
+.source-wave {
+    position: absolute;
+    top: 11px;
+    left: 0;
+    width: 100%;
+    height: 45px;
+}
+
+.reading-mix {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    transform: translateY(-50%);
+    font-size: 12px;
+    color: var(--teal);
+}
+
+.source-time {
+    position: absolute;
+    bottom: 9px;
+    padding-left: 4px;
+    font-size: 10.5px;
+    color: var(--text-50);
+    pointer-events: none;
+}
+
+@media (max-width: 40rem) {
+    .grid.source {
+        grid-template-columns: 56px minmax(0, 1fr);
+        column-gap: 8px;
+    }
+
+    .source .lane-gutter {
+        padding: 6px;
+    }
+
+    .source ::deep .gist,
+    .source .lane-gutter .sub,
+    .source-time.half {
+        display: none;
+    }
+}

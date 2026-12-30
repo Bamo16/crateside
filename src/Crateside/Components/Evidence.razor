@@ -21,9 +21,9 @@
             <h2>@Heading</h2>
             <p class="subtitle">
                 @Summary
-                @if (WindowsNote is { } windows)
+                @if (Run.Readings.Count > 0)
                 {
-                    <text> · </text><a class="to-timeline" href="@WarpViewLink">@windows</a>
+                    <text> · </text><a class="to-windows" href="@PageLink("windows")">@JudgeText.Windows(Run.Windows) ↓</a>
                 }
                 @if (Judged is { Length: > 0 } judged)
                 {
@@ -389,6 +389,11 @@
                 <p class="muted no-readings">This run has no detector readings.</p>
             }
 
+            @if (Run.Readings.Count > 0)
+            {
+                <JudgeWindows Run="Run" Row="Row" />
+            }
+
             @if (Run.Backers is { } backers)
             {
                 <p class="backers">
@@ -521,10 +526,6 @@
     /// <summary>Whether the verdict is WITHHELD, whose Considered keys are still open.</summary>
     [Parameter]
     public bool Withheld { get; set; }
-
-    /// <summary>Where the warp view is, for the note that leads to the windows drawn there; null where there is none.</summary>
-    [Parameter]
-    public string? WarpViewLink { get; set; }
 
     /// <summary>The song's headline tempo; the panel lists its other sources under it.</summary>
     [Parameter]
@@ -759,16 +760,6 @@
 
     /// <summary>What the user said they hear, recorded as a source of its own kind.</summary>
     private EvidenceSource? Ear => Run.Sources.FirstOrDefault(source => source.Kind is SourceKind.Ear);
-
-    private string? WindowsNote =>
-        WarpViewLink is not null && Run.Windows is { Count: > 0 } windows
-            ? windows.Select(window => window.AskedBy).Distinct().ToList() switch
-            {
-                [WindowAsker.User] => $"{"window".ToQuantity(windows.Count)} of yours on the timeline ↑",
-                [WindowAsker.Judge] or [null] => $"{windows.Count} judge's {"window".ToQuantity(windows.Count, ShowQuantityAs.None)} on the timeline ↑",
-                _ => $"{"window".ToQuantity(windows.Count)} on the timeline ↑",
-            }
-            : null;
 
     private string FirstPassTail =>
         Run.Windows.Count(window => window.AskedBy is not WindowAsker.User) is > 0 and var asked

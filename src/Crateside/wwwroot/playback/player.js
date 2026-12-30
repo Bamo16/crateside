@@ -1,6 +1,6 @@
 // The player strip: its controls, the position readout and the slim waveform.
 
-import { clamp, clock, writeSettings } from "./shared.js";
+import { clamp, clock, writeSettings, drawPeaks } from "./shared.js";
 
 export const PlayerStrip = (Base) =>
     class extends Base {
@@ -38,7 +38,6 @@ export const PlayerStrip = (Base) =>
                 rest.style.left = `${fraction * 100}%`;
             }
 
-            this.paintPlayWindow(at);
         }
 
         syncPlayer() {
@@ -126,34 +125,7 @@ export const PlayerStrip = (Base) =>
             if (!canvas || !wave || !this.buffer || this.bufferId !== this.fileId)
                 return;
 
-            const width = Math.max(1, Math.floor(wave.clientWidth));
-            const height = Math.max(1, Math.floor(wave.clientHeight));
-
-            canvas.width = width;
-            canvas.height = height;
-
-            const context = canvas.getContext("2d");
-            const channels = Array.from({ length: this.buffer.numberOfChannels }, (_, i) => this.buffer.getChannelData(i));
-            const per = this.buffer.length / width;
-
-            context.clearRect(0, 0, width, height);
-            context.fillStyle = "rgba(236, 231, 220, 0.5)";
-
-            for (let x = 0; x < width; x++) {
-                let peak = 0;
-
-                for (const data of channels) {
-                    const stride = Math.max(1, Math.floor(per / 64));
-
-                    for (let i = Math.floor(x * per); i < Math.min(data.length, Math.floor((x + 1) * per)); i += stride)
-                        peak = Math.max(peak, Math.abs(data[i]));
-                }
-
-                const half = Math.max(0.5, Math.min(1, peak) * (height / 2 - 2));
-
-                context.fillRect(x, height / 2 - half, 1, half * 2);
-            }
-
+            drawPeaks(canvas, this.buffer, wave.clientWidth, wave.clientHeight);
             canvas.hidden = false;
             this.player.root.querySelector("[data-shape]")?.setAttribute("hidden", "");
         }

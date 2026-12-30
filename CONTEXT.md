@@ -118,6 +118,8 @@ the views, and running the workflow.
   backers says more about its being right than its own confidence does.
 - **Window** — a stretch of a track detected on its own, given by the user in bars or asked
   for by the judge. The windows of a judged run become its verdict's **sections**.
+- **Source timeline** — the full mix drawn with its key and windows, always whole, on the page of a
+  track with an upload and no stem. The warp view takes its place at the first stem.
 - **Bar number** — a bar as Live's ruler numbers it for a warped clip: the warp's beat 0 is bar 1,
   the bars before it are -1, -2… (there is no bar 0), and the bar length is the warp's time
   signature. The **default clip**'s start is a point on that ruler, not its bar 1

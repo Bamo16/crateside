@@ -1,0 +1,106 @@
+.judge-windows {
+    scroll-margin-top: calc(var(--pin-nav) + var(--pin-player));
+}
+
+.note {
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    color: var(--text-60);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+thead th {
+    padding: 0 8px 4px 0;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-50);
+}
+
+th.window {
+    padding: 10px 0 6px;
+    text-align: left;
+    font-weight: 400;
+    border-top: 1px solid var(--line);
+}
+
+.line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+}
+
+.who {
+    padding: 0 5px;
+    border: 1px solid var(--text-50);
+    border-radius: 3px;
+    font-size: 10.5px;
+}
+
+.who.judges {
+    border-style: dashed;
+}
+
+.label {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.span {
+    font-size: 12px;
+    color: var(--text-60);
+}
+
+.play {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 82px;
+    margin-left: auto;
+}
+
+.pw-icon::before {
+    content: "▶";
+    font-size: 10px;
+}
+
+.play[data-on="1"] .pw-icon::before {
+    content: "❚❚";
+}
+
+.why {
+    display: block;
+    margin-top: 4px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-75);
+}
+
+td {
+    padding: 0 8px 10px 0;
+    vertical-align: top;
+    font-size: 13px;
+    color: var(--text-60);
+    overflow-wrap: anywhere;
+}
+
+td .named {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.score {
+    margin-left: 4px;
+    font-size: 11.5px;
+}
+
+.problem {
+    color: var(--red);
+}
