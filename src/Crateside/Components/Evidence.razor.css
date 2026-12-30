@@ -23,7 +23,7 @@
 }
 
 #evidence-why {
-    scroll-margin-top: 1rem;
+    scroll-margin-top: calc(var(--pin-nav) + var(--pin-player));
 }
 
 .basis-readings {

@@ -1,5 +1,5 @@
 .corrections {
-    scroll-margin-top: 48px;
+    scroll-margin-top: calc(var(--pin-nav) + var(--pin-player));
     margin-top: 1rem;
     padding-top: 0.6rem;
     border-top: 1px solid var(--line);

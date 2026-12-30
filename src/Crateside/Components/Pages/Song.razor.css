@@ -285,7 +285,7 @@ a.basis-line:hover {
 
 .evidence-section {
     margin-top: 2.5rem;
-    scroll-margin-top: 1rem;
+    scroll-margin-top: calc(var(--pin-nav) + var(--pin-player));
 }
 
 .evidence-section h2 {

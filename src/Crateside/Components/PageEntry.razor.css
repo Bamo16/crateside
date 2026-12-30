@@ -5,7 +5,7 @@
     padding: 10px 0;
     border-top: 1px solid var(--line);
     font-size: 13px;
-    scroll-margin-top: 48px;
+    scroll-margin-top: calc(var(--pin-nav) + var(--pin-player));
 }
 
 .page:first-child {
