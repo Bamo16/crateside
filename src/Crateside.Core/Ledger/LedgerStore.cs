@@ -394,6 +394,25 @@ public sealed class LedgerStore : IDisposable
         }
     }
 
+    /// <summary>The judge's run of a song: its latest run that is not a call of the user's, where the judge made it; else null.</summary>
+    public RunEvidence? JudgeRunOf(string song)
+    {
+        lock (_gate)
+        {
+            using var context = Context();
+
+            var latest = context
+                .Runs.AsNoTracking()
+                .Where(run => run.Song == song)
+                .OrderByDescending(run => run.RecordedAt)
+                .AsEnumerable()
+                .Select(run => run.ToRecord())
+                .FirstOrDefault(run => run.DecidedBy is not DecidedBy.Person);
+
+            return latest is { DecidedBy: DecidedBy.Judge } ? RunEvidence.From(latest) : null;
+        }
+    }
+
     /// <summary>Resolves the video ID to its song first, so the song's latest run wins.</summary>
     public RunEvidence? EvidenceForTrackKey(string trackKey) =>
         Read().SongFor(trackKey) is { } song ? EvidenceFor(song) : null;

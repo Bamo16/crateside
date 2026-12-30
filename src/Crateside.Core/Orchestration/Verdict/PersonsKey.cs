@@ -83,6 +83,23 @@ public sealed class PersonsKey(
         ];
     }
 
+    /// <summary>The picker's rows and split line, with the judge's key read from the judge's own run, which a later call of the user's does not carry.</summary>
+    public KeyPickerMarks MarksFor(WorkOrder order, RunEvidence? run)
+    {
+        var judged =
+            lookups.HeldRun(order) is { } held && store.JudgeRunOf(held.Song)?.Center is { } center
+                ? MusicKey.Of(center)
+                : null;
+
+        return KeyPickerMarks.Of(ChoicesFor(order, run), judged);
+    }
+
+    /// <summary>The call of the user's that stands for a track, or null.</summary>
+    public LedgerRun? CallOf(WorkOrder order) =>
+        lookups.HeldRun(order) is { DecidedBy: DecidedBy.Person, Center: not null } held
+            ? held
+            : null;
+
     /// <summary>Records the key as the person's call and lets the track go on if it was waiting; sure is HIGH, not sure is recorded `Unknown` and graded by the rest of the basis (ADR 0127). A <paramref name="mode"/> is kept on the center and the tag follows its major or minor.</summary>
     public RecordOutcome Choose(
         WorkOrder order,

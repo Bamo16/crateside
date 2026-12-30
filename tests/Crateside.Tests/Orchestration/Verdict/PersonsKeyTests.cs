@@ -91,6 +91,31 @@ public sealed class PersonsKeyTests : IDisposable
     }
 
     [Fact]
+    public void After_a_call_of_the_users_the_lean_still_reads_the_judges_key()
+    {
+        HoldEvidenceAndPages();
+        _store.Record(
+            new RunRecord
+            {
+                RecordedAt = _time.GetUtcNow(),
+                Song = "artist - song",
+                SourceUrl = Order.SourceUrl,
+                Confidence = KeyConfidence.Unknown,
+                Center = new TonalCenter("D", DiatonicMode.Ionian),
+                Evidence = Evidence,
+            }
+        );
+        _time.Advance(TimeSpan.FromHours(1));
+        _person.Choose(Order, MusicKey.FromString("A minor")!, sure: false);
+
+        var run = _store.EvidenceFor("artist - song");
+        var rows = _person.MarksFor(Order, run).Rows;
+
+        Assert.Equal("D major", rows[0].Name);
+        Assert.Equal(["judge", "Essentia"], rows[0].NamedBy);
+    }
+
+    [Fact]
     public void A_track_nothing_has_ruled_on_offers_every_key_its_evidence_names_with_who_named_it()
     {
         HoldEvidenceAndPages();

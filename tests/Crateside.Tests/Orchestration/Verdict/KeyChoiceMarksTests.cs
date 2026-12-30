@@ -1,3 +1,4 @@
+using Crateside.Core.Ledger;
 using Crateside.Core.Orchestration.Verdict;
 using Crateside.Core.Pairing;
 
@@ -130,5 +131,95 @@ public sealed class KeyChoiceMarksTests
             KeyChoiceMarks.Split([GMinor, BFlatMajor]).Text
         );
         Assert.Equal(string.Empty, KeyChoiceMarks.Split([GMinor]).Text);
+    }
+
+    [Fact]
+    public void Summers_picker_leads_with_the_lean_then_its_same_notes_then_the_rest()
+    {
+        KeyChoice[] choices =
+        [
+            new(CMinor, ["Essentia", "keydetect's runner-up"]),
+            new(GMinor, ["keydetect"]),
+            new(BFlatMajor, ["madmom"]),
+        ];
+
+        var marks = KeyPickerMarks.Of(choices, judged: GMinor);
+
+        Assert.Equal(["G minor", "B♭ major", "C minor"], marks.Rows.Select(row => row.Name));
+        Assert.Equal(["judge", "keydetect"], marks.Rows[0].NamedBy);
+        Assert.NotNull(marks.Rows[0].Lean);
+        Assert.Null(marks.Rows[0].Note);
+        Assert.Equal("G minor = B♭ major, same notes (6A/6B)", marks.Rows[1].Note);
+        Assert.Equal(
+            "C minor: a Camelot neighbour of G minor (5A/6A), shares 6 of 7 notes. Pairings will mostly work either way.",
+            marks.Rows[2].Note
+        );
+        Assert.Equal(
+            "These split two ways: G minor / B♭ major against C minor, and they are neighbours.",
+            marks.Split
+        );
+    }
+
+    [Fact]
+    public void A_judged_key_that_nothing_else_names_leads_the_split_line_and_marks_no_row()
+    {
+        var marks = KeyPickerMarks.Of(Summer, judged: Key("F minor"));
+
+        Assert.All(marks.Rows, row => Assert.Null(row.Lean));
+        Assert.StartsWith(
+            "The judge named F minor, which no detector or page names: it is under Any key. These split",
+            marks.Split
+        );
+    }
+
+    [Fact]
+    public void A_tie_and_a_single_choice_carry_no_lean_tag()
+    {
+        Assert.All(KeyPickerMarks.Of(Summer).Rows, row => Assert.Null(row.Lean));
+        Assert.Null(KeyPickerMarks.Of([Summer[0]]).Rows[0].Lean);
+    }
+
+    [Fact]
+    public void A_modal_choice_on_the_leans_own_tag_says_what_it_is_tagged_as()
+    {
+        var marks = KeyPickerMarks.Of([
+            new(Key("D minor"), ["keydetect", "madmom"]),
+            new(Key("D minor"), ["Hooktheory page"], DiatonicMode.Dorian),
+        ]);
+
+        Assert.Equal("D Dorian", marks.Rows[1].Name);
+        Assert.Equal("Tagged as D minor.", marks.Rows[1].Note);
+    }
+
+    [Fact]
+    public void The_line_after_a_pick_says_the_confidence_only_when_it_moved()
+    {
+        var doubted = new KeyCallResult(
+            "C minor",
+            false,
+            KeyConfidence.High,
+            KeyConfidence.Low,
+            true
+        );
+
+        Assert.Equal(
+            "C minor, not sure, recorded. Confidence HIGH → LOW. The stems are tagged C minor and in Key caveat.",
+            doubted.Picked
+        );
+        Assert.Equal(
+            "Sure, recorded.",
+            (
+                doubted with
+                {
+                    Sure = true,
+                    Before = KeyConfidence.High,
+                    After = KeyConfidence.High,
+                }
+            ).Changed
+        );
+        Assert.Equal(
+            "Not sure, recorded. The stems will be tagged C minor and put in Key caveat.",
+            (doubted with { Before = null, HasStems = false }).Changed
+        );
     }
 }

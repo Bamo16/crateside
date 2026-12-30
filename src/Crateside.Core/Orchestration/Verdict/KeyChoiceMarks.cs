@@ -41,6 +41,56 @@ public sealed record KeySplit(IReadOnlyList<SameNotesGroup> Groups, bool AllNeig
         };
 }
 
+/// <summary>One row of the picker: the choice, what its button names, whether the evidence leans to it, and what is said of it.</summary>
+public sealed record KeyRow(KeyChoice Choice, string Name, KeyLean? Lean, string? Note)
+{
+    /// <summary>Who named it; the leaning row lists the judge too.</summary>
+    public IReadOnlyList<string> NamedBy => Lean?.Because ?? Choice.NamedBy;
+}
+
+/// <summary>The picker's rows in the order shown, and the line above them; empty where there is nothing to say (ADR 0127).</summary>
+public sealed record KeyPickerMarks(IReadOnlyList<KeyRow> Rows, string Split)
+{
+    public static KeyPickerMarks Of(IReadOnlyList<KeyChoice> choices, MusicKey? judged = null)
+    {
+        var lean = KeyChoiceMarks.Lean(choices, judged);
+        var ordered = choices
+            .OrderBy(choice =>
+                lean is null ? 2
+                : Leans(choice, lean) ? 0
+                : choice.Key == lean.Key || new KeyDistance(lean.Key, choice.Key).SameNotes ? 1
+                : 2
+            )
+            .ToList();
+        var split = KeyChoiceMarks.Split(ordered.Select(choice => choice.Key)).Text;
+
+        if (judged is not null && !choices.Any(choice => Leans(choice, lean!)))
+            split =
+                $"The judge named {KeyChoiceMarks.Say(judged)}, which no detector or page names: it is under Any key. {split}".TrimEnd();
+
+        return new(
+            [
+                .. ordered.Select(choice => new KeyRow(
+                    choice,
+                    KeyChoiceMarks.Name(choice),
+                    lean is not null && choices.Count > 1 && Leans(choice, lean) ? lean : null,
+                    NoteOf(choice, lean)
+                )),
+            ],
+            split
+        );
+    }
+
+    private static bool Leans(KeyChoice choice, KeyLean lean) =>
+        choice.Key == lean.Key && choice.Mode is null;
+
+    private static string? NoteOf(KeyChoice choice, KeyLean? lean) =>
+        lean is null || Leans(choice, lean) ? null
+        : choice.Mode is not null && choice.Key == lean.Key
+            ? $"Tagged as {KeyChoiceMarks.Say(choice.Key)}."
+        : KeyChoiceMarks.Describe(choice.Key, lean.Key);
+}
+
 /// <summary>What the key picker marks beside its choices, as pure functions of the readings (ADR 0127).</summary>
 public static class KeyChoiceMarks
 {
@@ -58,6 +108,10 @@ public static class KeyChoiceMarks
 
         return $"{tonic} {key.Mode.ToString().ToLowerInvariant()}";
     }
+
+    /// <summary>A choice as its button names it: <c>G minor</c>, <c>D Dorian</c>.</summary>
+    public static string Name(KeyChoice choice) =>
+        choice.Mode is { } mode ? $"{Say(choice.Key).Split(' ')[0]} {mode}" : Say(choice.Key);
 
     public static KeyDistance Between(MusicKey from, MusicKey to) => new(from, to);
 
