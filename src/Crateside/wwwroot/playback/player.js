@@ -122,10 +122,13 @@ export const PlayerStrip = (Base) =>
         drawWave() {
             const { canvas, wave } = this.els;
 
-            if (!canvas || !wave || !this.buffer || this.bufferId !== this.fileId)
+            // Before the first play the file is only in the cache, where the prefetch put it.
+            const buffer = this.bufferId === this.fileId ? this.buffer : this.cache.get(this.fileId)?.buffer;
+
+            if (!canvas || !wave || !buffer)
                 return;
 
-            drawPeaks(canvas, this.buffer, wave.clientWidth, wave.clientHeight);
+            drawPeaks(canvas, buffer, wave.clientWidth, wave.clientHeight);
             canvas.hidden = false;
             this.player.root.querySelector("[data-shape]")?.setAttribute("hidden", "");
         }

@@ -50,7 +50,7 @@
             }
 
             <div class="picker">
-                <button class="outline pick" disabled="@nothing" aria-haspopup="listbox" aria-expanded="@_open"
+                <button class="outline pick" disabled="@(nothing && rows.All(row => row.Action is null))" aria-haspopup="listbox" aria-expanded="@_open"
                         @onclick="() => _open = !_open">
                     <span class="pick-name">@(nothing ? "Nothing to play" : current?.Name ?? "Choose a file")</span>
                     @if (_loading && _playing)

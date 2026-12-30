@@ -124,6 +124,40 @@ public sealed class JudgeWindowsTests : IDisposable
         Assert.DoesNotContain("Chords", html);
     }
 
+    [Fact]
+    public async Task Stems_without_a_warp_still_have_an_axis_and_play_the_windows_on_the_mix()
+    {
+        var mix = Path.Combine(Working, "Zx3TrackA01", "Artist - Song.flac");
+        Directory.CreateDirectory(Path.GetDirectoryName(mix)!);
+        File.WriteAllBytes(mix, [1]);
+        var stem = Path.Combine(_root, "Staging", "Artist - Song (Vocal - Full).wav");
+        Directory.CreateDirectory(Path.GetDirectoryName(stem)!);
+        TestWav.Write(stem, 2, _ => 0);
+        var samples = new[]
+        {
+            new TrackSample { Path = stem, Label = "Vocal - Full" },
+        };
+
+        var group = new StemWarpReader(
+            new WrittenWarps(),
+            new TransientOrigins(),
+            new LiveAnalyses()
+        ).GroupOf(
+            new TrackRow
+            {
+                TrackKey = "Zx3TrackA01",
+                Title = "Artist - Song",
+                Samples = samples,
+            }
+        );
+        var html = await RenderAsync(Run(Intro, Outro), samples);
+
+        Assert.Null(group.Lender);
+        Assert.Equal(2, group.Seconds, 3);
+        Assert.Matches("data-file=\"mix\" data-start=\"195\" data-end=\"235\"", html);
+        Assert.DoesNotContain("bars ", html);
+    }
+
     private static RunEvidence Run(params RunWindow[] windows) =>
         new()
         {
@@ -152,7 +186,10 @@ public sealed class JudgeWindowsTests : IDisposable
             ],
         };
 
-    private async Task<string> RenderAsync(RunEvidence run)
+    private async Task<string> RenderAsync(
+        RunEvidence run,
+        IReadOnlyList<TrackSample>? samples = null
+    )
     {
         var paths = new CratesidePaths
         {
@@ -195,6 +232,7 @@ public sealed class JudgeWindowsTests : IDisposable
                         {
                             TrackKey = "Zx3TrackA01",
                             Title = "Artist - Song",
+                            Samples = samples ?? [],
                         },
                     }
                 )

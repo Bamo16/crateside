@@ -102,6 +102,9 @@ export const AudioEngine = (Base) =>
 
                 this.cache.evict([file.id, this.bufferId, this.fileId]);
 
+                if (file.id === this.fileId)
+                    this.drawWave();
+
                 return entry;
             })();
 
