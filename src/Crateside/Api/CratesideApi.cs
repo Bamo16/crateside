@@ -6,6 +6,7 @@ using Crateside.Core.Ledger;
 using Crateside.Core.Marks;
 using Crateside.Core.Pairing;
 using Crateside.Core.Tracks;
+using Crateside.Core.Warps;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Scalar.AspNetCore;
@@ -120,6 +121,15 @@ public static class CratesideApi
             .Produces<ClipStartTrueUpReport>();
 
         tracks.MapMerge();
+
+        endpoints
+            .MapPost("/api/drum-cuts/warp", WarpDrumCuts)
+            .WithTags("Tracks")
+            .WithName("WarpDrumCuts")
+            .WithSummary(
+                "Give every DrumSep cut Live has analyzed its song's warp, the ones analyzed before crateside watched them included; a saved warp of the cut's own is kept. dryRun defaults to true and lists what would change; pass dryRun=false to write."
+            )
+            .Produces<DrumCutReport>();
 
         tracks
             .MapPut("/{trackKey}/marks/{mark}", SetMarkAsync)
@@ -394,6 +404,12 @@ public static class CratesideApi
                 throw new UnreachableException();
         }
     }
+
+    private static Ok<DrumCutReport> WarpDrumCuts(
+        DrumCutWarps cuts,
+        [Description("List what would change and write nothing; true unless given as false.")]
+            bool dryRun = true
+    ) => TypedResults.Ok(new DrumCutReport(dryRun, cuts.WarpAll(dryRun)));
 
     private static async Task<Ok<ClipStartTrueUpReport>> TrueUpClipStartsAsync(
         IClipStartTrueUps trueUps,
@@ -810,4 +826,7 @@ public static class CratesideApi
 [JsonSerializable(typeof(WarpSavedResult))]
 [JsonSerializable(typeof(WarpRefusal))]
 [JsonSerializable(typeof(WarpUndone))]
+[JsonSerializable(typeof(DrumCutReport))]
 internal sealed partial class ApiJsonContext : JsonSerializerContext { }
+
+public sealed record DrumCutReport(bool DryRun, IReadOnlyList<DrumCutResult> Cuts);

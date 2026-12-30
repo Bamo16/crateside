@@ -766,6 +766,16 @@ stems together, sidecars backed up, an undo id per track. Tracks still in Stagin
   `fromBeat`, `toBeat`, `delta`, `toBar`, and for a written track `save` (the id `POST .../warp/undo`
   takes, until the app restarts) and `stems`.
 
+## `POST /api/drum-cuts/warp`
+
+Gives every DrumSep cut Live has analyzed its song's saved clip and warp (ADR 0133), the ones analyzed
+before crateside started watching them included, which crateside otherwise never touches.
+
+- **`dryRun`** (query, **true unless `dryRun=false`**): lists every cut and what would happen, writes
+  nothing.
+- **200** `{ "dryRun", "cuts": [...] }`; each has `path`, `videoId` and `outcome`: `"outcome": "warped"`
+  with `from` (the stem whose warp it takes) and `markers`, or `"left"` with `why`.
+
 ## `GET` and `POST /api/tracks/{trackKey}/merge`
 
 The merged instrumental (ADR 0125, #39), as the song page's *Merge instrumental* panel does it. It needs

@@ -43,6 +43,15 @@ public static class ClipColors
         var preset = StemTagReader.PresetOf(audioPath);
         var song = provenance?.SourceTrackKey ?? StemFileName.WithoutPreset(audioPath);
 
+        if (DrumCut.PartOf(audioPath) is { } part)
+            return part switch
+            {
+                "Kick" => ClipColor.At(2, 1),
+                "Snare" => ClipColor.At(2, 6),
+                "Hh" => ClipColor.At(4, 3),
+                _ => Drums,
+            };
+
         if (StagedFile.IsWarpGuidePreset(preset))
             return Drums;
 

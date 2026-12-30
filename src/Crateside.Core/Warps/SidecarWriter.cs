@@ -161,6 +161,48 @@ public sealed class SidecarWriter(
     }
 
     /// <summary>
+    /// The sidecar that gives Live's own analysis of the target, kept whole, the song's saved clip and
+    /// warp at 0 dB, as drums are (ADR 0133).
+    /// </summary>
+    public SidecarPlan PrepareOverAnalysis(string target, IReadOnlyList<string> authorities)
+    {
+        if (Own(target) is not { } own)
+            return Refuse(new WarpOutcome.Failed("Live has not analyzed it"));
+
+        if (own.IsUsers)
+            return Refuse(new WarpOutcome.AlreadyWarped());
+
+        var saved = SavedAmong(authorities);
+
+        if (saved is [])
+            return Refuse(new WarpOutcome.NoWarpedSibling());
+
+        if (saved.Skip(1).Any(sibling => !SameWarp(sibling.Analysis, saved[0].Analysis)))
+            return Refuse(new WarpOutcome.SiblingsDisagree([.. saved.Select(s => s.Path)]));
+
+        var (from, warp) = saved[0];
+        var frames = own.Analysis.Audio.HeadTable is [.., var live] ? live : 0;
+        var theirs = warp.Audio.HeadTable is [.., var lent] ? lent : 0;
+
+        if (frames != theirs)
+            return Refuse(new WarpOutcome.LengthsDiffer(from, theirs, frames));
+
+        var file = Colored(
+            own.Analysis with
+            {
+                Clip = warp.Clip with { SampleVolume = 1 },
+                Warp = warp.Warp,
+                IsDefaultClipSaved = true,
+            },
+            target
+        );
+
+        return own.Analysis.IsDefaultClipSaved && SameWarp(own.Analysis, file)
+            ? Refuse(new WarpOutcome.AlreadyWarped())
+            : new SidecarPlan.Ready(new PreparedSidecar(target, file, from, null, target));
+    }
+
+    /// <summary>
     /// Works out the sidecar <see cref="StartAsync"/> would write, without writing it, over an auto warp that
     /// differs; Warp off instead when one tempo does not hold on the group's beats or no beat is placed.
     /// </summary>

@@ -613,6 +613,7 @@ public static class ServiceRegistration
         services.AddSingleton<SidecarWriter>();
         services.AddSingleton<IAutoWarpGrids, AutoWarpGrids>();
         services.AddSingleton<WarpLending>();
+        services.AddSingleton<DrumCutWarps>();
         services.AddSingleton<WarpActions>();
         services.AddSingleton<WarpTrueUp>();
         services.AddSingleton<TrueUpAll>();

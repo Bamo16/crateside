@@ -363,6 +363,10 @@ by hand; everything below describes candidates against it.
   Once the rest of the track is in **the library**, crateside keeps it, with its analysis file,
   in `Music\Stems\Drums`, outside every folder Ableton browses
   ([ADR 0046](docs/adr/0046-a-filed-tracks-warp-guide-is-kept-outside-ableton.md)).
+- **DrumSep cut** — one of the six parts of a drum stem (Kick, Snare, Hh, Toms, Ride, Crash), split
+  off outside crateside and kept by song under `DrumSep` in the folder of kept warp guides. Its tags
+  name its upload. Once Live has analyzed it, it takes its song's saved warp
+  ([ADR 0133](docs/adr/0133-a-drumsep-cut-takes-its-songs-warp-once-live-has-analyzed-it.md)).
 - **Ready to move** — a track whose staged samples all have their default clip saved: warped, with
   only the move to **the library** left.
 - **Clip color** — the color a staged stem's clip takes when dragged into a set, saved in its

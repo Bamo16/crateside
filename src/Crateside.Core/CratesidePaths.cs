@@ -175,6 +175,13 @@ public sealed class CratesidePaths
         set;
     }
 
+    /// <summary>When crateside first looked at the DrumSep cuts; only sidecars written since are warped unasked.</summary>
+    public string DrumCutsFile
+    {
+        get => field ?? Roaming("drum-cuts.json");
+        set;
+    }
+
     /// <summary>The sidecars crateside wrote, so it knows which are still its own.</summary>
     public string WrittenWarpsFile
     {

@@ -6,6 +6,38 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/drum-cuts/warp": {
+      "post": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Give every DrumSep cut Live has analyzed its song's warp, the ones analyzed before crateside watched them included; a saved warp of the cut's own is kept. dryRun defaults to true and lists what would change; pass dryRun=false to write.",
+        "operationId": "WarpDrumCuts",
+        "parameters": [
+          {
+            "name": "dryRun",
+            "in": "query",
+            "description": "List what would change and write nothing; true unless given as false.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrumCutReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/stages": {
       "get": {
         "tags": [
@@ -1929,6 +1961,112 @@
           "Locrian"
         ],
         "description": "One of the seven rotations of the major scale."
+      },
+      "DrumCutOutcome": {
+        "required": [
+          "outcome"
+        ],
+        "type": "object",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/DrumCutOutcomeWarped"
+          },
+          {
+            "$ref": "#/components/schemas/DrumCutOutcomeLeft"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "outcome",
+          "mapping": {
+            "warped": "#/components/schemas/DrumCutOutcomeWarped",
+            "left": "#/components/schemas/DrumCutOutcomeLeft"
+          }
+        }
+      },
+      "DrumCutOutcomeLeft": {
+        "required": [
+          "why"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "enum": [
+              "left"
+            ],
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      },
+      "DrumCutOutcomeWarped": {
+        "required": [
+          "from",
+          "markers"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "enum": [
+              "warped"
+            ],
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "The stem whose clip and warp the cut takes."
+          },
+          "markers": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DrumCutReport": {
+        "required": [
+          "dryRun",
+          "cuts"
+        ],
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "cuts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrumCutResult"
+            }
+          }
+        }
+      },
+      "DrumCutResult": {
+        "required": [
+          "path",
+          "videoId",
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "videoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null where the file names no upload."
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/DrumCutOutcome"
+          }
+        }
       },
       "EvidenceSource": {
         "type": "object",
