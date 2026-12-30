@@ -218,7 +218,15 @@
                        @onkeydown="OnAddTrackKey" />
             </label>
 
-            <p class="add-note @(_trackPlan?.Refusal is null && _trackShortfall is null && _linkProblem is null ? null : "bad")">
+            @if (_trackShortfall is { } poor)
+            {
+                <PremiumQuestion @key="poor" Best="@poor.Best" Ending="and every stem would be cut from it."
+                                 Yes="Use it anyway" Working="_working"
+                                 Accept="() => ConfirmAddTrack(anyway: true)" Cancel="CancelAddTrack" />
+            }
+            else
+            {
+            <p class="add-note @(_trackPlan?.Refusal is null && _linkProblem is null ? null : "bad")">
                 @if (_linkProblem is { } linkProblem)
                 {
                     @linkProblem
@@ -243,15 +251,13 @@
                         playlist.
                     </text>
                 }
-                else if (_trackShortfall is { } poor)
-                {
-                    <text>
-                        This upload offers no premium format. The best it has is @poor.Quality.
-                    </text>
-                }
                 else if (_trackPlan?.Refusal is { } why)
                 {
                     @why
+                }
+                else if (Rows.Any(row => row.PausedFor is not null))
+                {
+                    <text>YouTube downloads are paused, so this waits with the others. If the upload has no Premium audio, the track parks and asks you.</text>
                 }
                 else if (_trackPlan?.JudgesWhatIsHere is true)
                 {
@@ -275,22 +281,13 @@
             </p>
 
             <div class="actions">
-                @if (_trackShortfall is not null)
-                {
-                    <button class="danger" disabled="@_working"
-                            @onclick="() => ConfirmAddTrack(anyway: true)">
-                        @(_working ? "Adding…" : "Add it anyway")
-                    </button>
-                }
-                else
-                {
-                    <button class="primary" disabled="@(_working || (!_isLink && !_isPlaylist && _trackPlan?.IsPossible is not true))"
-                            @onclick="() => ConfirmAddTrack()">
-                        @(_working ? (_isPlaylist ? $"Adding… {_playlistDone} of {_playlistTotal}" : _isLink ? "Downloading…" : "Reading the upload…") : _isPlaylist ? "Add playlist" : "Add")
-                    </button>
-                }
+                <button class="primary" disabled="@(_working || (!_isLink && !_isPlaylist && _trackPlan?.IsPossible is not true))"
+                        @onclick="() => ConfirmAddTrack()">
+                    @(_working ? (_isPlaylist ? $"Adding… {_playlistDone} of {_playlistTotal}" : _isLink ? "Downloading…" : "Checking…") : _isPlaylist ? "Add playlist" : "Add")
+                </button>
                 <button class="outline" @onclick="CancelAddTrack" disabled="@_working">Cancel</button>
             </div>
+            }
         </div>
     }
 
@@ -929,13 +926,17 @@
                 : Adding.PlanFor(_trackUrl, [.. Rows.Select(row => row.Facts)]);
     }
 
-    /// <summary>Enter does what the button would, so on an upload found wanting it is the acceptance.</summary>
+    /// <summary>Enter adds, and never answers the question about an upload without Premium audio.</summary>
     private async Task OnAddTrackKey(KeyboardEventArgs e)
     {
         if (e.Key is "Escape")
             CancelAddTrack();
-        else if (e.Key is "Enter" && (_isLink || _isPlaylist || _trackPlan?.IsPossible is true))
-            await ConfirmAddTrack(anyway: _trackShortfall is not null);
+        else if (e.Key is "Enter"
+            && !_working
+            && _trackShortfall is null
+            && (_isLink || _isPlaylist || _trackPlan?.IsPossible is true)
+        )
+            await ConfirmAddTrack();
     }
 
     private async Task ConfirmAddTrack(bool anyway = false)
@@ -1180,6 +1181,7 @@
         {
             FlagTone.Auto => "auto",
             FlagTone.Neutral => "neutral",
+            FlagTone.Ask => "ask",
             _ => string.Empty,
         };
 

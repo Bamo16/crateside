@@ -69,7 +69,7 @@ public sealed class DownloadDrainer(
                 wanted.Into ?? destination,
                 order.Recipe.Format,
                 ct,
-                asOffered: wanted.IsAdded
+                asOffered: wanted.IsAdded && TakenAsItComes(wanted)
             );
 
             // Still owed, with no strike.
@@ -185,7 +185,10 @@ public sealed class DownloadDrainer(
             wanted.TrackKey,
             result.Acquisition! with
             {
-                IsAccepted = IsAccepted(wanted) || premium?.Audio is PremiumAudio.NonPremium,
+                IsAccepted =
+                    IsAccepted(wanted)
+                    || wanted.AsOffered
+                    || premium?.Audio is PremiumAudio.NonPremium,
             }
         );
 
@@ -207,6 +210,12 @@ public sealed class DownloadDrainer(
 
         return $"downloaded, but could not be marked {type}: {untyped}";
     }
+
+    /// <summary>An added source's answer: given on the add form, or by the file fetched before.</summary>
+    private bool TakenAsItComes(WantedDownload wanted) =>
+        wanted.AsOffered
+        || workingSet.AcquisitionFor(wanted.TrackKey) is { NothingFetched: false } held
+            && (held.IsAccepted || held.IsAboutTheSource);
 
     /// <summary>
     /// Whether the user already took this upload's audio as it comes, before this download of it

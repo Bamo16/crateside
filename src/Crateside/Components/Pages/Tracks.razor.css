@@ -504,6 +504,11 @@
     border-color: rgba(255, 255, 255, 0.2);
 }
 
+.flag.ask {
+    color: var(--amber);
+    border-color: color-mix(in srgb, var(--amber) 50%, transparent);
+}
+
 .flag.auto {
     color: var(--lilac);
     border-color: rgba(185, 163, 227, 0.45);

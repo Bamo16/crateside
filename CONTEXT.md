@@ -662,7 +662,8 @@ it. The two run types below are named after which of **evidence** and **verdict*
   a swap re-downloads, and the answer is measured again rather than inherited.
 - **Premium** / **Non-premium** — the setting for YouTube downloads. With **Premium**, the
   default, a download is asked for Premium audio and fetches nothing otherwise, except an
-  upload the user has accepted and an **added source**. With **Non-premium** it takes the best
+  upload the user has accepted and an **added source** the user added knowing it had none (the
+  add asks first, every time). With **Non-premium** it takes the best
   on offer, and nothing about quality is checked, paused or parked
   ([ADR 0128](docs/adr/0128-premium-audio-is-a-setting-and-is-required-before-the-download.md)).
 - **Download pause** — YouTube downloads stopped because the **YouTube session** is bad, with

@@ -287,6 +287,19 @@ public sealed record TracksView
                     premium.Waiting?.Contains(seed.TrackKey) is true
                 ),
                 PausedFor = premium.PausedFor,
+                WaitingSources = (instruction?.Plan ?? StemPlan.Default)
+                    .AddedSources.Select(added => added.TrackKey)
+                    .Where(key => premium.Waiting?.Contains(key) is true)
+                    .ToHashSet(StringComparer.Ordinal),
+                RefusedSources = (instruction?.Plan ?? StemPlan.Default)
+                    .AddedSources.Where(added =>
+                        !premium.TakesAsOffered
+                        && !added.AsOffered
+                        && known.Acquisitions.GetValueOrDefault(added.TrackKey)
+                            is { NothingFetched: true }
+                    )
+                    .Select(added => added.TrackKey)
+                    .ToHashSet(StringComparer.Ordinal),
                 Upgrade = premium.Upgrades?.FirstOrDefault(item =>
                     item.TrackKey == primary.TrackKey
                 ),

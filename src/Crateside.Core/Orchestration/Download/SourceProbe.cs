@@ -16,6 +16,36 @@ public sealed class SourceProbe(
     /// What the upload is and what it would arrive as. Never throws: a private, removed or
     /// unavailable video is an answer.
     /// </summary>
+    /// <summary>
+    /// The probe an add makes: a bad session found at the press begins the download pause and says
+    /// so, and the next press adds what then waits with the rest.
+    /// </summary>
+    public async Task<ProbedSource> ReadForAddAsync(string url, CancellationToken ct = default)
+    {
+        var probed = await ReadAsync(url, ct);
+
+        if (premium is null || premium.Pause is not null || probed.SessionFault is null)
+            return probed;
+
+        // Once more, since a session can be missing for a moment.
+        probed = await ReadAsync(url, ct);
+
+        if (probed.SessionFault is not { } fault)
+            return probed;
+
+        premium.Refused(fault);
+
+        return ProbedSource.Unreadable(
+            $"YouTube downloads are paused: {SessionWords.Short(fault)}. Add it again and it waits with the others."
+        ) with
+        {
+            BeganPause = true,
+        };
+    }
+
+    /// <summary>Whether downloads are paused, so an upload's shortfall cannot be asked about.</summary>
+    public bool IsPaused => premium?.Pause is not null;
+
     public async Task<ProbedSource> ReadAsync(string url, CancellationToken ct = default)
     {
         ProcessOutcome outcome;
@@ -48,6 +78,10 @@ public sealed class SourceProbe(
                 Best =
                     row.Formats?.FirstOrDefault(format => format.IsAutoSelected)
                     ?? row.Formats?.FirstOrDefault(),
+                SessionFault =
+                    premium?.Audio is PremiumAudio.Premium
+                        ? FaultOf(Acquisition.StatusFrom(row.PremiumStatus))
+                        : null,
                 // Never the upload's fault when the session is, and nothing to say with Non-premium.
                 FallsShort =
                     row.PremiumShortfall is true
@@ -65,6 +99,16 @@ public sealed class SourceProbe(
             _ => ProbedSource.Unreadable("that upload could not be read"),
         };
     }
+
+    private static SessionOutcome? FaultOf(PremiumStatus status) =>
+        status switch
+        {
+            PremiumStatus.AccountNotPremium => SessionOutcome.AccountNotPremium,
+            PremiumStatus.NotSignedIn => SessionOutcome.NotSignedIn,
+            PremiumStatus.CookiesUnreadable => SessionOutcome.CookiesUnreadable,
+            PremiumStatus.SessionUndetermined => SessionOutcome.Undetermined,
+            _ => null,
+        };
 
     private static List<ProbeOutput>? Parse(string stdout)
     {
@@ -101,7 +145,12 @@ public sealed record ProbedSource
     /// <summary>No premium format was offered, so this is as good as the upload gets.</summary>
     public bool FallsShort { get; init; }
 
+    /// <summary>What is wrong with the YouTube session, which says nothing about the upload.</summary>
+    public SessionOutcome? SessionFault { get; init; }
+
     public string? Problem { get; init; }
+
+    public bool BeganPause { get; init; }
 
     public bool IsReadable => Problem is null;
 

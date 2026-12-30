@@ -32,14 +32,22 @@
             <span class="add-title">@Editor.TitleNote</span>
         </div>
 
-        <p class="add-note @(Editor.AddPlan?.Refusal is null && Editor.Shortfall is null ? null : "bad")">
-            @if (Editor.Shortfall is { } poor)
+        @if (Editor.Shortfall is { } poor)
+        {
+            <PremiumQuestion @key="poor" Best="@poor.Best" Ending="and that is what would be kept beside your stems."
+                             Yes="Add it anyway" Working="Editor.Working"
+                             Accept="() => Editor.ConfirmAddAsync(Row, anyway: true)" Cancel="Editor.CancelAdding" />
+        }
+        else
+        {
+        <p class="add-note @(Editor.AddPlan?.Refusal is null ? null : "bad")">
+            @if (Editor.Working)
             {
-                <text>
-                    This upload offers no premium format.
-                    The best it has is @poor.Quality, and
-                    that is what would land in your library.
-                </text>
+                <text>Asking YouTube for its Premium audio. Nothing is downloaded yet.</text>
+            }
+            else if (Row.PausedFor is not null && Editor.AddPlan?.Refusal is null)
+            {
+                <text>YouTube downloads are paused, so this waits with the others. If the upload has no Premium audio, you are asked under its line.</text>
             }
             else if (Editor.AddPlan is { Fold: { } fold, IsPossible: true })
             {
@@ -52,24 +60,15 @@
         </p>
 
         <div class="actions">
-            @if (Editor.Shortfall is not null)
-            {
-                <button class="danger" disabled="@Editor.Working"
-                        @onclick="() => Editor.ConfirmAddAsync(Row, anyway: true)">
-                    @(Editor.Working ? "Adding…" : "Add it anyway")
-                </button>
-            }
-            else
-            {
-                <button class="primary" disabled="@(Editor.Working || Editor.AddPlan?.IsPossible is not true)"
-                        @onclick="() => Editor.ConfirmAddAsync(Row)">
-                    @(Editor.Working ? "Checking…" : Editor.AddPlan?.Fold is null ? "Add source" : "Fold it in")
-                </button>
-            }
-            <button class="outline" @onclick="Editor.CancelAdding" disabled="@Editor.Working">
+            <button class="primary" disabled="@(Editor.Working || Editor.AddPlan?.IsPossible is not true)"
+                    @onclick="() => Editor.ConfirmAddAsync(Row)">
+                @(Editor.Working ? "Checking…" : Editor.AddPlan?.Fold is null ? "Add source" : "Fold it in")
+            </button>
+            <button class="outline" @onclick="Editor.CancelAdding">
                 Cancel
             </button>
         </div>
+        }
     </div>
 }
 else if (Editor.Adopting == Row.TrackKey)

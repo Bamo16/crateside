@@ -1300,6 +1300,10 @@
                 "$ref": "#/components/schemas/SampleType"
               }
             ]
+          },
+          "asOffered": {
+            "type": "boolean",
+            "description": "The user said to add it though its upload has no Premium audio (ADR 0128)."
           }
         },
         "description": "A whole file of this song the user attached: downloaded, staged, tagged, never cut."
@@ -7187,6 +7191,20 @@
                 "$ref": "#/components/schemas/UpgradeItem"
               }
             ]
+          },
+          "waitingSources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Added sources, by upload, whose download the pause holds up."
+          },
+          "refusedSources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Added sources, by upload, that have no Premium audio and wait for the user's answer."
           },
           "pausedFor": {
             "oneOf": [

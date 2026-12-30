@@ -350,6 +350,21 @@ public sealed class StemEditor(
         Changed?.Invoke();
     }
 
+    /// <summary>Takes an added source that waited, though its upload has no Premium audio.</summary>
+    public void TakeSource(TrackRow row, string label)
+    {
+        instructions.SetPlan(row.TrackKey, row.Plan.Taking(label));
+        signals.Wake(JobStage.Download);
+        _ = tracks.RefreshAsync(_circuit.Token);
+    }
+
+    /// <summary>Takes a source that never arrived off the plan.</summary>
+    public void DropSource(TrackRow row, string label)
+    {
+        instructions.SetPlan(row.TrackKey, row.Plan.Dropping(label));
+        _ = tracks.RefreshAsync(_circuit.Token);
+    }
+
     public void CancelAdding()
     {
         Adding = null;

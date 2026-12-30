@@ -105,18 +105,24 @@ public sealed class TrackAdd(
         if (plan.Refusal is { } refusal)
             return new AddTrackOutcome { Problem = refusal };
 
-        var probed = await probe.ReadAsync(
+        var probed = await probe.ReadForAddAsync(
             $"https://music.youtube.com/watch?v={plan.TrackKey}",
             ct
         );
 
         if (!probed.IsReadable)
-            return new AddTrackOutcome { Problem = probed.Problem };
+            return new AddTrackOutcome { Problem = probed.Problem, BeganPause = probed.BeganPause };
 
-        if (probed.FallsShort && !anyway)
+        // While paused the track is added without asking; it parks later if the upload falls short.
+        var takes = probed.FallsShort && !probe.IsPaused;
+
+        if (takes && !anyway)
             return new AddTrackOutcome { Shortfall = probed };
 
         instructions.AddByUrl(plan.TrackKey!);
+
+        if (takes)
+            instructions.AcceptUpload(plan.TrackKey!, plan.TrackKey!);
 
         if (recipes?.Default is { } recipe and not Recipe.Standard)
             instructions.SetPlan(plan.TrackKey!, Recipes.PlanOf(recipe));
@@ -159,6 +165,9 @@ public sealed record AddTrackPlan
 /// <summary>What adding a track actually did.</summary>
 public sealed record AddTrackOutcome
 {
+    /// <summary>This add found the session bad and began the download pause; a second goes through.</summary>
+    public bool BeganPause { get; init; }
+
     [JsonPropertyName("videoId")]
     public string? TrackKey { get; init; }
 

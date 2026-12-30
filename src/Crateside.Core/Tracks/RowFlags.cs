@@ -10,6 +10,9 @@ public enum FlagTone
     Alert,
     Auto,
     Neutral,
+
+    /// <summary>A question waiting for the user.</summary>
+    Ask,
 }
 
 /// <param name="Spread">Set in mono after the words, where the tempo flag has one.</param>
@@ -66,6 +69,13 @@ public static class RowFlags
             yield return new RowFlag(
                 $"{"file".ToQuantity(row.AwaitingRename)} not renamed",
                 FlagTone.Alert
+            );
+
+        if (row.RefusedSources.Count > 0)
+            yield return new RowFlag(
+                "source: your call",
+                FlagTone.Ask,
+                "An added source's upload has no Premium audio. Add it anyway, or don't, under its line."
             );
 
         if (row.HasNearSilentVocal)

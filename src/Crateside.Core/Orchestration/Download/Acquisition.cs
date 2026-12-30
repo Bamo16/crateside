@@ -52,7 +52,7 @@ public sealed record Acquisition
     /// The shortfall is about the upload, the only kind the user can act on one track at a time;
     /// an account problem is true of every download at once.
     /// </summary>
-    private bool IsAboutTheSource =>
+    internal bool IsAboutTheSource =>
         PremiumStatus is PremiumStatus.NoPremiumLadder or PremiumStatus.SourceHasNoPremiumAudio;
 
     /// <summary>

@@ -213,6 +213,57 @@ public sealed class PremiumSessionTests : IDisposable
     }
 
     [Fact]
+    public async Task An_added_source_with_no_answer_is_asked_for_premium_and_then_waits_for_one()
+    {
+        var item = Item(plan: AddedPlan(asOffered: false));
+        _set.Prepare(Video);
+        File.WriteAllText(Path.Combine(_set.Prepare(Video), Fetched), "audio");
+        _stemforge.Refuse("NoPremiumLadder", "Premium");
+
+        await DrainAsync(item);
+
+        Assert.True(Required(0));
+        Assert.True(_set.AcquisitionFor(Added) is { NothingFetched: true });
+        Assert.Equal(StageOutcome.Idle, (await DrainAsync(item)).Outcome);
+
+        await DrainAsync(Item(plan: AddedPlan(asOffered: true)));
+
+        Assert.False(Required(_stemforge.Requests.Count - 1));
+    }
+
+    private static StemPlan AddedPlan(bool asOffered) =>
+        new()
+        {
+            Presets = [],
+            AddedSources =
+            [
+                new AddedSource
+                {
+                    TrackKey = Added,
+                    Label = "A Cappella",
+                    AsOffered = asOffered,
+                },
+            ],
+        };
+
+    [Fact]
+    public async Task A_bad_session_found_by_an_add_begins_the_pause_and_the_next_press_reads_the_upload()
+    {
+        _stemforge.ProbeStatus = "NotSignedIn";
+        var probe = new SourceProbe(_stemforge, premium: _premium);
+
+        var first = await probe.ReadForAddAsync(Watch, TestContext.Current.CancellationToken);
+
+        Assert.True(first.BeganPause);
+        Assert.Equal(SessionOutcome.NotSignedIn, _premium.Pause?.Reason);
+        Assert.True(
+            (await probe.ReadForAddAsync(Watch, TestContext.Current.CancellationToken)).IsReadable
+        );
+    }
+
+    private const string Watch = $"https://music.youtube.com/watch?v={Video}";
+
+    [Fact]
     public async Task Use_it_anyway_fetches_the_parked_upload_without_the_flag()
     {
         _stemforge.Refuse("NoPremiumLadder", "Premium");
@@ -260,7 +311,15 @@ public sealed class PremiumSessionTests : IDisposable
         var plan = new StemPlan
         {
             Presets = [],
-            AddedSources = [new AddedSource { TrackKey = Added, Label = "A Cappella" }],
+            AddedSources =
+            [
+                new AddedSource
+                {
+                    TrackKey = Added,
+                    Label = "A Cappella",
+                    AsOffered = true,
+                },
+            ],
         };
 
         await DrainAsync(Item(plan: plan));

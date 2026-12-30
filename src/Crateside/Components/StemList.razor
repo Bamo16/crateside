@@ -94,7 +94,11 @@
                 var tickable = ticking && line is { IsPinned: false };
                 var detailed = ticking || line.State is StemState.Coming;
 
-                <div class="grow @(detailed || line.IsOnDisk ? "shown" : null)" @key="KeyOf(line)">
+                var added = line.AddedSource;
+                var waits = added is not null && !line.IsOnDisk && Row.WaitingSources.Contains(added.TrackKey);
+                var refused = added is not null && !line.IsOnDisk && Row.RefusedSources.Contains(added.TrackKey);
+
+                <div class="grow @(detailed || line.IsOnDisk || waits || refused ? "shown" : null)" @key="KeyOf(line)">
                     <div class="grow-inner">
                         <div class="stem @(detailed ? LineTone(line) : line.Kind is StemKind.WarpGuide ? "guide" : null) @(tickable ? "tickable" : null)"
                              title="@(detailed ? Hover(line, Row) : null)"
@@ -119,7 +123,11 @@
                             {
                                 <span class="mono stem-tag dim">—</span>
                             }
-                            @if (detailed && line.State is not StemState.Kept)
+                            @if (waits)
+                            {
+                                <span class="mono stem-where dim">waiting on YouTube</span>
+                            }
+                            else if (detailed && line.State is not StemState.Kept)
                             {
                                 <span class="mono stem-where @StateTone(line)">@StateWord(line, picker)</span>
                             }
@@ -151,6 +159,20 @@
                                 <span class="mono stem-tag @TagTone(extra)">@Tag(extra)</span>
                                 <span class="mono stem-where @(extra.IsInLibrary ? "good" : null)">@Where(extra)</span>
                                 <span class="stem-note">@Upload(extra)</span>
+                            </div>
+                        }
+
+                        @if (refused)
+                        {
+                            <div class="premium-question">
+                                <p>
+                                    <strong>This upload has no Premium audio. Add it anyway?</strong><br />
+                                    What it does have is what would be kept beside your stems. Nothing has been downloaded.
+                                </p>
+                                <div class="actions">
+                                    <button type="button" class="primary" @onclick="() => Editor.TakeSource(Row, added!.Label)">Add it anyway</button>
+                                    <button type="button" class="outline" @onclick="() => Editor.DropSource(Row, added!.Label)">Don't add it</button>
+                                </div>
                             </div>
                         }
 

@@ -161,6 +161,7 @@ public sealed class DownloadSelector(
     /// </summary>
     private WantedDownload? Added(WorkListsView view) =>
         MissingAdded(view)
+            .Where(source => source.Added.AsOffered || !AwaitsAnswer(source.Added.TrackKey))
             .Where(source => IsEligible(source.Added.TrackKey, source.Added.WatchUrl))
             .Select(source => new WantedDownload
             {
@@ -168,6 +169,7 @@ public sealed class DownloadSelector(
                 Url = source.Added.WatchUrl,
                 Label = source.Added.Label,
                 Type = source.Added.Type,
+                AsOffered = source.Added.AsOffered,
                 Track = source.Item,
             })
             .FirstOrDefault();
@@ -248,4 +250,7 @@ public sealed record WantedDownload
     public bool Copy { get; init; }
 
     public bool IsAdded => Label is not null;
+
+    /// <summary>An added source the user takes without Premium audio.</summary>
+    public bool AsOffered { get; init; }
 }

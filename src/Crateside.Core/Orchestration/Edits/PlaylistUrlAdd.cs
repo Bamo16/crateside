@@ -44,6 +44,9 @@ public sealed class PlaylistUrlAdd(PlaylistExpander expander, TrackAdd adding)
             {
                 var outcome = await adding.ApplyAsync(entry.VideoId, known, ct: ct);
 
+                if (outcome.BeganPause)
+                    outcome = await adding.ApplyAsync(entry.VideoId, known, ct: ct);
+
                 if (outcome.Succeeded)
                     added.Add(entry with { Title = outcome.Title ?? entry.Title });
                 else

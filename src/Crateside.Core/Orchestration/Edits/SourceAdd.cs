@@ -143,15 +143,20 @@ public sealed class SourceAdd(
         // A file already on disk is never fetched, so what the upload offers does not matter.
         if (plan.Fold is not { Files.Count: > 0 })
         {
-            var probed = await probe.ReadAsync(source.WatchUrl, ct);
+            var probed = await probe.ReadForAddAsync(source.WatchUrl, ct);
 
             if (!probed.IsReadable)
                 return new AddOutcome { Problem = probed.Problem };
 
             // Asked before anything is fetched, because the cost of a poor download is not the
             // download: it is a file the library gained that nobody was warned about.
-            if (probed.FallsShort && !anyway)
-                return new AddOutcome { Shortfall = probed };
+            if (probed.FallsShort && !probe.IsPaused)
+            {
+                if (!anyway)
+                    return new AddOutcome { Shortfall = probed };
+
+                source = source with { AsOffered = true };
+            }
         }
 
         if (

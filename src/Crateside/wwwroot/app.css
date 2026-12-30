@@ -309,3 +309,20 @@ body.pb-locked-body * {
     visibility: visible;
     z-index: 4;
 }
+
+/* A question for the user, not a fault: the add forms and the sample list (ADR 0128). */
+.premium-question {
+    grid-column: 1 / -1;
+    max-width: 640px;
+    margin: 8px 0;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    background: var(--surface);
+    border: 1px solid color-mix(in srgb, var(--amber) 50%, transparent);
+    border-radius: 6px;
+}
+
+.premium-question p {
+    margin: 0 0 8px;
+}

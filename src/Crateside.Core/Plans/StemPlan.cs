@@ -76,6 +76,23 @@ public sealed record StemPlan
             ],
         };
 
+    /// <summary>The same plan with the added source of this label taken as its upload comes.</summary>
+    public StemPlan Taking(string label) =>
+        this with
+        {
+            AddedSources =
+            [
+                .. AddedSources.Select(source =>
+                    source.Label.Equals(label, StringComparison.OrdinalIgnoreCase)
+                        ? source with
+                        {
+                            AsOffered = true,
+                        }
+                        : source
+                ),
+            ],
+        };
+
     /// <summary>The same plan with one more file of the user's own kept.</summary>
     public StemPlan Keeping(AdoptedSample adopted) =>
         this with
@@ -145,6 +162,11 @@ public sealed record AddedSource
 
     /// <summary>Null only on a source added before the user was asked (ADR 0028).</summary>
     public SampleType? Type { get; init; }
+
+    /// <summary>The user said to add it though its upload has no Premium audio (ADR 0128).</summary>
+    [JsonPropertyName("asOffered")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AsOffered { get; init; }
 
     [JsonIgnore]
     public string WatchUrl => $"https://music.youtube.com/watch?v={TrackKey}";

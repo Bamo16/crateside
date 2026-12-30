@@ -364,6 +364,12 @@ public sealed record TrackRow
     /// <summary>Its place in a run of <em>Get premium audio</em>, finished or not.</summary>
     public UpgradeItem? Upgrade { get; init; }
 
+    /// <summary>Added sources, by upload, whose download the pause holds up.</summary>
+    public IReadOnlySet<string> WaitingSources { get; init; } = new HashSet<string>();
+
+    /// <summary>Added sources, by upload, that have no Premium audio and wait for the user's answer.</summary>
+    public IReadOnlySet<string> RefusedSources { get; init; } = new HashSet<string>();
+
     /// <summary>Why YouTube downloads are paused; null while they are not.</summary>
     public SessionOutcome? PausedFor { get; init; }
 

@@ -1,0 +1,49 @@
+@using Crateside.Core.Orchestration.Download
+
+@* The question an add asks of an upload without Premium audio (ADR 0128). Focus goes to it, never to a button. *@
+
+<div class="premium-question" tabindex="-1" @ref="_box">
+    <p>
+        <strong>This upload has no Premium audio. Add it anyway?</strong><br />
+        @if (Best is { Codec: { } codec, BitrateKbps: > 0 and var kbps })
+        {
+            <text>The best it has is @codec.ToUpperInvariant() at @kbps.ToString("0") kbps, @Ending Nothing has been downloaded.</text>
+        }
+        else
+        {
+            <text>crateside could not read what it has instead. Nothing has been downloaded.</text>
+        }
+    </p>
+    <div class="actions">
+        <button type="button" class="primary" disabled="@Working" @onclick="Accept">@(Working ? "Adding…" : Yes)</button>
+        <button type="button" class="outline" disabled="@Working" @onclick="Cancel">Cancel</button>
+    </div>
+</div>
+
+@code {
+    private ElementReference _box;
+
+    [Parameter]
+    public AudioFormat? Best { get; set; }
+
+    [Parameter, EditorRequired]
+    public required string Ending { get; set; }
+
+    [Parameter, EditorRequired]
+    public required string Yes { get; set; }
+
+    [Parameter]
+    public bool Working { get; set; }
+
+    [Parameter]
+    public EventCallback Accept { get; set; }
+
+    [Parameter]
+    public EventCallback Cancel { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await _box.FocusAsync();
+    }
+}
