@@ -1,6 +1,9 @@
 using AbleKit.Analysis;
 using Crateside.Core;
 using Crateside.Core.Warps;
+using Crateside.Core.Watching;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
@@ -284,6 +287,79 @@ public sealed class DrumCutWarpsTests : IDisposable
 
         Assert.Empty(Cuts().WarpNew());
         Assert.Empty(Cuts().WarpAll(dryRun: false));
+    }
+
+    [Fact]
+    public async Task A_cut_is_written_while_the_worker_is_still_lending()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        Instrumental(_paths.LibraryFolder);
+        var cut = Cut("Kick");
+        Stem(_paths.StagingFolder, "Other (Instrumental - Full).flac", "Instrumental - Full");
+        var builder = WebApplication.CreateBuilder(
+            new WebApplicationOptions
+            {
+                Args =
+                [
+                    $"--Paths:DataRoot={_root}",
+                    $"--Paths:KeptWarpGuides={_paths.KeptWarpGuides}",
+                    $"--Paths:DrumCutsFile={_paths.DrumCutsFile}",
+                    "--Warps:LendAutomatically=true",
+                ],
+            }
+        );
+        builder.AddCratesideConfiguration();
+        builder.Services.AddCrateside();
+        var decoder = new NeverDecodes();
+        builder.Services.AddSingleton<IAudioDecoder>(decoder);
+        await using var app = builder.Build();
+        var worker = ActivatorUtilities.CreateInstance<WarpWorker>(app.Services);
+        await worker.StartAsync(ct);
+
+        try
+        {
+            await decoder.Asked.Task.WaitAsync(Patience, ct);
+            await Until(() => File.Exists(_paths.DrumCutsFile), ct);
+            Analyzed(cut);
+            app.Services.GetRequiredService<FileChanges>().Notify();
+
+            await Until(
+                () => app.Services.GetRequiredService<WrittenWarps>().IsCratesides(cut),
+                ct
+            );
+        }
+        finally
+        {
+            await worker.StopAsync(ct);
+        }
+    }
+
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+
+    private static async Task Until(Func<bool> done, CancellationToken ct)
+    {
+        var give = DateTime.UtcNow + Patience;
+
+        while (!done())
+        {
+            Assert.True(DateTime.UtcNow < give, "it did not happen in time");
+            await Task.Delay(20, ct);
+        }
+    }
+
+    /// <summary>Holds whoever asks until they give up, as a long pass of lending does.</summary>
+    private sealed class NeverDecodes : IAudioDecoder
+    {
+        public TaskCompletionSource Asked { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task<DecodedAudio?> DecodeAsync(string path, CancellationToken ct = default)
+        {
+            Asked.TrySetResult();
+            await Task.Delay(Timeout.Infinite, ct);
+
+            return null;
+        }
     }
 
     private DrumCutWarps Cuts(bool lend = true) =>

@@ -16,7 +16,8 @@ public sealed class SidecarWriter(
     ITransientDetector detector,
     WrittenWarps written,
     TransientOrigins origins,
-    ClipGains? gains = null
+    ClipGains? gains = null,
+    DetectedTransients? detected = null
 )
 {
     /// <summary>Live writes one marker more than it shows, this many beats after the last.</summary>
@@ -732,7 +733,7 @@ public sealed class SidecarWriter(
                 return (path, copied);
         }
 
-        return (null, detector.Detect(audio));
+        return (null, detected?.Of(target, audio, detector) ?? detector.Detect(audio));
     }
 
     private IReadOnlyList<Transient>? LiveTransients(string audioPath, int frames)

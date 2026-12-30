@@ -71,7 +71,7 @@ replaces a lent warp or the user's own.
    sample, from `source-index.json`) when there is one, else on that stem
    (`BeatReader.ReferenceFor`, [ADR 0065](adr/0065-the-starter-warps-beats-are-read-on-the-source.md)).
 2. **Read the reference's tempo with beatdetect.** The pinned build (`builds.json`, which holds the
-   built-in v1.9.0 release unless the user pinned another, [ADR 0093](adr/0093-the-filter-builds-are-fetched-by-pin-on-first-run.md)) runs `beatdetect=hpss=1` over the whole file, then over each full 30 s of it
+   built-in v1.11.0 release unless the user pinned another, [ADR 0093](adr/0093-the-filter-builds-are-fetched-by-pin-on-first-run.md)) runs `beatdetect=hpss=1` over the whole file, then over each full 30 s of it
    (`BeatReader`). Each file's reading is kept until that file changes, so a new reference (a source
    where the instrumental was) is read once, and one that falls back is read by its own. A reading from an older build than
    the pin is used until the beat worker reads the file again, which it does once every file with
@@ -87,7 +87,8 @@ replaces a lent warp or the user's own.
    library they refused steady tracks the check in step 6 passes, and caught nothing it misses
    (ADR 0048).
 4. **Get the reference stem's transients.** Live's, when that stem has a Live analysis, else
-   crateside's own onset detector (`SidecarWriter.TransientsFor`), which marks nothing whose
+   crateside's own onset detector (`SidecarWriter.TransientsFor`), whose list is kept for the file
+   until it or the detector's version changes (`DetectedTransients`), and which marks nothing whose
    attack never reaches −50 dBFS, so a silent stem has none and gets no beat. It places each transient halfway up its attack's rise in decibels, with the floor of the
    rise no lower than 40 dB under the peak (`onsets 3`, [note](notes/2026-12-16-onsets-3-floor-cap.md)).
 5. **Refine the tempo** on the louder half of those transients: the tempo within ±0.06 BPM of the
