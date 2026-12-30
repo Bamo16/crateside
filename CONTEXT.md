@@ -655,11 +655,22 @@ it. The two run types below are named after which of **evidence** and **verdict*
   ([ADR 0061](docs/adr/0061-a-source-download-is-kept-for-a-set-time-after-its-stems-reach-the-library.md)).
 - **Acquisition** — how the download crateside is holding turned out, as
   `stemforge-cli` reported it: which premium outcome it met, and whether the user
-  has accepted it. Kept in the working set so it dies with the audio it describes —
+  has accepted it. An upload refused for want of Premium audio has one with no file
+  beside it. Kept in the working set so it dies with the audio it describes —
   a swap re-downloads, and the answer is measured again rather than inherited.
+- **Premium** / **Non-premium** — the setting for YouTube downloads. With **Premium**, the
+  default, a download is asked for Premium audio and fetches nothing otherwise, except an
+  upload the user has accepted and an **added source**. With **Non-premium** it takes the best
+  on offer, and nothing about quality is checked, paused or parked
+  ([ADR 0128](docs/adr/0128-premium-audio-is-a-setting-and-is-required-before-the-download.md)).
+- **Download pause** — YouTube downloads stopped because the **YouTube session** is bad, with
+  the reason the last check gave. A download it holds up is still owed, neither failed nor
+  **parked**. It ends when a session check finds Premium, or when the user chooses
+  **Non-premium**. Not the user's pause of separation or judging.
 - **Premium shortfall** — YouTube Premium audio not obtained for a source. Either the
-  *upload* has none, which parks the track, or the **YouTube session** is at fault, which is
-  no track's own problem
+  *upload* has none, which parks the track with nothing downloaded until the user takes the
+  ordinary audio (*Use it anyway*) or another upload, or the **YouTube session** is at fault,
+  which is no track's own problem and causes a **download pause**
   ([ADR 0128](docs/adr/0128-premium-audio-is-a-setting-and-is-required-before-the-download.md)).
 - **YouTube session** — the sign-in StemForge reads from the user's browser cookies. *Good*
   when it is offered Premium audio, *bad* when it is signed out, has no Premium, or its cookies

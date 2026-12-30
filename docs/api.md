@@ -621,6 +621,35 @@ means leave out each stretch, in seconds of the source file. `typed` is what the
 (Live's bars, or `m:ss` for a track with no warp) and is for display. The same record is in
 `GET /api/tracks/{trackKey}` at `records.measuringExclusions`.
 
+## `GET` and `PUT /api/premium`, and `POST /api/premium/check`
+
+The Premium setting and the download pause
+([ADR 0128](adr/0128-premium-audio-is-a-setting-and-is-required-before-the-download.md)).
+All three answer with the same shape:
+
+```json
+{
+  "audio": "Premium",
+  "downloadsPaused": true,
+  "reason": "NotSignedIn",
+  "pausedSince": "2026-01-01T00:00:00+00:00",
+  "lastCheckedAt": "2026-01-01T00:15:00+00:00",
+  "waitingDownloads": 3
+}
+```
+
+- `reason` is `AccountNotPremium`, `NotSignedIn`, `CookiesUnreadable`, `NoCookieSource`,
+  `Undetermined` (it cannot be told whether the session is signed in) or `Unknown` (the last check
+  could not reach its test tracks; the pause stands). It and the two times are `null` while not paused.
+- `waitingDownloads` is `null` when the playlist cannot be read.
+- `PUT` takes `{"audio": "NonPremium"}` or `{"audio": "Premium"}`. `NonPremium` ends a pause. It changes
+  the user's setting, so an agent sends it only on the user's word.
+- `POST /api/premium/check` checks the session now, which takes about 10 seconds; `Premium` ends the
+  pause. It does nothing while not paused.
+
+A row of `/api/tracks` whose download the pause holds up has `waitsForSession: true`, and `/api/stages`
+gives its reason as `DownloadsPaused`.
+
 ## `GET /api/stages`
 
 Each worker (`Download`, `Evidence`, `Verdict`, `Separation`, `Handoff`, `Tagging`) with its state,

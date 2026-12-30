@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Crateside.Core.Marks;
+using Crateside.Core.Orchestration.Download;
 using Crateside.Core.Tracks;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -151,6 +152,25 @@ public static class CratesideApi
             .WithName("LiftTrackNotFitForMeasuring")
             .WithSummary(
                 "Lift one marked stretch (give its range, or startSeconds and endSeconds), or the whole mark when none is given, recorded under who asked."
+            );
+
+        var premium = endpoints.MapGroup("/api/premium").WithTags("Premium");
+
+        premium
+            .MapGet(string.Empty, ReadPremiumAsync)
+            .WithName("GetPremium")
+            .WithSummary(
+                "The Premium setting, whether YouTube downloads are paused and why, and how many wait."
+            );
+        premium
+            .MapPut(string.Empty, ChoosePremiumAsync)
+            .WithName("SetPremium")
+            .WithSummary("Choose Premium or NonPremium audio; NonPremium ends a pause.");
+        premium
+            .MapPost("/check", CheckPremiumAsync)
+            .WithName("CheckPremiumSession")
+            .WithSummary(
+                "Check the YouTube session now; Premium ends a pause. Does nothing while not paused."
             );
 
         endpoints
@@ -573,6 +593,22 @@ public static class CratesideApi
         }
     }
 
+    private static async Task<Ok<PremiumView>> ReadPremiumAsync(
+        IPremiumViewReader premium,
+        CancellationToken ct
+    ) => TypedResults.Ok(await premium.ReadAsync(ct));
+
+    private static async Task<Ok<PremiumView>> ChoosePremiumAsync(
+        PremiumRequest request,
+        IPremiumViewReader premium,
+        CancellationToken ct
+    ) => TypedResults.Ok(await premium.ChooseAsync(request.Audio, ct));
+
+    private static async Task<Ok<PremiumView>> CheckPremiumAsync(
+        IPremiumViewReader premium,
+        CancellationToken ct
+    ) => TypedResults.Ok(await premium.CheckAsync(ct));
+
     private static async Task<Ok<StagesView>> ReadStagesAsync(
         IStagesReader stages,
         CancellationToken ct
@@ -659,6 +695,8 @@ public static class CratesideApi
 [JsonSerializable(typeof(TrackDetails))]
 [JsonSerializable(typeof(MeasuringExclusionsView))]
 [JsonSerializable(typeof(StagesView))]
+[JsonSerializable(typeof(PremiumView))]
+[JsonSerializable(typeof(PremiumRequest))]
 [JsonSerializable(typeof(RejudgeRequest))]
 [JsonSerializable(typeof(RejudgeAccepted))]
 [JsonSerializable(typeof(RenameRequest))]
@@ -672,3 +710,8 @@ public static class CratesideApi
 [JsonSerializable(typeof(WarpRefusal))]
 [JsonSerializable(typeof(WarpUndone))]
 internal sealed partial class ApiJsonContext : JsonSerializerContext { }
+
+public sealed record PremiumRequest
+{
+    public required PremiumAudio Audio { get; init; }
+}

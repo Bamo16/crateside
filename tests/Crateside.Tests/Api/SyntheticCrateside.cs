@@ -12,6 +12,7 @@ using Crateside.Core.Loudness;
 using Crateside.Core.Marks;
 using Crateside.Core.Naming;
 using Crateside.Core.Orchestration;
+using Crateside.Core.Orchestration.Download;
 using Crateside.Core.Orchestration.Edits;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Loop;
@@ -331,6 +332,7 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
         builder.Services.AddSingleton(_tracks);
         builder.Services.AddSingleton(details);
         builder.Services.AddSingleton<IStagesReader>(new CannedStages());
+        builder.Services.AddSingleton<IPremiumViewReader>(new CannedPremium());
         Rejudges = new RejudgeQueue(Path.Combine(_root, "rejudge.json"));
         Actions = new ActionLog(Path.Combine(_root, "actions.jsonl"), time);
         builder.Services.AddSingleton<IRejudgeRequests>(
@@ -521,6 +523,33 @@ internal sealed class StagedOfJudged(string path) : IStagedFiles
 }
 
 /// <summary>Stands in for the stages reader, which needs the whole queue to build.</summary>
+internal sealed class CannedPremium : IPremiumViewReader
+{
+    private PremiumView _view = new()
+    {
+        Audio = PremiumAudio.Premium,
+        DownloadsPaused = true,
+        Reason = SessionOutcome.NotSignedIn,
+        PausedSince = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+        LastCheckedAt = new DateTimeOffset(2026, 1, 1, 0, 15, 0, TimeSpan.Zero),
+        WaitingDownloads = 3,
+    };
+
+    public Task<PremiumView> ReadAsync(CancellationToken ct = default) => Task.FromResult(_view);
+
+    public Task<PremiumView> CheckAsync(CancellationToken ct = default) => Task.FromResult(_view);
+
+    public Task<PremiumView> ChooseAsync(PremiumAudio audio, CancellationToken ct = default) =>
+        Task.FromResult(
+            _view = new()
+            {
+                Audio = audio,
+                DownloadsPaused = false,
+                WaitingDownloads = 0,
+            }
+        );
+}
+
 internal sealed class CannedStages : IStagesReader
 {
     public Task<StagesView> ReadAsync(CancellationToken ct) =>

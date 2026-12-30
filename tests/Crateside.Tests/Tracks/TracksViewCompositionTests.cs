@@ -144,6 +144,7 @@ public sealed class TracksViewCompositionTests : IDisposable
         JobStore? jobs = null,
         IReadOnlyDictionary<string, Acquisition>? acquisitions = null,
         IReadOnlyDictionary<string, ResolvedName>? resolvedNames = null,
+        PremiumStanding premium = default,
         params TrackInstruction[] instructions
     ) =>
         TracksView
@@ -159,7 +160,8 @@ public sealed class TracksViewCompositionTests : IDisposable
                 {
                     Acquisitions = acquisitions ?? TrackAnnotations.None.Acquisitions,
                     ResolvedNames = resolvedNames ?? TrackAnnotations.None.ResolvedNames,
-                }
+                },
+                premium: premium
             )
             .Rows;
 
@@ -553,6 +555,31 @@ public sealed class TracksViewCompositionTests : IDisposable
         );
 
         Assert.Equal(ParkReason.PremiumShortfall, row.ParkedFor);
+    }
+
+    [Fact]
+    public void A_track_whose_download_waits_on_a_pause_does_not_read_queued()
+    {
+        var row = Assert.Single(Compose(premium: new(false, new HashSet<string> { Video }, null)));
+
+        Assert.True(row.WaitsForSession);
+        Assert.Equal("downloads paused", row.ChipLabel);
+    }
+
+    [Fact]
+    public void With_non_premium_a_shortfall_parks_nothing()
+    {
+        var row = Assert.Single(
+            Compose(
+                acquisitions: new Dictionary<string, Acquisition>(StringComparer.Ordinal)
+                {
+                    [Video] = new() { PremiumStatus = PremiumStatus.NoPremiumLadder },
+                },
+                premium: new(true, null, null)
+            )
+        );
+
+        Assert.Null(row.ParkedFor);
     }
 
     [Fact]

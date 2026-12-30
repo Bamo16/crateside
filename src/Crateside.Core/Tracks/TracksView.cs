@@ -15,6 +15,13 @@ using Crateside.Core.WorkLists;
 
 namespace Crateside.Core.Tracks;
 
+/// <summary>What the Premium setting and a pause change in the rows (ADR 0128).</summary>
+public readonly record struct PremiumStanding(
+    bool TakesAsOffered,
+    IReadOnlySet<string>? Waiting,
+    Func<WorkItem, bool>? AwaitsDownload
+);
+
 /// <summary>
 /// The playlist as tracks: one row each, whatever state they are in — the work lists of
 /// <see cref="WorkListsView"/> put back together by track identity.
@@ -60,7 +67,8 @@ public sealed record TracksView
         IReadOnlyDictionary<string, TrackInstruction> instructions,
         TrackAnnotations? annotations = null,
         SampleReadings? readings = null,
-        JudgeStanding judge = default
+        JudgeStanding judge = default,
+        PremiumStanding premium = default
     )
     {
         var known = annotations ?? TrackAnnotations.None;
@@ -83,7 +91,7 @@ public sealed record TracksView
             );
 
         // What the separation drainer will actually pick, so a row is never in a line it isn't in.
-        var gpuLine = new SeparationSelector(jobs)
+        var gpuLine = new SeparationSelector(jobs, awaitsDownload: premium.AwaitsDownload)
             .Line(view)
             .Select((item, index) => (item.TrackKey, Position: index + 1))
             .ToDictionary(entry => entry.TrackKey, entry => entry.Position, StringComparer.Ordinal);
@@ -265,8 +273,13 @@ public sealed record TracksView
                 )
                 .ToList();
 
+            var stops = !premium.TakesAsOffered && acquisition?.Stops is true;
+
             var built = new TrackRow
             {
+                WaitsForSession = members.Any(seed =>
+                    premium.Waiting?.Contains(seed.TrackKey) is true
+                ),
                 TrackKey = primary.TrackKey,
                 PlaylistItemId = primary.Item?.PlaylistItemId,
                 Title = stated ?? derived,
@@ -303,13 +316,13 @@ public sealed record TracksView
                 // since the GPU has already been spent.
                 ParkedFor =
                     isParked && !isUnjudged ? ParkReason.NoKey
-                    : acquisition?.Stops is true && (isUnjudged || samples.Count is 0)
+                    : stops && (isUnjudged || samples.Count is 0 || acquisition!.NothingFetched)
                         ? ParkReason.PremiumShortfall
                     : null,
                 WaitingForJudge =
                     isParked
                     && isUnjudged
-                    && acquisition?.Stops is not true
+                    && !stops
                     && !(progress.AwaitingPerson && verdict is null),
                 WaitingForPerson = progress.AwaitingPerson && verdict is null,
                 Refusal = verdict is null ? RefusalOf(members) : null,

@@ -106,6 +106,9 @@ public sealed record StageFlow(int Pass, string Reason, IReadOnlyList<FlowStep> 
                     : "waiting to be judged"
             );
 
+        if (row.WaitsForSession && stages.Contains(JobStage.Download))
+            return new(label, FlowState.NotYet, Note: "downloads paused");
+
         return jobs.Count == stages.Length && jobs.All(j => j.Status is JobStatus.Succeeded)
             ? new(label, FlowState.Done)
             : new(label, FlowState.NotYet);

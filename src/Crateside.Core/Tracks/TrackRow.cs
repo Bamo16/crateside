@@ -358,6 +358,9 @@ public sealed record TrackRow
     /// </summary>
     public Acquisition? Acquisition { get; init; }
 
+    /// <summary>A download it needs waits for the pause on YouTube downloads to end.</summary>
+    public bool WaitsForSession { get; init; }
+
     /// <summary>Its place in the line for the GPU, counting from one. Null when it is not in it.</summary>
     public int? GpuPosition { get; init; }
 
@@ -476,6 +479,7 @@ public sealed record TrackRow
     public string ChipLabel =>
         State switch
         {
+            TrackState.Queued when WaitsForSession => "downloads paused",
             TrackState.Queued or TrackState.JudgedInLine when WaitingForPerson => "waiting for you",
             TrackState.Queued when Lookalike is not null => "same song?",
             TrackState.Queued when WaitingForJudge && Refusal is not null => "judge refused",
@@ -531,6 +535,8 @@ public sealed record TrackRow
     public string Next =>
         State switch
         {
+            TrackState.Queued when WaitsForSession =>
+                "downloads when the YouTube session is Premium again",
             TrackState.Queued or TrackState.JudgedInLine when WaitingForPerson =>
                 "decide its key on its page",
             TrackState.Queued when Lookalike is { } like =>

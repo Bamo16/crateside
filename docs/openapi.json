@@ -946,6 +946,77 @@
           }
         }
       }
+    },
+    "/api/premium": {
+      "get": {
+        "tags": [
+          "Premium"
+        ],
+        "summary": "The Premium setting, whether YouTube downloads are paused and why, and how many wait.",
+        "operationId": "GetPremium",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremiumView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Premium"
+        ],
+        "summary": "Choose Premium or NonPremium audio; NonPremium ends a pause.",
+        "operationId": "SetPremium",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PremiumRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremiumView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/premium/check": {
+      "post": {
+        "tags": [
+          "Premium"
+        ],
+        "summary": "Check the YouTube session now; Premium ends a pause. Does nothing while not paused.",
+        "operationId": "CheckPremiumSession",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremiumView"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -963,6 +1034,10 @@
           "isAccepted": {
             "type": "boolean",
             "description": "The user has seen the shortfall of this download, not the track, and said to go on anyway."
+          },
+          "nothingFetched": {
+            "type": "boolean",
+            "description": "The upload was refused for want of Premium audio, so no file is held (ADR 0128)."
           },
           "stops": {
             "type": "boolean",
@@ -3564,6 +3639,24 @@
         ],
         "description": "How a warp was played, read from its share of bars in straight runs (ADR 0116)."
       },
+      "PremiumAudio": {
+        "enum": [
+          "Premium",
+          "NonPremium"
+        ],
+        "description": "Whether downloads are asked for Premium audio or take the best on offer (ADR 0128)."
+      },
+      "PremiumRequest": {
+        "required": [
+          "audio"
+        ],
+        "type": "object",
+        "properties": {
+          "audio": {
+            "$ref": "#/components/schemas/PremiumAudio"
+          }
+        }
+      },
       "PremiumStatus": {
         "enum": [
           "Unreported",
@@ -3579,6 +3672,57 @@
           "SessionUndetermined"
         ],
         "description": "How an acquisition compared against the premium audio the user's cookies entitle them to:\r\nStemForge's `PremiumStatus`, by the names it serializes."
+      },
+      "PremiumView": {
+        "required": [
+          "audio",
+          "downloadsPaused"
+        ],
+        "type": "object",
+        "properties": {
+          "audio": {
+            "$ref": "#/components/schemas/PremiumAudio"
+          },
+          "downloadsPaused": {
+            "type": "boolean"
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What the last check or refusal found; null when not paused.",
+                "$ref": "#/components/schemas/SessionOutcome"
+              }
+            ]
+          },
+          "pausedSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastCheckedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "waitingDownloads": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "YouTube downloads the pause holds up; null when the playlist cannot be read.",
+            "format": "int32"
+          }
+        },
+        "description": "The setting and the pause, as the pages and the API show them."
       },
       "ProblemDetails": {
         "type": "object",
@@ -4831,6 +4975,18 @@
         },
         "description": "What to ask the separator for: which stems, in what form."
       },
+      "SessionOutcome": {
+        "enum": [
+          "Premium",
+          "AccountNotPremium",
+          "NotSignedIn",
+          "CookiesUnreadable",
+          "NoCookieSource",
+          "Undetermined",
+          "Unknown",
+          null
+        ]
+      },
       "SiteLookup": {
         "required": [
           "site",
@@ -4913,6 +5069,7 @@
           "BackfillWaitsForSpendDown",
           "SeparationNotSettled",
           "AwaitingLookup",
+          "DownloadsPaused",
           null
         ]
       },
@@ -6527,6 +6684,10 @@
               }
             ]
           },
+          "waitsForSession": {
+            "type": "boolean",
+            "description": "A download it needs waits for the pause on YouTube downloads to end."
+          },
           "gpuPosition": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -8111,6 +8272,9 @@
     }
   },
   "tags": [
+    {
+      "name": "Premium"
+    },
     {
       "name": "Stages"
     },

@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using Crateside.Core;
 using Crateside.Core.Library;
+using Crateside.Core.Orchestration;
+using Crateside.Core.Orchestration.Download;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Verdict;
 using Crateside.Core.Staging;
@@ -20,6 +22,9 @@ public sealed class TracksReader(
     SampleReadingsReader samples,
     VerdictControl verdict,
     IOptions<JudgeOptions> judge,
+    PremiumSession premium,
+    DownloadSelector downloads,
+    WorkingSet workingSet,
     ILogger<TracksReader> logger
 ) : ITracksReader
 {
@@ -42,7 +47,12 @@ public sealed class TracksReader(
                 scan.Instructions,
                 annotations.Read(scan.Ledger),
                 await samples.ReadAsync(ct),
-                judge.Value.Standing(verdict.IsPaused)
+                judge.Value.Standing(verdict.IsPaused),
+                new PremiumStanding(
+                    premium.Audio is PremiumAudio.NonPremium,
+                    downloads.Waiting(scan.View),
+                    premium.AwaitsDownload(workingSet, jobs)
+                )
             );
 
             if (Stopwatch.GetElapsedTime(started) is { TotalSeconds: >= 1 } took)
