@@ -143,6 +143,10 @@
     color: var(--text-75);
 }
 
+.held {
+    color: var(--amber);
+}
+
 .quiet-link {
     font-size: 12px;
     color: var(--text-50);

@@ -361,6 +361,12 @@ public sealed record TrackRow
     /// <summary>A download it needs waits for the pause on YouTube downloads to end.</summary>
     public bool WaitsForSession { get; init; }
 
+    /// <summary>Its place in a run of <em>Get premium audio</em>, finished or not.</summary>
+    public UpgradeItem? Upgrade { get; init; }
+
+    /// <summary>Why YouTube downloads are paused; null while they are not.</summary>
+    public SessionOutcome? PausedFor { get; init; }
+
     /// <summary>Its place in the line for the GPU, counting from one. Null when it is not in it.</summary>
     public int? GpuPosition { get; init; }
 
@@ -479,7 +485,8 @@ public sealed record TrackRow
     public string ChipLabel =>
         State switch
         {
-            TrackState.Queued when WaitsForSession => "downloads paused",
+            _ when Upgrade is { IsActive: true, Busy: true } item => UpgradeWords.Chip(item),
+            TrackState.Queued when WaitsForSession => SessionWords.Waiting,
             TrackState.Queued or TrackState.JudgedInLine when WaitingForPerson => "waiting for you",
             TrackState.Queued when Lookalike is not null => "same song?",
             TrackState.Queued when WaitingForJudge && Refusal is not null => "judge refused",
@@ -511,6 +518,8 @@ public sealed record TrackRow
     public TrackChipStyle ChipStyle =>
         State switch
         {
+            _ when Upgrade is { IsActive: true, Busy: true } => TrackChipStyle.TealFilled,
+            TrackState.Queued when WaitsForSession => TrackChipStyle.DashedOutline,
             TrackState.Downloading
             or TrackState.Detecting
             or TrackState.Judging
@@ -536,7 +545,8 @@ public sealed record TrackRow
         State switch
         {
             TrackState.Queued when WaitsForSession =>
-                "downloads when the YouTube session is Premium again",
+                $"YouTube downloads are paused: {SessionWords.Short(PausedFor ?? SessionOutcome.Unknown)}. "
+                    + "This one downloads by itself once that is fixed.",
             TrackState.Queued or TrackState.JudgedInLine when WaitingForPerson =>
                 "decide its key on its page",
             TrackState.Queued when Lookalike is { } like =>
@@ -763,6 +773,9 @@ public sealed record TrackSample
 
     /// <summary>Whether Ableton has a key on the file.</summary>
     public bool IsKeyTagged => AbletonKey is not null;
+
+    /// <summary>The YouTube format it was downloaded in, such as <c>141</c>; null when the file does not say.</summary>
+    public string? FormatId { get; init; }
 
     /// <summary>Whether it was downloaded as premium audio. Null when the file does not say.</summary>
     public bool? IsPremium { get; init; }

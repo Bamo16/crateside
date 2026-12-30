@@ -3,6 +3,7 @@
 @using Crateside.Core.Plans
 @using Crateside.Core.Samples
 @using Crateside.Core.Tracks
+@using Crateside.Core.Orchestration.Download
 
 @{
     var picker = Editor.PickerFor(Row);
@@ -37,6 +38,12 @@
             Separate in full
         </button>
     </div>
+}
+
+@if (Row.Upgrade is not null || Row.Samples.Any(sample => sample is { IsPremium: false, FormatId: not null })
+    || Row.Acquisition is { IsPremium: false, NothingFetched: false, PremiumStatus: PremiumStatus.NoPremiumLadder or PremiumStatus.SourceHasNoPremiumAudio })
+{
+    <PremiumTrack Row="Row" />
 }
 
 @if (ticking || hasFiles || Row.CanAddSource)
@@ -101,7 +108,7 @@
                                 }
                                 @if (line.IsNotPremium)
                                 {
-                                    <span class="premium-badge" title="The upload offered no premium audio, so this file is the best it had.">not premium</span>
+                                    <span class="premium-badge" title="@BelowHover(line)">below premium</span>
                                 }
                             </span>
                             @if (file is not null && line.Kind is not StemKind.WarpGuide)
@@ -250,6 +257,25 @@ else
             { Kind: StemKind.Source } => "Source",
             _ => line.Label,
         };
+
+    /// <summary>Which format a line below Premium is, and whether its upload could give better.</summary>
+    private string? BelowHover(StemChoice line)
+    {
+        var file = line.Files.FirstOrDefault(sample => sample is { IsPremium: false, FormatId: not null });
+
+        if (file is null)
+            return null;
+
+        var main = file.SourceTrackKey is null || file.SourceTrackKey == Row.TrackKey;
+        var kbps = main && Row.Acquisition is { IsPremium: false, BitrateKbps: { } rate } ? $", {rate:0} kbps" : null;
+        var none =
+            main && Row.Acquisition?.PremiumStatus is PremiumStatus.NoPremiumLadder or PremiumStatus.SourceHasNoPremiumAudio
+            || Row.Upgrade is { Skip: UpgradeSkip.NoPremium };
+
+        return none
+            ? $"This upload has no Premium audio; this is the best it had. Format {file.FormatId}{kbps}."
+            : $"Format {file.FormatId}{kbps}. Premium is 141 or 774.";
+    }
 
     /// <summary>A preset's description and a line's note, which the compact line has no room for.</summary>
     private static string? Hover(StemChoice line, TrackRow row) =>

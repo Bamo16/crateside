@@ -130,6 +130,7 @@ public sealed class StagingReader(LedgerStore store, FolderInfoReader? folderInf
             FileName = Path.GetFileName(path),
             Preset = tags?.Provenance?.Preset,
             IsPremium = tags?.Provenance?.IsPremium,
+            FormatId = tags?.Provenance?.FormatId,
             AdoptedAs = tags?.Provenance is { IsAdopted: true, Label: { } adopted }
                 ? adopted
                 : null,

@@ -39,6 +39,27 @@ public sealed record DownloadPause
     public required DateTimeOffset Since { get; init; }
 
     public required DateTimeOffset CheckedAt { get; init; }
+
+    /// <summary>When a later check got no answer, which leaves <see cref="Reason"/> as it was.</summary>
+    public DateTimeOffset? UnansweredAt { get; init; }
+}
+
+/// <summary>A pause's reason in the few words a row or a refusal gives it.</summary>
+public static class SessionWords
+{
+    /// <summary>What a track says of itself while the pause holds it up.</summary>
+    public const string Waiting = "waiting on YouTube";
+
+    public static string Short(SessionOutcome reason) =>
+        reason switch
+        {
+            SessionOutcome.AccountNotPremium => "the signed-in account has no Premium",
+            SessionOutcome.NotSignedIn => "not signed in to YouTube",
+            SessionOutcome.CookiesUnreadable => "the browser's cookies cannot be read",
+            SessionOutcome.NoCookieSource => "no cookie source is set in StemForge",
+            SessionOutcome.Undetermined => "it cannot be told whether the browser is signed in",
+            _ => "the session could not be checked",
+        };
 }
 
 /// <summary>The Premium setting and the pause, kept in <c>%APPDATA%\crateside\premium.json</c>.</summary>
@@ -164,14 +185,12 @@ public sealed class PremiumSession(
                 ? settings
                 : settings with
                 {
-                    Pause =
-                        outcome is SessionOutcome.Premium
-                            ? null
-                            : pause with
-                            {
-                                Reason = outcome,
-                                CheckedAt = now,
-                            },
+                    Pause = outcome switch
+                    {
+                        SessionOutcome.Premium => null,
+                        SessionOutcome.Unknown => pause with { UnansweredAt = now },
+                        _ => pause with { Reason = outcome, CheckedAt = now, UnansweredAt = null },
+                    },
                 }
         );
 
@@ -180,7 +199,8 @@ public sealed class PremiumSession(
 
     /// <summary><see cref="CheckAsync"/> once <see cref="CheckEvery"/> has passed since the last one.</summary>
     public async Task<DownloadPause?> CheckIfDueAsync(CancellationToken ct = default) =>
-        Pause is { } pause && _time.GetUtcNow() - pause.CheckedAt >= CheckEvery
+        Pause is { } pause
+        && _time.GetUtcNow() - (pause.UnansweredAt ?? pause.CheckedAt) >= CheckEvery
             ? await CheckAsync(ct)
             : Pause;
 

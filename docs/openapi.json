@@ -1228,6 +1228,16 @@
             "type": "boolean",
             "description": "Whether the format actually fetched was a premium one."
           },
+          "bitrateKbps": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The bitrate of the format fetched, in kbps; null for a download that did not record it.",
+            "format": "double"
+          },
           "isAccepted": {
             "type": "boolean",
             "description": "The user has seen the shortfall of this download, not the track, and said to go on anyway."
@@ -1962,6 +1972,12 @@
               "string"
             ],
             "format": "double"
+          },
+          "formatId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "description": "A track below Premium, and what bringing it up costs."
@@ -4035,6 +4051,17 @@
             },
             "description": "The tracks of the upgrade asked for, in the order it takes them."
           },
+          "stopped": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Set by <em>Stop</em> until the next run.",
+                "$ref": "#/components/schemas/StoppedRun"
+              }
+            ]
+          },
           "total": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -4093,6 +4120,14 @@
               "null",
               "string"
             ],
+            "format": "date-time"
+          },
+          "unansweredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A later check that got no answer; null once one does.",
             "format": "date-time"
           },
           "waitingDownloads": {
@@ -5835,6 +5870,13 @@
             "type": "boolean",
             "description": "crateside took this file into the track rather than making it (ADR 0022)."
           },
+          "formatId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The YouTube format it was downloaded in, such as `141`; null when the file does not say."
+          },
           "isPremium": {
             "type": [
               "null",
@@ -6023,6 +6065,32 @@
           }
         },
         "description": "A sample's `.asd` sidecar as parsed, and crateside's records about the warp it holds."
+      },
+      "StoppedRun": {
+        "required": [
+          "done",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "done": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "How far a run had come when <em>Stop</em> ended it."
       },
       "SurenessRequest": {
         "type": "object",
@@ -7109,6 +7177,28 @@
             "type": "boolean",
             "description": "A download it needs waits for the pause on YouTube downloads to end."
           },
+          "upgrade": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Its place in a run of <em>Get premium audio</em>, finished or not.",
+                "$ref": "#/components/schemas/UpgradeItem"
+              }
+            ]
+          },
+          "pausedFor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why YouTube downloads are paused; null while they are not.",
+                "$ref": "#/components/schemas/SessionOutcome"
+              }
+            ]
+          },
           "gpuPosition": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -7353,6 +7443,13 @@
           "isKeyTagged": {
             "type": "boolean",
             "description": "Whether Ableton has a key on the file."
+          },
+          "formatId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The YouTube format it was downloaded in, such as `141`; null when the file does not say."
           },
           "isPremium": {
             "type": [
@@ -7783,6 +7880,27 @@
                 "$ref": "#/components/schemas/UpgradeStep"
               }
             ]
+          },
+          "busy": {
+            "type": "boolean",
+            "description": "Whether it is being fetched, cut or replaced now, rather than waiting its turn."
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When its files were all replaced.",
+            "format": "date-time"
+          },
+          "replaced": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many files were replaced, the download among them.",
+            "format": "int32"
           },
           "sourceTarget": {
             "type": [

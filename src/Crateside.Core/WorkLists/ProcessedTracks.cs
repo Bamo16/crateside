@@ -98,6 +98,7 @@ public sealed class ProcessedTracks
                         Label = p.Label,
                         IsAdopted = p.IsAdopted,
                         IsPremium = p.IsPremium,
+                        FormatId = p.FormatId,
                         SourceTrackKey = trackKey,
                         CreatedAt = CreationTimeOf(file),
                     }
@@ -148,6 +149,9 @@ public sealed record StemOnDisk
     /// <summary>crateside took this file into the track rather than making it (ADR 0022).</summary>
     public bool IsAdopted { get; init; }
 
+    /// <summary>The YouTube format it was downloaded in, such as <c>141</c>; null when the file does not say.</summary>
+    public string? FormatId { get; init; }
+
     /// <summary>Whether it was downloaded as premium audio. Null when the file does not say.</summary>
     public bool? IsPremium { get; init; }
 
@@ -177,6 +181,7 @@ public sealed record StemOnDisk
             Label = stem.AdoptedAs,
             IsAdopted = stem.IsAdopted,
             IsPremium = stem.IsPremium,
+            FormatId = stem.FormatId,
             SourceTrackKey = sourceTrackKey,
         };
 }

@@ -1,0 +1,354 @@
+@using Crateside.Core.Orchestration.Download
+@using Crateside.Core.Orchestration.Loop
+@using Crateside.Core.Tracks
+@implements IDisposable
+@inject IPremiumViewReader Premium
+@inject IPremiumUpgrades Upgrades
+@inject StageHub Hub
+
+@* Settings: the Premium setting, and every track below it (ADR 0128). *@
+
+<div class="row">
+    <div class="name">
+        <span id="youtube-audio">YouTube audio</span>
+        <span class="gist">Premium takes Premium audio or nothing: an upload without it waits for your say. Non-premium takes the best on offer and says nothing about it.</span>
+    </div>
+    <div class="control">
+        <div class="pills" role="group" aria-labelledby="youtube-audio">
+            @foreach (var audio in Enum.GetValues<PremiumAudio>())
+            {
+                <button type="button" class="pill @(_view?.Audio == audio ? "on plain" : "off")" aria-pressed="@(_view?.Audio == audio ? "true" : "false")"
+                        disabled="@_saving" @onclick="() => ChooseAsync(audio)">@(audio is PremiumAudio.Premium ? "Premium" : "Non-premium")</button>
+            }
+        </div>
+        @if (_view is { DownloadsPaused: true, Reason: { } reason })
+        {
+            <span class="status held">Downloads are paused: @SessionWords.Short(reason).</span>
+        }
+    </div>
+</div>
+
+@if (_view?.Audio is PremiumAudio.Premium)
+{
+    <div class="row below">
+        <div class="name">
+            <span>Tracks below premium</span>
+            <span class="gist">Fetches the same videos again as Premium and cuts their stems again, in place.</span>
+        </div>
+        <div class="control">
+            <div class="line">
+                <span class="state">
+                    @if (_run is null)
+                    {
+                        <text>Counting…</text>
+                    }
+                    else if (_run.Count is 0)
+                    {
+                        <text>Every track is at premium.</text>
+                    }
+                    else
+                    {
+                        <text><span class="mono value">@_run.Count</span> @("track".ToQuantity(_run.Count, ShowQuantityAs.None)) · about @Duration(_run.EstimateSeconds) on the GPU</text>
+                    }
+                </span>
+                @if (_run is { Count: > 0, Running: false } && !_confirming)
+                {
+                    <button type="button" class="outline" @onclick="() => _confirming = _focus = true">Get premium audio</button>
+                }
+            </div>
+
+            @if (_confirming && _run is { Count: > 0, Running: false } asked)
+            {
+                var cut = asked.Below.Count(track => track.Passes > 0);
+                var bare = asked.Count - cut;
+                var library = asked.Below.Count(track => track.InLibrary);
+                var staging = asked.Below.Count(track => !track.InLibrary && track.Files > 0);
+                <div class="confirm" tabindex="-1" @ref="_confirm">
+                    <strong>Get premium audio for @("track".ToQuantity(asked.Count))?</strong>
+                    <span>
+                        Each video is downloaded again.
+                        @if (cut > 0)
+                        {
+                            <text>@("track".ToQuantity(cut)) @(cut is 1 ? "has its" : "have their") stems cut again, about <b>@Duration(asked.EstimateSeconds)</b> on the GPU@(bare > 0 ? ";" : ".")</text>
+                        }
+                        @if (bare > 0)
+                        {
+                            <text>@bare @(bare is 1 ? "has no stems and only needs" : "have no stems and only need") the download.</text>
+                        }
+                    </span>
+                    <span>
+                        @if (library + staging > 0)
+                        {
+                            <text>The new files take the place of the old ones, @Where(library, staging). Names, tags, warps, clip starts and marks stay. </text>
+                        }
+                        The old files go to the Recycle Bin.
+                    </span>
+                    <span>A file that is open in Live is skipped, so close Live's sets first.</span>
+                    <div class="actions">
+                        <button type="button" class="primary" disabled="@_working" @onclick="() => ActAsync(() => Upgrades.Start())">Get premium audio</button>
+                        <button type="button" class="outline" @onclick="() => _confirming = false">Cancel</button>
+                    </div>
+                </div>
+            }
+
+            @if (_run is { Stopped: { } stopped })
+            {
+                <span class="status said">Stopped at <span class="mono">@stopped.Done</span> of <span class="mono">@stopped.Total</span>. The one being cut finishes; the rest are as they were.</span>
+            }
+            else if (_run is { Running: true })
+            {
+                var held = Held;
+                <div class="run">
+                    <div class="line">
+                        <span class="state"><span class="mono">@_run.Done</span> of <span class="mono">@_run.Total</span> done</span>
+                        <button type="button" class="outline" disabled="@_working" @onclick="() => ActAsync(Upgrades.Stop)">Stop</button>
+                    </div>
+                    <progress class="@(held is null ? null : "held")" value="@_run.Done" max="@_run.Total" aria-label="Tracks brought up to premium"></progress>
+                    @if (held is Hold.Youtube)
+                    {
+                        <span class="status held">Waiting on YouTube: downloads are paused. It goes on by itself.</span>
+                    }
+                    else if (held is Hold.Separation)
+                    {
+                        <span class="status held">Separation is paused. <a href="dashboard">Resume it on the Dashboard</a></span>
+                    }
+                    else
+                    {
+                        <dl>
+                            @if (Cutting is { } cutting)
+                            {
+                                <dt>Cutting</dt>
+                                <dd>@cutting.Title@if (cutting.ProcessStartedAt is { } since)
+                                    {<text> · <span class="mono">@Clock.Elapsed(since)</span></text>}@if (EstimateOf(cutting) is { } estimate)
+                                    {<text> of about @Duration(estimate)</text>}</dd>
+                            }
+                            else if (OtherTrack is { } other && _run.Tracks.Any(track => track.Step is UpgradeStep.Cutting))
+                            {
+                                <dt>Waiting</dt>
+                                <dd>for @other, a new track</dd>
+                            }
+                            @if (Next is { } next)
+                            {
+                                <dt>Next</dt>
+                                <dd>@next.Title@(next.Step is UpgradeStep.Cutting ? " · downloaded" : next.Busy ? " · downloading" : null)</dd>
+                            }
+                        </dl>
+                        <span class="status">You can leave this page. Every track keeps its old files until its own turn.</span>
+                    }
+                </div>
+            }
+            else if (_run is { Total: > 0 })
+            {
+                <span class="status said"><span class="mono">@_run.Done</span> of <span class="mono">@_run.Total</span> @(_run.Total is 1 ? "is" : "are") at premium now.</span>
+            }
+
+            @foreach (var group in Skipped)
+            {
+                <div class="skipped">
+                    <div class="line">
+                        <strong class="@Tone(group.Key)">@Heading(group.Key) · @group.Count()</strong>
+                        @if (group.Key is UpgradeSkip.OpenInLive)
+                        {
+                            <button type="button" class="outline" disabled="@_working" @onclick="() => ActAsync(Upgrades.Retry)">Try again</button>
+                        }
+                    </div>
+                    <span class="status">@Explain(group.Key)</span>
+                    @foreach (var track in group)
+                    {
+                        <span class="status">
+                            <a href="@($"song/{Uri.EscapeDataString(track.TrackKey)}")">@track.Title</a>
+                            @if (group.Key is UpgradeSkip.OpenInLive or UpgradeSkip.Failed && track.Detail is { } detail)
+                            {
+                                <text>· @detail</text>
+                            }
+                        </span>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private enum Hold
+    {
+        Youtube,
+        Separation,
+    }
+
+    private readonly CancellationTokenSource _circuit = new();
+    private PremiumView? _view;
+    private PremiumUpgradeView? _run;
+    private ElementReference _confirm;
+    private bool _confirming;
+    private bool _focus;
+    private bool _saving;
+    private bool _working;
+
+    [Parameter]
+    public IReadOnlyList<TrackRow> Rows { get; set; } = [];
+
+    [Parameter]
+    public bool SeparationPaused { get; set; }
+
+    private UpgradeItem? Cutting => _run?.Tracks.FirstOrDefault(track => track is { Step: UpgradeStep.Cutting, Busy: true });
+
+    private UpgradeItem? Next =>
+        _run?.Tracks.FirstOrDefault(track => track is { Step: UpgradeStep.Cutting, Busy: false })
+        ?? _run?.Tracks.FirstOrDefault(track => track.Step is UpgradeStep.Fetching);
+
+    private string? OtherTrack => Rows.FirstOrDefault(row => row.State is TrackState.Separating)?.Title;
+
+    /// <summary>Why nothing of the run is moving, if nothing is.</summary>
+    private Hold? Held =>
+        Cutting is not null || _run is null ? null
+        : SeparationPaused && _run.Tracks.Any(track => track.Step is UpgradeStep.Cutting) ? Hold.Separation
+        : _view is { DownloadsPaused: true } && _run.Tracks.All(track => !track.IsActive || track.Step is UpgradeStep.Fetching) ? Hold.Youtube
+        : null;
+
+    private IEnumerable<IGrouping<UpgradeSkip, UpgradeItem>> Skipped =>
+        (_run?.Tracks ?? [])
+            .Where(track => track is { Step: UpgradeStep.Skipped, Skip: not null })
+            .GroupBy(track => track.Skip!.Value)
+            .OrderBy(group => group.Key);
+
+    private double? EstimateOf(UpgradeItem item) =>
+        _run?.Below.FirstOrDefault(track => track.SourceVideoId == item.VideoId)?.EstimateSeconds;
+
+    private static string Heading(UpgradeSkip skip) =>
+        skip switch
+        {
+            UpgradeSkip.OpenInLive => "Open in Live",
+            UpgradeSkip.NoPremium => "No Premium on the upload",
+            UpgradeSkip.LengthDiffers => "Not the same length",
+            _ => "Failed",
+        };
+
+    private static string Explain(UpgradeSkip skip) =>
+        skip switch
+        {
+            UpgradeSkip.OpenInLive => "Their new stems are cut and waiting. Close the sets in Live, then try again; the GPU is not needed.",
+            UpgradeSkip.NoPremium => "Left as they were, and out of the count from now on.",
+            UpgradeSkip.LengthDiffers => "Left as they were: the new audio differs in length or sample rate, so a warp could be off on it.",
+            _ => "Left as it was, and still in the count.",
+        };
+
+    private static string? Tone(UpgradeSkip skip) =>
+        skip switch
+        {
+            UpgradeSkip.OpenInLive => "held",
+            UpgradeSkip.Failed => "failed",
+            _ => null,
+        };
+
+    private static string Where(int library, int staging) =>
+        (library, staging) switch
+        {
+            (_, 0) => $"{"track".ToQuantity(library)} in the library",
+            (0, _) => $"{"track".ToQuantity(staging)} in Staging",
+            _ => $"{"track".ToQuantity(library)} in the library and {staging} in Staging",
+        };
+
+    private static string Duration(double seconds)
+    {
+        var minutes = Math.Max(1, (int)Math.Round(seconds / 60));
+
+        return minutes < 60 ? $"{minutes} min" : minutes % 60 is 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60} min";
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Upgrades.Changed += OnChanged;
+        Hub.Changed += OnStage;
+        await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            _ = TickAsync();
+
+        if (_focus && _confirming)
+        {
+            _focus = false;
+            await _confirm.FocusAsync();
+        }
+    }
+
+    // Only the clock moves between changes, so a tick draws and reads nothing.
+    private async Task TickAsync()
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+
+            while (await timer.WaitForNextTickAsync(_circuit.Token))
+                if (Cutting is not null)
+                    await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _view = await Premium.ReadAsync(_circuit.Token);
+            _run = await Task.Run(Upgrades.Read, _circuit.Token);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    private void OnStage(StageChange change)
+    {
+        if (change.Stage is Crateside.Core.Orchestration.Jobs.JobStage.Download)
+            OnChanged();
+    }
+
+    private async Task ChooseAsync(PremiumAudio audio)
+    {
+        _saving = true;
+
+        try
+        {
+            _view = await Premium.ChooseAsync(audio, _circuit.Token);
+            _confirming = false;
+            await LoadAsync();
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task ActAsync(Func<PremiumUpgradeView> act)
+    {
+        _working = true;
+        _confirming = false;
+
+        try
+        {
+            _run = await Task.Run(act, _circuit.Token);
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            _working = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        Upgrades.Changed -= OnChanged;
+        Hub.Changed -= OnStage;
+        _circuit.Cancel();
+        _circuit.Dispose();
+    }
+}

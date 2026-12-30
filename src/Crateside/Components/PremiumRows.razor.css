@@ -1,0 +1,150 @@
+/* The Settings page's row: name and control on the first line, the gist under both. */
+.row {
+    display: grid;
+    grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+    column-gap: 24px;
+    row-gap: 3px;
+    align-items: start;
+}
+
+.row + .row {
+    margin-top: 18px;
+}
+
+.name {
+    display: contents;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.name > span:first-child {
+    grid-column: 1;
+    grid-row: 1;
+    padding-top: 7px;
+}
+
+.name > .gist {
+    grid-column: 1 / -1;
+    grid-row: 2;
+}
+
+.control {
+    display: contents;
+}
+
+.control > * {
+    grid-column: 2;
+    min-width: 0;
+}
+
+.control > :first-child {
+    grid-row: 1;
+}
+
+.gist,
+.status {
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--text-60);
+}
+
+.said {
+    color: var(--text);
+}
+
+.pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+
+.state {
+    padding-top: 7px;
+    font-size: 13.5px;
+}
+
+.value {
+    color: var(--text);
+}
+
+.confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.run,
+.skipped {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.skipped {
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+}
+
+progress {
+    width: 100%;
+    height: 4px;
+    border: 0;
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--teal);
+    appearance: none;
+}
+
+progress::-webkit-progress-bar {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+progress::-webkit-progress-value {
+    background: var(--teal);
+}
+
+progress.held::-webkit-progress-value {
+    background: var(--text-50);
+}
+
+dl {
+    display: grid;
+    grid-template-columns: 70px minmax(0, 1fr);
+    gap: 2px 8px;
+    margin: 0;
+    font-size: 12.5px;
+}
+
+dt {
+    color: var(--text-50);
+}
+
+dd {
+    margin: 0;
+}
+
+.held {
+    color: var(--amber);
+}
+
+.failed {
+    color: var(--red);
+}
+
+a {
+    color: var(--text);
+}

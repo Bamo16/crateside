@@ -1,0 +1,215 @@
+@using Crateside.Core.Orchestration.Download
+@using Crateside.Core.Orchestration.Jobs
+@using Crateside.Core.Orchestration.Loop
+@implements IDisposable
+@inject IPremiumViewReader Premium
+@inject StageHub Hub
+
+@* The download pause, said once on every page (ADR 0128). *@
+
+@if (_view is { DownloadsPaused: true } paused)
+{
+    <section class="download-notice paused" aria-labelledby="download-notice-title">
+        <div class="words">
+            <div class="first" role="status">
+                <h2 id="download-notice-title">YouTube downloads are paused.</h2>
+                @switch (paused.Reason)
+                {
+                    case SessionOutcome.NotSignedIn:
+                        <span>The browser crateside reads its sign-in from is not signed in to YouTube. Sign in again there.</span>
+                        break;
+                    case SessionOutcome.AccountNotPremium:
+                        <span>crateside is signed in to YouTube, but that account has no Premium. Check which browser profile StemForge reads its cookies from.</span>
+                        break;
+                    case SessionOutcome.CookiesUnreadable:
+                        <span>The browser's cookies cannot be read. Fix the cookie source in StemForge.</span>
+                        break;
+                    case SessionOutcome.NoCookieSource:
+                        <span>crateside asks YouTube for Premium audio, and StemForge has no browser to read your sign-in from. Set a cookie source in StemForge, or choose <em>I don't have Premium</em>.</span>
+                        break;
+                    case SessionOutcome.Undetermined:
+                        <span>crateside cannot tell whether the browser is signed in: YouTube's page no longer says clearly. Update StemForge; until then, check the sign-in by hand.</span>
+                        break;
+                }
+                <span class="said">@_announced</span>
+            </div>
+            <p class="second">
+                @if (paused.WaitingDownloads is { } waiting)
+                {
+                    <span>@(waiting is 0 ? "No downloads waiting" : $"{"download".ToQuantity(waiting)} waiting")</span>
+                    <span aria-hidden="true">·</span>
+                }
+                <span>everything else goes on</span>
+                @if (paused.LastCheckedAt is { } checkedAt)
+                {
+                    <span aria-hidden="true">·</span>
+                    <span>checked <span class="mono">@Time(checkedAt)</span>@if (paused.UnansweredAt is { } tried)
+                        {<text> · tried <span class="mono">@Time(tried)</span>, no answer</text>}
+                        else if (_unchanged)
+                        {<text>, no change</text>}</span>
+                }
+                <button class="check" type="button" aria-label="Check the sign-in now" title="Check now" disabled="@_checking" @onclick="CheckAsync">↻</button>
+            </p>
+        </div>
+        <div class="way-out">
+            <button class="outline" type="button" aria-describedby="download-notice-undo" disabled="@_saving" @onclick="GiveUpPremiumAsync">I don't have Premium</button>
+            <span id="download-notice-undo">Use the best audio on offer instead. Undo it in Settings.</span>
+        </div>
+    </section>
+}
+else if (_ended is { } ended)
+{
+    <div class="download-notice ended" role="status">
+        @if (ended is PremiumAudio.NonPremium)
+        {
+            <span>Non-premium. Downloads go on with the best audio on offer. <a href="settings">Undo it in Settings</a></span>
+        }
+        else
+        {
+            <span>YouTube downloads resumed. The sign-in has Premium again.@(_toGo > 0 ? $" {"download".ToQuantity(_toGo)} to go." : null)</span>
+        }
+    </div>
+}
+
+@code {
+    private static readonly TimeSpan Refresh = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan EndedFor = TimeSpan.FromSeconds(20);
+
+    private readonly CancellationTokenSource _circuit = new();
+    private PremiumView? _view;
+    private PremiumAudio? _ended;
+    private int _toGo;
+    private int _endings;
+    private bool _unchanged;
+    private bool _checking;
+    private bool _saving;
+    private string? _announced;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _view = await Premium.ReadAsync(_circuit.Token);
+        Hub.Changed += OnStage;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+            _ = RefreshWhilePausedAsync();
+    }
+
+    private async Task RefreshWhilePausedAsync()
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(Refresh);
+
+            while (await timer.WaitForNextTickAsync(_circuit.Token))
+                if (_view is { DownloadsPaused: true })
+                    await InvokeAsync(ReloadAsync);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void OnStage(StageChange change)
+    {
+        if (change.Stage is JobStage.Download)
+            _ = InvokeAsync(ReloadAsync);
+    }
+
+    private async Task ReloadAsync()
+    {
+        try
+        {
+            Take(await Premium.ReadAsync(_circuit.Token));
+            StateHasChanged();
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void Take(PremiumView view)
+    {
+        var was = _view;
+        _view = view;
+
+        if (view.DownloadsPaused)
+        {
+            _ended = null;
+
+            // The quarter-hourly checks say nothing unless the reason changes.
+            if (was?.Reason != view.Reason)
+            {
+                _unchanged = false;
+                _announced = null;
+            }
+        }
+        else if (was is { DownloadsPaused: true })
+        {
+            _toGo = was.WaitingDownloads ?? 0;
+            _ended = view.Audio;
+            _ = ForgetEndingAsync(++_endings);
+        }
+    }
+
+    private async Task ForgetEndingAsync(int ending)
+    {
+        try
+        {
+            await Task.Delay(EndedFor, _circuit.Token);
+            await InvokeAsync(() =>
+            {
+                if (ending == _endings)
+                    _ended = null;
+
+                StateHasChanged();
+            });
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task CheckAsync()
+    {
+        _checking = true;
+        _announced = null;
+
+        try
+        {
+            var reason = _view?.Reason;
+            Take(await Premium.CheckAsync(_circuit.Token));
+
+            if (_view is { DownloadsPaused: true, UnansweredAt: null } now && now.Reason == reason)
+            {
+                _unchanged = true;
+                _announced = "Checked again, no change";
+            }
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            _checking = false;
+        }
+    }
+
+    private async Task GiveUpPremiumAsync()
+    {
+        _saving = true;
+
+        try
+        {
+            Take(await Premium.ChooseAsync(PremiumAudio.NonPremium, _circuit.Token));
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private static string Time(DateTimeOffset at) => at.ToLocalTime().ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture);
+
+    public void Dispose()
+    {
+        Hub.Changed -= OnStage;
+        _circuit.Cancel();
+        _circuit.Dispose();
+    }
+}

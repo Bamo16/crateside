@@ -23,6 +23,7 @@ public sealed class TracksReader(
     VerdictControl verdict,
     IOptions<JudgeOptions> judge,
     PremiumSession premium,
+    PremiumUpgrade upgrades,
     DownloadSelector downloads,
     WorkingSet workingSet,
     ILogger<TracksReader> logger
@@ -51,7 +52,9 @@ public sealed class TracksReader(
                 new PremiumStanding(
                     premium.Audio is PremiumAudio.NonPremium,
                     downloads.Waiting(scan.View),
-                    premium.AwaitsDownload(workingSet, jobs)
+                    premium.AwaitsDownload(workingSet, jobs),
+                    premium.Pause?.Reason,
+                    upgrades.Items
                 )
             );
 

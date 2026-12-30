@@ -24,6 +24,9 @@ public sealed record BelowPremiumUpload
 
     public bool InLibrary { get; init; }
 
+    /// <summary>The format the download or else a file records, for what is said of a track below.</summary>
+    public string? FormatId { get; init; }
+
     public IReadOnlyList<StemOnDisk> Stems => [.. Files.Where(file => !file.IsVerbatimSource)];
 
     /// <summary>The presets and drum guide to cut again, by the names the files carry.</summary>
@@ -204,6 +207,9 @@ public sealed class BelowPremium(
                 ?? Path.GetFileNameWithoutExtension(held.Path ?? ours.FirstOrDefault()?.Path)
                 ?? upload,
             HeldSource = held.Path,
+            FormatId =
+                ours.FirstOrDefault(file => file.IsPremium is false)?.FormatId
+                ?? (held.Path is null ? null : StemTagReader.Read(held.Path)?.Provenance?.FormatId),
             Files = [.. ours.Where(file => file.IsPremium is not true)],
             InLibrary = ours.Any(file =>
                 file.Root.Equals(paths.LibraryFolder, StringComparison.OrdinalIgnoreCase)

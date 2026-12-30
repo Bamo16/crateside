@@ -19,7 +19,9 @@ namespace Crateside.Core.Tracks;
 public readonly record struct PremiumStanding(
     bool TakesAsOffered,
     IReadOnlySet<string>? Waiting,
-    Func<WorkItem, bool>? AwaitsDownload
+    Func<WorkItem, bool>? AwaitsDownload,
+    SessionOutcome? PausedFor = null,
+    IReadOnlyList<UpgradeItem>? Upgrades = null
 );
 
 /// <summary>
@@ -283,6 +285,10 @@ public sealed record TracksView
             {
                 WaitsForSession = members.Any(seed =>
                     premium.Waiting?.Contains(seed.TrackKey) is true
+                ),
+                PausedFor = premium.PausedFor,
+                Upgrade = premium.Upgrades?.FirstOrDefault(item =>
+                    item.TrackKey == primary.TrackKey
                 ),
                 TrackKey = primary.TrackKey,
                 PlaylistItemId = primary.Item?.PlaylistItemId,
@@ -592,6 +598,7 @@ public sealed record TracksView
             // attached source could not be told from a stem cut alongside it.
             SourceTrackKey = file.SourceTrackKey ?? sourceTrackKey,
             IsPremium = file.IsPremium,
+            FormatId = file.FormatId,
             TagYear = year,
             // Only a file that names its source can be held against that source's record.
             TypedYear = file.SourceTrackKey is { } from

@@ -14,6 +14,11 @@
 
 /* Not sticky, and deliberately: there is nothing running to keep in view on a page that fits on
    a screen. */
+.top.bar:has(+ .download-notice),
+.top.pin:has(+ .download-notice) {
+    margin-bottom: 0;
+}
+
 .top.flush {
     margin: 0;
 }

@@ -45,6 +45,7 @@
 @inject ImportStore Imports
 @inject SourceBackfill SourceFill
 @inject SourceAvailability Availability
+@inject DrainControl Separation
 
 <PageTitle>Settings · crateside</PageTitle>
 
@@ -489,6 +490,8 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
 
         <section>
             <h3>Source downloads</h3>
+
+            <PremiumRows Rows="Rows" SeparationPaused="Separation.IsPaused" />
 
             <div class="row">
                 <div class="name">
@@ -1194,6 +1197,7 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
     {
         Tracks.Changed -= OnChanged;
         Spend.Changed -= OnChanged;
+        Separation.Changed -= OnChanged;
     }
 
     private int _tempoBands = TempoTags.DefaultBands;
@@ -1213,6 +1217,7 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
         ShowTempoRange();
         Tracks.Changed += OnChanged;
         Spend.Changed += OnChanged;
+        Separation.Changed += OnChanged;
 
         _staging = Paths.StagingFolder;
         _library = Paths.LibraryFolder;

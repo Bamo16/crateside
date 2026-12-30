@@ -1,6 +1,7 @@
 @using Crateside.Core.Beats
 @using Crateside.Core.Orchestration.Evidence
 @using Crateside.Core.Ledger
+@using Crateside.Core.Orchestration.Download
 @using Crateside.Core.Orchestration.Jobs
 @using Crateside.Core.Orchestration.Loop
 @using Crateside.Core.Orchestration.Verdict
@@ -9,6 +10,8 @@
 @using Crateside.Core.Tracks
 @using Crateside.Core.WorkLists
 @using Microsoft.Extensions.Options
+@inject PremiumSession Youtube
+@inject PremiumUpgrade Upgrades
 @inject DrainControl Separation
 @inject VerdictControl Judging
 @inject VerdictDrainer Drainer
@@ -189,7 +192,14 @@
         }
         <div class="meter-line">
             <span>Download</span>
-            @Current(TrackState.Downloading)
+            @if (Youtube.Pause is not null)
+            {
+                <span class="mono held">paused · @(Rows.Count(row => row.WaitsForSession) + Upgrades.AwaitingDownload) waiting</span>
+            }
+            else
+            {
+                @Current(TrackState.Downloading)
+            }
         </div>
         <div class="meter-line">
             <span>Key detection</span>

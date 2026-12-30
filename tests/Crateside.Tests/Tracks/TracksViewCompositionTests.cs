@@ -563,7 +563,7 @@ public sealed class TracksViewCompositionTests : IDisposable
         var row = Assert.Single(Compose(premium: new(false, new HashSet<string> { Video }, null)));
 
         Assert.True(row.WaitsForSession);
-        Assert.Equal("downloads paused", row.ChipLabel);
+        Assert.Equal("waiting on YouTube", row.ChipLabel);
     }
 
     [Fact]

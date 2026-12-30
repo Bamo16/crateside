@@ -1,0 +1,210 @@
+@using Crateside.Core.Ableton
+@using Crateside.Core.Ledger
+@using Crateside.Core.Orchestration.Download
+@using Crateside.Core.Tracks
+@implements IDisposable
+@inject IPremiumUpgrades Upgrades
+@inject ISetLinks Sets
+
+@* One track below Premium, above the marks it is about (ADR 0128). *@
+
+@if (Item is { IsActive: true } running)
+{
+    <div class="premium-track" role="status">
+        <span>
+            <span class="premium-now">● @Doing(running)</span>
+            The files below stay in use until the new ones are ready.
+        </span>
+    </div>
+}
+else if (Item is { Skip: UpgradeSkip.OpenInLive } open)
+{
+    <div class="premium-track">
+        <span>@open.Detail, so nothing was replaced. The new stems are cut and waiting; close it in Live.</span>
+        <button type="button" class="outline small" disabled="@_working" @onclick="() => ActAsync(Upgrades.Retry)">Try again</button>
+    </div>
+}
+else if (Item is { Skip: UpgradeSkip.NoPremium })
+{
+    <div class="premium-track">
+        <span>This upload has no Premium audio, so nothing was changed. To get better audio, swap to another upload.</span>
+    </div>
+}
+else if (Item is { Step: UpgradeStep.Done, FinishedAt: { } finished } done && finished >= _since)
+{
+    <div class="premium-track" role="status">
+        <span>
+            At premium since @finished.ToLocalTime().ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture).
+            @if (done.Replaced > 0)
+            {
+                <text>@("file".ToQuantity(done.Replaced)) @(done.Replaced is 1 ? "was" : "were") replaced; your warp, clip starts, names and tags are as they were. The old @(done.Replaced is 1 ? "file is" : "files are") in the Recycle Bin.</text>
+            }
+        </span>
+    </div>
+}
+else if (_below is { } below)
+{
+    if (Item is { Skip: { } skip } skipped)
+    {
+        <div class="premium-track">
+            <span>Nothing was changed: @(skip is UpgradeSkip.LengthDiffers ? "the new audio differs in length or sample rate, so a warp could be off on it" : skipped.Detail).</span>
+        </div>
+    }
+
+    if (!_confirming)
+    {
+        <div class="premium-track">
+            <span>@AtRest(below)</span>
+            <button type="button" class="outline small" @ref="_ask" @onclick="Ask">Get premium audio</button>
+        </div>
+    }
+    else
+    {
+        <div class="premium-track premium-confirm" tabindex="-1" @ref="_confirm">
+            <span>
+                @if (below.Passes > 0)
+                {
+                    <text>@("pass".ToQuantity(below.Passes)) on the GPU, about @Math.Max(1, (int)Math.Round(below.EstimateSeconds / 60)) minutes. </text>
+                }
+                else
+                {
+                    <text>No GPU. @(Row.ParkedFor is ParkReason.NoKey ? "The track stays parked for no key: nothing" : "Nothing") is detected or judged again. </text>
+                }
+                @if (below.Files > 0)
+                {
+                    <text>The new files take the place of the old ones@(below.InLibrary ? " in the library" : null). </text>
+                }
+                Your warp, the clip starts, names, tags and marks stay as they are. The old @(below.Files > 1 ? "files go" : "file goes") to the Recycle Bin.
+                @if (_sets is { Count: > 0 } sets)
+                {
+                    <text> @("set".ToQuantity(sets.Count)) @(sets.Count is 1 ? "uses" : "use") them: @string.Join(", ", sets). Close @(sets.Count is 1 ? "it" : "them") in Live first; a file that is open is skipped.</text>
+                }
+            </span>
+            <div class="actions">
+                <button type="button" class="primary" disabled="@_working" @onclick="() => ActAsync(() => Upgrades.Start(Row.TrackKey))">Get premium audio</button>
+                <button type="button" class="outline" @onclick="Cancel">Cancel</button>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private readonly CancellationTokenSource _circuit = new();
+    private readonly DateTimeOffset _since = DateTimeOffset.UtcNow;
+    private BelowPremiumTrack? _below;
+    private IReadOnlyList<string> _sets = [];
+    private ElementReference _confirm;
+    private ElementReference _ask;
+    private bool _confirming;
+    private bool _focusConfirm;
+    private bool _focusAsk;
+    private bool _working;
+    private string? _track;
+
+    [Parameter, EditorRequired]
+    public required TrackRow Row { get; set; }
+
+    private UpgradeItem? Item { get; set; }
+
+    protected override void OnInitialized() => Upgrades.Changed += OnChanged;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_track == Row.TrackKey)
+            return;
+
+        _track = Row.TrackKey;
+        _confirming = false;
+        await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusConfirm && _confirming)
+        {
+            _focusConfirm = false;
+            await _confirm.FocusAsync();
+        }
+        else if (_focusAsk && !_confirming && _below is not null)
+        {
+            _focusAsk = false;
+            await _ask.FocusAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var view = await Task.Run(Upgrades.Read, _circuit.Token);
+            _below = view.Below.FirstOrDefault(track => track.TrackKey == Row.TrackKey);
+            Item = view
+                .Tracks.Where(item => item.TrackKey == Row.TrackKey)
+                .OrderByDescending(item => item.IsActive)
+                .FirstOrDefault();
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    private string AtRest(BelowPremiumTrack below)
+    {
+        var kbps = Row.Acquisition is { IsPremium: false, BitrateKbps: { } rate } ? $", {rate:0} kbps" : null;
+        var format = (below.FormatId ?? Row.Samples.FirstOrDefault(sample => sample.IsPremium is false)?.FormatId) is { } id ? $": format {id}{kbps}" : null;
+        var files = Row.Samples;
+        var lower = files.Count(sample => sample.IsPremium is false && sample.FormatId is not null);
+
+        return lower is 0 ? $"The download is below premium{format}."
+            : lower < files.Count ? $"{lower} of {files.Count} files are below premium{format}."
+            : $"{"file".ToQuantity(lower)} {(lower is 1 ? "is" : "are")} below premium{format}.";
+    }
+
+    private static string Doing(UpgradeItem item) =>
+        item.Step switch
+        {
+            UpgradeStep.Fetching => item.Busy ? "Downloading the Premium audio." : "Waiting to download the Premium audio.",
+            UpgradeStep.Cutting => item.Busy ? "Cutting the stems again." : "Waiting for the GPU.",
+            _ => "Replacing the files.",
+        };
+
+    private async Task Ask()
+    {
+        _sets = await Task.Run(() => Sets.Using([.. Row.Samples.Where(sample => sample.IsInLibrary).Select(sample => sample.Path).OfType<string>()]));
+        _confirming = _focusConfirm = true;
+    }
+
+    private void Cancel()
+    {
+        _confirming = false;
+        _focusAsk = true;
+    }
+
+    private async Task ActAsync(Func<PremiumUpgradeView> act)
+    {
+        _working = true;
+        _confirming = false;
+
+        try
+        {
+            await Task.Run(act, _circuit.Token);
+            await LoadAsync();
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            _working = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        Upgrades.Changed -= OnChanged;
+        _circuit.Cancel();
+        _circuit.Dispose();
+    }
+}

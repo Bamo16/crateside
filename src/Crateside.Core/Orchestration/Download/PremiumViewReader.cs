@@ -17,6 +17,9 @@ public sealed record PremiumView
 
     public DateTimeOffset? LastCheckedAt { get; init; }
 
+    /// <summary>A later check that got no answer; null once one does.</summary>
+    public DateTimeOffset? UnansweredAt { get; init; }
+
     /// <summary>YouTube downloads the pause holds up; null when the playlist cannot be read.</summary>
     public int? WaitingDownloads { get; init; }
 }
@@ -34,7 +37,8 @@ public interface IPremiumViewReader
 public sealed class PremiumViewReader(
     PremiumSession premium,
     DownloadSelector selector,
-    WorkListService workLists
+    WorkListService workLists,
+    PremiumUpgrade? upgrades = null
 ) : IPremiumViewReader
 {
     public async Task<PremiumView> ReadAsync(CancellationToken ct = default)
@@ -45,7 +49,9 @@ public sealed class PremiumViewReader(
         {
             try
             {
-                waiting = selector.Waiting(await workLists.ReadAsync(ct)).Count;
+                waiting =
+                    selector.Waiting(await workLists.ReadAsync(ct)).Count
+                    + (upgrades?.AwaitingDownload ?? 0);
             }
             catch (PlaylistUnavailableException)
             {
@@ -62,6 +68,7 @@ public sealed class PremiumViewReader(
             Reason = pause?.Reason,
             PausedSince = pause?.Since,
             LastCheckedAt = pause?.CheckedAt,
+            UnansweredAt = pause?.UnansweredAt,
             WaitingDownloads = pause is null ? 0 : waiting,
         };
     }
@@ -76,6 +83,10 @@ public sealed class PremiumViewReader(
     public Task<PremiumView> ChooseAsync(PremiumAudio audio, CancellationToken ct = default)
     {
         premium.Choose(audio);
+
+        // With nothing left to ask for, a run ends as Stop ends it.
+        if (audio is PremiumAudio.NonPremium)
+            upgrades?.Stop();
 
         return ReadAsync(ct);
     }

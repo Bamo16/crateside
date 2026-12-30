@@ -13,6 +13,10 @@ public sealed record Acquisition
     /// <summary>Whether the format actually fetched was a premium one.</summary>
     public bool IsPremium { get; init; }
 
+    /// <summary>The bitrate of the format fetched, in kbps; null for a download that did not record it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? BitrateKbps { get; init; }
+
     /// <summary>
     /// The user has seen the shortfall of this download, not the track, and said to go on anyway.
     /// </summary>

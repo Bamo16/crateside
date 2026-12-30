@@ -636,13 +636,16 @@ All three answer with the same shape:
   "reason": "NotSignedIn",
   "pausedSince": "2026-01-01T00:00:00+00:00",
   "lastCheckedAt": "2026-01-01T00:15:00+00:00",
+  "unansweredAt": null,
   "waitingDownloads": 3
 }
 ```
 
 - `reason` is `AccountNotPremium`, `NotSignedIn`, `CookiesUnreadable`, `NoCookieSource`,
-  `Undetermined` (it cannot be told whether the session is signed in) or `Unknown` (the last check
-  could not reach its test tracks; the pause stands). It and the two times are `null` while not paused.
+  `Undetermined` (it cannot be told whether the session is signed in). It, `pausedSince` and
+  `lastCheckedAt` are `null` while not paused.
+- `unansweredAt` is when a later check could not reach its test tracks; the pause and its `reason`
+  stand. `null` when the last check answered.
 - `waitingDownloads` is `null` when the playlist cannot be read.
 - `PUT` takes `{"audio": "NonPremium"}` or `{"audio": "Premium"}`. `NonPremium` ends a pause. It changes
   the user's setting, so an agent sends it only on the user's word.
@@ -693,7 +696,9 @@ the Recycle Bin), so an agent sends them only on the user's word. All four answe
 - `tracks` is the upgrade asked for. `step` is `Fetching`, `Cutting`, `Replacing`, `Done` or
   `Skipped`. A skipped one has `skip` (`OpenInLive`, `NoPremium`, `LengthDiffers` or `Failed`),
   `detail`, and `resumeAt` when starting again takes it up at that step. `busy` says it is being worked
-  on now rather than waiting its turn. One track is downloaded ahead of the one being cut, and the old
+  on now rather than waiting its turn. A `Done` one has `finishedAt` and `replaced`, the number of
+  files it replaced.
+- `stopped` is `null`, or what the last stop left, until the next start. One track is downloaded ahead of the one being cut, and the old
   download is replaced together with the stems.
 - Nothing starts on its own. A started upgrade carries on after a restart. A bad session holds the
   fetching with the download pause. Cuts wait until the separation line is empty.

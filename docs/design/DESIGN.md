@@ -554,6 +554,11 @@ bold) · ○ not yet (neutral) · – skipped (dashed, 55% opacity) · ■ parke
 (red filled, bold). The current stage is the only filled chip. No timestamps: the Activity log
 carries them.
 
+**Premium audio** (handoff 36, ADR 0128): a track or line that waits for the download pause reads
+`waiting on YouTube`, dashed; an upgrade being worked on reads `premium · downloading`, `separating`
+or `replacing`, teal. A sample below Premium carries the neutral `below premium` tag, never amber,
+and only where the file records its format.
+
 ## Shared controls
 
 Buttons (`.outline`, `.primary`, `.danger`), `.pill`, `.actions` and `.mono` are global, in
@@ -864,6 +869,9 @@ into two columns (a section never splits); below that it is one column.
 - **Live's Collections is a compact table**: meaning, colour dropdown, gist, one line each, with the
   None footnote under it. The dropdown's options do not wrap, and it closes on an outside click or
   Escape, as Share does.
+- **Premium audio** heads Source downloads: the `YouTube audio` pills, then `Tracks below premium`
+  (the count and *Get premium audio*, confirmed in place, then its progress and what was skipped,
+  by reason). Non-premium hides the second row.
 - **Choices are `.pill` chips**, the chosen one `.pill.on.plain`. A click saves at once.
 - **One sentence per status.** Arithmetic is a number ("288 of 10,000 quota units a day").
 - **Folders are read-only**: name, the path in mono, and Open (or *Show in folder* for a file).
@@ -913,6 +921,12 @@ moves or grows.
 **Differs from the design:** the open bar is `position: fixed` to the top of the window, so on a
 scrolled Bar or Flush page it covers the top of the window, not the header scrolled out of view.
 Shade at 760 still scrolls sideways, as the handoff leaves it.
+
+## The download notice
+
+One block under the header of every page while YouTube downloads are paused: the reason, how many
+wait, what fixes it, *Check again* and *I don't have Premium*. It is `role=status`, and after the
+pause ends it says so for 20 seconds.
 
 ## Table caps
 

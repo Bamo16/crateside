@@ -1,0 +1,89 @@
+.download-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 28px;
+    padding: 12px 22px;
+}
+
+.download-notice.paused {
+    background: #2a2417;
+    border-bottom: 1px solid color-mix(in srgb, var(--amber) 40%, transparent);
+}
+
+.download-notice.ended {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line-strong);
+    font-size: 13px;
+    color: var(--text-75);
+}
+
+/* Where the header keeps room beneath it, that room goes below the notice instead. */
+header.bar + .download-notice {
+    margin-bottom: 1.75rem;
+}
+
+header.pin + .download-notice {
+    margin-bottom: 1.25rem;
+}
+
+.words {
+    flex: 1 1 440px;
+    min-width: 0;
+}
+
+.first {
+    font-size: 14px;
+}
+
+.first h2 {
+    display: inline;
+    margin: 0 0.35em 0 0;
+    font-size: inherit;
+    font-weight: 600;
+    color: var(--amber);
+}
+
+.said {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.second {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--text-75);
+}
+
+.check {
+    padding: 0 6px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.check:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.way-out {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: 11.5px;
+    color: var(--text-60);
+}

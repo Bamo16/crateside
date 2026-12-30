@@ -133,6 +133,7 @@ public sealed class DownloadRunner(
                 {
                     PremiumStatus = Acquisition.StatusFrom(row.PremiumStatus),
                     IsPremium = row.IsPremium is true,
+                    BitrateKbps = row.BitrateKbps,
                 }
             ) with
             {
@@ -300,7 +301,7 @@ public sealed record DownloadResult
     public static DownloadResult Failed(string error) => new() { IsSuccess = false, Error = error };
 
     public static DownloadResult Paused(SessionOutcome reason) =>
-        Failed($"YouTube downloads are paused: {Say(reason)}") with
+        Failed($"YouTube downloads are paused: {SessionWords.Short(reason)}") with
         {
             PausedFor = reason,
         };
@@ -309,17 +310,6 @@ public sealed record DownloadResult
         Failed("this upload offers no Premium audio; nothing was downloaded") with
         {
             NoPremium = status,
-        };
-
-    private static string Say(SessionOutcome reason) =>
-        reason switch
-        {
-            SessionOutcome.AccountNotPremium => "the signed-in account has no Premium",
-            SessionOutcome.NotSignedIn => "the browser is not signed in to YouTube",
-            SessionOutcome.CookiesUnreadable => "the browser's cookies cannot be read",
-            SessionOutcome.NoCookieSource => "no cookie source is set in StemForge",
-            SessionOutcome.Undetermined => "it cannot be told whether the session is signed in",
-            _ => "the session could not be checked",
         };
 }
 

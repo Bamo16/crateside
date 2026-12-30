@@ -1,3 +1,4 @@
+using Crateside.Core.Orchestration.Download;
 using Crateside.Core.Orchestration.Jobs;
 using Humanizer;
 
@@ -30,6 +31,13 @@ public sealed record StageFlow(int Pass, string Reason, IReadOnlyList<FlowStep> 
         var starts = actions.Where(action => action.PassFrom is not null).ToList();
         var from = starts is [.., var last] ? last.PassFrom : null;
 
+        // A run of Get premium audio is a pass of its own until it is done: nothing is detected or judged.
+        if (
+            row.Upgrade is { } upgrade
+            && (upgrade.IsActive || upgrade.Skip is Orchestration.Download.UpgradeSkip.OpenInLive)
+        )
+            return new(starts.Count + 2, "Get premium audio", Premium(upgrade));
+
         List<FlowStep> steps =
         [
             .. Order.Select(step =>
@@ -49,6 +57,30 @@ public sealed record StageFlow(int Pass, string Reason, IReadOnlyList<FlowStep> 
             starts is [.., var start] ? start.Kind.Humanize(LetterCasing.Sentence) : "First run",
             steps
         );
+    }
+
+    private static IReadOnlyList<FlowStep> Premium(UpgradeItem item)
+    {
+        var step = item.Skip is UpgradeSkip.OpenInLive ? UpgradeStep.Replacing : item.Step;
+        var current =
+            item.Skip is UpgradeSkip.OpenInLive ? FlowState.YourTurn
+            : item.Busy ? FlowState.Running
+            : FlowState.NotYet;
+
+        FlowState State(UpgradeStep at) =>
+            at < step ? FlowState.Done
+            : at == step ? current
+            : FlowState.NotYet;
+
+        return
+        [
+            new("Download", State(UpgradeStep.Fetching)),
+            new("Detect", FlowState.Skipped),
+            new("Judge", FlowState.Skipped),
+            new("Separate", State(UpgradeStep.Cutting)),
+            new("Replace", State(UpgradeStep.Replacing)),
+            new("Warp", FlowState.Done, Note: "kept"),
+        ];
     }
 
     /// <summary>The verdict's chip names who decided it, once someone has (ADR 0076).</summary>
@@ -107,7 +139,7 @@ public sealed record StageFlow(int Pass, string Reason, IReadOnlyList<FlowStep> 
             );
 
         if (row.WaitsForSession && stages.Contains(JobStage.Download))
-            return new(label, FlowState.NotYet, Note: "downloads paused");
+            return new(label, FlowState.Held, Note: SessionWords.Waiting);
 
         return jobs.Count == stages.Length && jobs.All(j => j.Status is JobStatus.Succeeded)
             ? new(label, FlowState.Done)
@@ -140,6 +172,9 @@ public enum FlowState
     Running,
     YourTurn,
     NotYet,
+
+    /// <summary>A deliberate hold, drawn dashed.</summary>
+    Held,
     Skipped,
     Parked,
     GaveUp,

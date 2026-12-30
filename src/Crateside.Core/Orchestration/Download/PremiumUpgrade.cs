@@ -65,6 +65,12 @@ public sealed record UpgradeItem
     /// <summary>Whether it is being fetched, cut or replaced now, rather than waiting its turn.</summary>
     public bool Busy { get; init; }
 
+    /// <summary>When its files were all replaced.</summary>
+    public DateTimeOffset? FinishedAt { get; init; }
+
+    /// <summary>How many files were replaced, the download among them.</summary>
+    public int Replaced { get; init; }
+
     /// <summary>Where the new download is going, so a stop between the old going and it landing is finished.</summary>
     public string? SourceTarget { get; init; }
 
@@ -78,6 +84,18 @@ public sealed record UpgradeItem
 
     [JsonIgnore]
     public bool IsActive => Step is not (UpgradeStep.Done or UpgradeStep.Skipped);
+}
+
+/// <summary>The item of a row's track, for what the pages say of it while it is brought up.</summary>
+public static class UpgradeWords
+{
+    public static string Chip(UpgradeItem item) =>
+        item.Step switch
+        {
+            UpgradeStep.Fetching => "premium · downloading",
+            UpgradeStep.Cutting => "premium · separating",
+            _ => "premium · replacing",
+        };
 }
 
 /// <summary>How far a run had come when <em>Stop</em> ended it.</summary>
@@ -118,6 +136,8 @@ public sealed record BelowPremiumTrack
     public int Passes { get; init; }
 
     public double EstimateSeconds { get; init; }
+
+    public string? FormatId { get; init; }
 }
 
 /// <summary>What is below Premium, and how far the upgrade asked for has come.</summary>
@@ -181,7 +201,8 @@ public sealed class PremiumUpgrade(
     IProcessProbe probe,
     ISetLinks? sets = null,
     StageSignals? signals = null,
-    TimeProvider? time = null
+    TimeProvider? time = null,
+    StageHub? hub = null
 ) : IPremiumUpgrades
 {
     private const string Incoming = ".premium-new.tmp";
@@ -203,6 +224,16 @@ public sealed class PremiumUpgrade(
         {
             lock (_gate)
                 return State.Items.Count(item => item.Step is UpgradeStep.Fetching);
+        }
+    }
+
+    /// <summary>The tracks of the upgrade asked for, without reading what is below Premium.</summary>
+    public IReadOnlyList<UpgradeItem> Items
+    {
+        get
+        {
+            lock (_gate)
+                return [.. State.Items.Select(item => item with { Busy = IsWorked(item) })];
         }
     }
 
@@ -331,7 +362,7 @@ public sealed class PremiumUpgrade(
             Write();
         }
 
-        Changed?.Invoke();
+        Announce();
 
         return Read();
     }
@@ -435,7 +466,7 @@ public sealed class PremiumUpgrade(
 
         // The track claimed for the GPU is no longer the one ahead, so the next may be fetched.
         Work.Wake();
-        Changed?.Invoke();
+        Announce();
 
         try
         {
@@ -971,6 +1002,7 @@ public sealed class PremiumUpgrade(
             Files = upload.Files.Count,
             Passes = passes,
             EstimateSeconds = estimate.TotalSeconds,
+            FormatId = upload.FormatId,
         };
     }
 
@@ -1007,7 +1039,15 @@ public sealed class PremiumUpgrade(
     {
         Change(
             videoId,
-            was => was with { Step = UpgradeStep.Done, Replacing = null, SourceTarget = null }
+            was =>
+                was with
+                {
+                    Step = UpgradeStep.Done,
+                    FinishedAt = _time.GetUtcNow(),
+                    Replaced = was.Replacing?.Count ?? 0,
+                    Replacing = null,
+                    SourceTarget = null,
+                }
         );
         Wipe(videoId);
     }
@@ -1055,7 +1095,7 @@ public sealed class PremiumUpgrade(
         lock (_gate)
             _running.Remove(videoId);
 
-        Changed?.Invoke();
+        Announce();
     }
 
     private void Change(string videoId, Func<UpgradeItem, UpgradeItem> change)
@@ -1071,14 +1111,20 @@ public sealed class PremiumUpgrade(
             Write();
         }
 
+        Announce();
+    }
+
+    private void Announce()
+    {
         Changed?.Invoke();
+        hub?.Publish(new StageChange { Stage = JobStage.Download });
     }
 
     private void Wake()
     {
         Work.Wake();
         signals?.Wake(JobStage.Separation);
-        Changed?.Invoke();
+        Announce();
     }
 
     private PremiumUpgradeState State =>

@@ -142,6 +142,12 @@
     border-color: rgba(255, 255, 255, 0.08);
 }
 
+.chip.held {
+    color: var(--text-75);
+    border-style: dashed;
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
 .chip.skipped {
     color: var(--text-50);
     border-style: dashed;

@@ -120,6 +120,7 @@ public sealed class AddedSourceRowTests : IDisposable
             Library("Some Track (A Cappella).flac", Attached) with
             {
                 IsPremium = false,
+                FormatId = "251",
             },
         ]);
 

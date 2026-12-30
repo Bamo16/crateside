@@ -282,7 +282,8 @@ public sealed class PremiumSessionTests : IDisposable
 
         _stemforge.Session = "Unknown";
         var still = await restarted.CheckAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(SessionOutcome.Unknown, still?.Reason);
+        Assert.Equal(SessionOutcome.NotSignedIn, still?.Reason);
+        Assert.NotNull(still?.UnansweredAt);
         Assert.Contains("session", _stemforge.Requests[^1].Arguments);
 
         _stemforge.Session = "Premium";
