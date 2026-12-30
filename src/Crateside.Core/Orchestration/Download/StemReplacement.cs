@@ -1,5 +1,6 @@
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Samples;
+using Crateside.Core.SourceOffsets;
 using TagLib.Ogg;
 using File = System.IO.File;
 
@@ -18,6 +19,10 @@ public static class StemReplacement
     private const string Incoming = ".premium-new.tmp";
 
     private const string Outgoing = ".premium-old.tmp";
+
+    // The new one's name from just before the old goes until it lands, so a file that is not there
+    // without it was moved or deleted by someone else.
+    private const string Landing = ".premium-now.tmp";
 
     private const string Partial = ".premium-part.tmp";
 
@@ -65,11 +70,13 @@ public static class StemReplacement
     /// Replaces every file with the audio <paramref name="audioFor"/> names, all of them or none;
     /// answers why not, leaving every old file in place.
     /// </summary>
+    /// <param name="put">Hears each path whose file was just put there, old or new.</param>
     public static string? Apply(
         IReadOnlyList<Replacement> replacements,
         Func<Replacement, string> audioFor,
         string scratch,
-        DeletionLog deletions
+        DeletionLog deletions,
+        Action<string>? put = null
     )
     {
         var pending = replacements.Where(one => !IsDone(one.Path)).ToArray();
@@ -82,28 +89,41 @@ public static class StemReplacement
         try
         {
             // Everything is made ready before the first old file goes.
-            foreach (var one in pending)
-                Prepare(one.Path, audioFor(one), scratch);
+            var ready = pending
+                .Select(one => (one.Path, Was: Prepare(one.Path, audioFor(one), scratch)))
+                .ToArray();
 
             if (pending.FirstOrDefault(one => IsHeld(one.Path)) is { } held)
             {
-                Restore(replacements);
+                Restore(replacements, put);
 
                 return $"{Path.GetFileName(held.Path)} is open";
             }
 
-            foreach (var one in pending)
+            foreach (var (path, was) in ready)
             {
-                deletions.Recycle(one.Path, "replaced by Premium audio");
-                File.Move(one.Path + Incoming, one.Path);
+                if (was is not null)
+                {
+                    if (!was.Holds)
+                        throw new IOException(
+                            $"{Path.GetFileName(path)} was moved or changed meanwhile"
+                        );
 
-                if (File.Exists(one.Path + Outgoing))
-                    File.SetAttributes(one.Path, File.GetAttributes(one.Path + Outgoing));
+                    File.Move(path + Incoming, path + Landing);
+                    deletions.Recycle(path, "replaced by Premium audio");
+                }
+
+                File.Move(path + Landing, path);
+
+                if (File.Exists(path + Outgoing))
+                    File.SetAttributes(path, File.GetAttributes(path + Outgoing));
+
+                put?.Invoke(path);
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Restore(replacements);
+            Restore(replacements, put);
 
             return ex.Message;
         }
@@ -115,7 +135,7 @@ public static class StemReplacement
     }
 
     /// <summary>Puts the old files back over whatever a stopped run had replaced.</summary>
-    public static void Restore(IReadOnlyList<Replacement> replacements)
+    public static void Restore(IReadOnlyList<Replacement> replacements, Action<string>? put = null)
     {
         foreach (var one in replacements)
         {
@@ -123,10 +143,14 @@ public static class StemReplacement
 
             try
             {
-                if (File.Exists(old) && (!File.Exists(one.Path) || IsDone(one.Path)))
+                if (
+                    File.Exists(old)
+                    && (File.Exists(one.Path) ? IsDone(one.Path) : File.Exists(one.Path + Landing))
+                )
                 {
                     Writable(one.Path);
                     File.Move(old, one.Path, overwrite: true);
+                    put?.Invoke(one.Path);
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -139,9 +163,34 @@ public static class StemReplacement
         }
     }
 
+    /// <summary>
+    /// Undoes what a stop left anywhere under these folders, whether or not anything still says that a
+    /// replacement was under way: the record of it can be lost, and the files beside each other are not.
+    /// </summary>
+    public static void RestoreAll(IEnumerable<string?> folders, Action<string>? put = null) =>
+        Restore(
+            [
+                .. folders
+                    .Where(Directory.Exists)
+                    .SelectMany(folder =>
+                        Directory.EnumerateFiles(
+                            folder!,
+                            $"*{Outgoing}",
+                            new EnumerationOptions
+                            {
+                                RecurseSubdirectories = true,
+                                IgnoreInaccessible = true,
+                            }
+                        )
+                    )
+                    .Select(old => new Replacement(old[..^Outgoing.Length], null)),
+            ],
+            put
+        );
+
     private static void Tidy(string path)
     {
-        foreach (var beside in (string[])[Incoming, Outgoing, Partial])
+        foreach (var beside in (string[])[Incoming, Landing, Outgoing, Partial])
         {
             try
             {
@@ -158,17 +207,16 @@ public static class StemReplacement
             File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
     }
 
-    /// <summary>Stands the new audio, carrying the old file's tags, and a copy of the old beside the file.</summary>
-    private static void Prepare(string path, string audio, string scratch)
+    /// <summary>
+    /// Stands the new audio, carrying the old file's tags, and a copy of the old beside the file, and
+    /// answers the old file as it was; null where a stop left only the new one, already tagged.
+    /// </summary>
+    private static FileStamp? Prepare(string path, string audio, string scratch)
     {
-        // A stop between the recycle and the move leaves only the new one, already tagged.
-        if (!File.Exists(path))
-        {
-            if (!File.Exists(path + Incoming))
-                throw new IOException($"{Path.GetFileName(path)} is missing");
-
-            return;
-        }
+        if (FileStamp.Of(path) is not { } was)
+            return File.Exists(path + Landing)
+                ? null
+                : throw new IOException($"{Path.GetFileName(path)} is missing");
 
         Copy(path, path + Outgoing, path + Partial);
 
@@ -179,8 +227,9 @@ public static class StemReplacement
         // The library orders files by when they arrived, and this one has been there all along.
         File.SetCreationTimeUtc(tagged, File.GetCreationTimeUtc(path));
         Copy(tagged, path + Incoming, path + Partial);
-        File.SetCreationTimeUtc(path + Incoming, File.GetCreationTimeUtc(path));
         File.Delete(tagged);
+
+        return was;
     }
 
     /// <summary>A copy that exists only once it is whole, and on the disk rather than in its cache.</summary>
@@ -194,6 +243,7 @@ public static class StemReplacement
         using (var copy = new FileStream(partial, FileMode.Open, FileAccess.ReadWrite))
             copy.Flush(flushToDisk: true);
 
+        File.SetCreationTimeUtc(partial, File.GetCreationTimeUtc(from));
         File.SetAttributes(partial, attributes);
         Writable(to);
         File.Move(partial, to, overwrite: true);
