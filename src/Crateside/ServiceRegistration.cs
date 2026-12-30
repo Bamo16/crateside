@@ -424,6 +424,7 @@ public static class ServiceRegistration
         services.AddSingleton<SeparationRunner>();
         services.AddSingleton<ISourceCutter>(sp => sp.GetRequiredService<SeparationRunner>());
         services.AddSingleton<BelowPremium>();
+        services.AddSingleton<AudioFit>();
         services.AddSingleton<PremiumUpgrade>();
         services.AddSingleton<IPremiumUpgrades>(sp => sp.GetRequiredService<PremiumUpgrade>());
         services.AddHostedService<PremiumUpgradeWorker>();

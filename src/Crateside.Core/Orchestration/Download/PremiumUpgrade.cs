@@ -41,7 +41,7 @@ public enum UpgradeSkip
     /// <summary>The upload offers no Premium audio, and is left out from now on.</summary>
     NoPremium,
 
-    /// <summary>A new file differs in length or rate from the old one.</summary>
+    /// <summary>A new file differs from the old one in rate, or in length by more than its end can make up.</summary>
     LengthDiffers,
 
     /// <summary>The new audio starts at another moment than the audio a warp was made on, or could not be shown to start at the same one.</summary>
@@ -219,11 +219,16 @@ public sealed class PremiumUpgrade(
     TimeProvider? time = null,
     StageHub? hub = null,
     DrainControl? separation = null,
-    BeatReader? beats = null
+    BeatReader? beats = null,
+    AudioFit? fit = null
 ) : IPremiumUpgrades
 {
     private const string Incoming = ".premium-new.tmp";
 
+    /// <summary>One AAC frame, which is what a download's length can be padded by.</summary>
+    private const int AacFrame = 1024;
+
+    private readonly AudioFit _fit = fit ?? new AudioFit(new ProcessRunner());
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly Lock _gate = new();
     private readonly HashSet<string> _running = new(StringComparer.Ordinal);
@@ -750,8 +755,7 @@ public sealed class PremiumUpgrade(
         // A stem is as long as what it is cut from, so a track that would be skipped is not cut first.
         if (
             StemReplacement.Shape(source) is { } shape
-            && upload.Files.FirstOrDefault(file => StemReplacement.Shape(file.Path) != shape)
-                is { } other
+            && upload.Files.FirstOrDefault(file => !LengthFits(file.Path, shape)) is { } other
         )
         {
             SkipForLength(item.VideoId, other.Path);
@@ -913,7 +917,12 @@ public sealed class PremiumUpgrade(
             return;
         }
 
-        string AudioFor(Replacement one) => one.Preset is { } preset ? stems[preset] : source;
+        var fitted = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        string AudioFor(Replacement one) =>
+            fitted.TryGetValue(one.Path, out var trimmed) ? trimmed
+            : one.Preset is { } preset ? stems[preset]
+            : source;
 
         var pending = replacements
             .Where(one => File.Exists(one.Path) && !StemReplacement.IsDone(one.Path))
@@ -938,8 +947,8 @@ public sealed class PremiumUpgrade(
             if (
                 one.Path != upload.HeldSource
                 && (
-                    StemReplacement.Shape(one.Path) is not { } old
-                    || StemReplacement.Shape(AudioFor(one)) != old
+                    StemReplacement.Shape(AudioFor(one)) is not { } made
+                    || !LengthFits(one.Path, made)
                 )
             )
             {
@@ -969,19 +978,32 @@ public sealed class PremiumUpgrade(
                 return;
             }
 
-        foreach (var one in warped)
-            if (await MisalignmentAsync(one.Path, AudioFor(one), ct) is { } off)
+        var adjusted = await FitAsync(item.VideoId, upload, pending, AudioFor, fitted, ct);
+        var measured = false;
+        Replacement? unmeasured = null;
+
+        // A shift at the start could pass for a difference at the end, so an adjusted file is checked too.
+        foreach (var one in warped.Union(adjusted))
+        {
+            if (await MisalignmentAsync(one.Path, AudioFor(one), ct) is not { } off)
+                measured = true;
+            else if (off == StartCheck.Unmeasured && !warped.Contains(one))
+                unmeasured = one;
+            else
             {
-                Skip(
-                    item.VideoId,
-                    UpgradeSkip.DoesNotLineUp,
-                    $"the new audio for {Path.GetFileName(one.Path)} {off}",
-                    resumeAt: null
-                );
-                Wipe(item.VideoId);
+                SkipForStart(item.VideoId, one.Path, off);
 
                 return;
             }
+        }
+
+        // The files are cut from one source, so one that compares speaks for one too quiet to.
+        if (unmeasured is not null && !measured)
+        {
+            SkipForStart(item.VideoId, unmeasured.Path, StartCheck.Unmeasured);
+
+            return;
+        }
 
         // Comparing takes a while: what was moved, changed or warped meanwhile is looked at again.
         if (seen.Any(file => file is not { Holds: true }) || pending.Except(warped).Any(IsWarped))
@@ -1049,6 +1071,60 @@ public sealed class PremiumUpgrade(
 
         beats?.Save();
         Finish(item.VideoId);
+    }
+
+    /// <summary>Whether new audio of this shape can stand where the file does, as it is or with its end adjusted.</summary>
+    private static bool LengthFits(string old, (long Frames, int Rate) made) =>
+        StemReplacement.Shape(old) is { } was
+        && was.Rate == made.Rate
+        && (
+            was.Frames == made.Frames
+            || Math.Abs(was.Frames - made.Frames) < AacFrame && AudioFit.CanFit(old)
+        );
+
+    /// <summary>Writes new audio of each old file's length where the two differ; answers those files.</summary>
+    private async Task<IReadOnlyList<Replacement>> FitAsync(
+        string videoId,
+        BelowPremiumUpload upload,
+        IReadOnlyList<Replacement> pending,
+        Func<Replacement, string> audioFor,
+        Dictionary<string, string> fitted,
+        CancellationToken ct
+    )
+    {
+        var into = Path.Combine(Folder(videoId), "fitted");
+        Delete(into);
+        List<Replacement> adjusted = [];
+
+        foreach (var one in pending.Where(one => one.Path != upload.HeldSource))
+        {
+            var made = audioFor(one);
+
+            if (
+                StemReplacement.Shape(one.Path) is not { } old
+                || StemReplacement.Shape(made)?.Frames == old.Frames
+            )
+                continue;
+
+            Directory.CreateDirectory(into);
+            var to = Path.Combine(into, $"{adjusted.Count}{Path.GetExtension(made)}");
+            await _fit.WriteAsync(made, to, old.Frames, ct);
+            fitted[one.Path] = to;
+            adjusted.Add(one);
+        }
+
+        return adjusted;
+    }
+
+    private void SkipForStart(string videoId, string path, string off)
+    {
+        Skip(
+            videoId,
+            UpgradeSkip.DoesNotLineUp,
+            $"the new audio for {Path.GetFileName(path)} {off}",
+            resumeAt: null
+        );
+        Wipe(videoId);
     }
 
     /// <summary>The files to replace, the held download among them so it is put back with the rest if one cannot be.</summary>

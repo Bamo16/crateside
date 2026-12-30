@@ -377,6 +377,109 @@ public sealed class PremiumUpgradeTests : IDisposable
         Assert.Equal(UpgradeSkip.LengthDiffers, Item(upgrade).Skip);
     }
 
+    // Every file here is half a second at 44.1 kHz.
+    private const int Frames = 22050;
+
+    private static double Lasting(int samples) => (samples + 0.5) / 44100;
+
+    private void NewAudioLasts(int difference)
+    {
+        _stemforge.Seconds = Lasting(Frames + difference);
+        _cutter.Seconds = Lasting(Frames + difference);
+    }
+
+    private async Task<float[]> SamplesAsync(string path) =>
+        (await _decoder.DecodeAsync(path, Ct))!.Samples;
+
+    [Theory]
+    [InlineData(-1023)]
+    [InlineData(-948)]
+    [InlineData(-380)]
+    [InlineData(380)]
+    [InlineData(948)]
+    [InlineData(1023)]
+    public async Task New_audio_under_an_AAC_frame_longer_or_shorter_is_cut_or_padded_at_the_end(
+        int difference
+    )
+    {
+        Below();
+        NewAudioLasts(difference);
+        var expected = Path.Combine(_directory, "expected.wav");
+        Audio(expected, "141", seconds: Lasting(Frames + difference));
+        var made = await SamplesAsync(expected);
+        var upgrade = Upgrade();
+        upgrade.Start();
+
+        await RunAsync(upgrade);
+
+        AssertNewSet();
+
+        foreach (var path in Files)
+        {
+            var samples = await SamplesAsync(path);
+            var kept = Math.Min(Frames, made.Length);
+            Assert.Equal(Frames, samples.Length);
+            Assert.Equal(made[..kept], samples[..kept]);
+            Assert.All(samples[kept..], sample => Assert.Equal(0, sample));
+        }
+    }
+
+    [Theory]
+    [InlineData(-1024)]
+    [InlineData(1024)]
+    public async Task New_audio_an_AAC_frame_longer_or_shorter_is_skipped_before_any_cut(
+        int difference
+    )
+    {
+        Below();
+        NewAudioLasts(difference);
+        var upgrade = Upgrade();
+        upgrade.Start();
+
+        await RunAsync(upgrade);
+
+        AssertOldSet();
+        Assert.Equal(UpgradeSkip.LengthDiffers, Item(upgrade).Skip);
+        Assert.Equal(0, _cutter.Runs);
+    }
+
+    [Theory]
+    [InlineData(-380)]
+    [InlineData(380)]
+    public async Task An_adjusted_file_with_no_warp_that_starts_later_is_skipped(int difference)
+    {
+        Below();
+        File.Delete($"{Staged}.asd");
+        File.Delete($"{Filed}.asd");
+        NewAudioLasts(difference);
+        _cutter.LateBy = 441;
+        var upgrade = Upgrade();
+        upgrade.Start();
+
+        await RunAsync(upgrade);
+
+        AssertOldSet();
+        Assert.Equal(UpgradeSkip.DoesNotLineUp, Item(upgrade).Skip);
+    }
+
+    [Fact]
+    public async Task Adjusted_files_whose_start_cannot_be_measured_at_all_are_skipped()
+    {
+        Below();
+        File.Delete($"{Staged}.asd");
+        File.Delete($"{Filed}.asd");
+        NewAudioLasts(380);
+        _stemforge.Loud = 0;
+        _cutter.Loud = 0;
+        var upgrade = Upgrade();
+        upgrade.Start();
+
+        await RunAsync(upgrade);
+
+        AssertOldSet();
+        Assert.Equal(UpgradeSkip.DoesNotLineUp, Item(upgrade).Skip);
+    }
+
     [Fact]
     public async Task A_new_stem_that_starts_later_leaves_the_warped_one_as_it_was()
     {
@@ -1051,6 +1154,8 @@ public sealed class PremiumUpgradeTests : IDisposable
 
         public int LateBy { get; set; }
 
+        public double Loud { get; set; } = 1;
+
         public string? Recording { get; set; }
 
         public Task<ProcessOutcome> RunAsync(ProcessRequest request, CancellationToken ct = default)
@@ -1105,7 +1210,7 @@ public sealed class PremiumUpgradeTests : IDisposable
                     1
                 );
 
-            Audio(path, "141", seconds: Seconds, lateBy: LateBy, recording: Recording);
+            Audio(path, "141", seconds: Seconds, lateBy: LateBy, recording: Recording, loud: Loud);
 
             return Says(new[] { new { succeeded = true, path } });
         }
