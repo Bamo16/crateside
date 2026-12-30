@@ -38,9 +38,10 @@ internal sealed class PageTimeline
     public IReadOnlyList<PageReading> Of(string url) =>
         _pages.GetValueOrDefault(VerdictBasisReader.Normal(url)) ?? [];
 
-    /// <summary>The newest reading no later than <paramref name="when"/>.</summary>
+    /// <summary>The newest reading of the page as it stood at <paramref name="when"/>: read by then, or last edited by then.</summary>
     public PageReading? At(string url, DateTimeOffset when) =>
-        Of(url).LastOrDefault(reading => reading.At <= when);
+        Of(url)
+            .LastOrDefault(reading => reading.At <= when || reading.Page.Tab?.LastEdited <= when);
 
     /// <param name="runs">Each run's time and lookups.</param>
     public static PageTimeline Read(

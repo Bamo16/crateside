@@ -147,8 +147,9 @@ list above. *Changed since the verdict* must be visible on the song page without
 ## Tracks
 
 A **Page changed** filter with its count, among the existing filter chips. It is not a track mark and
-maps to no Ableton Collection. At the first pass after this ships it holds three tracks of about 700,
-and on most days none. The API has it (`filter=PageChanged`); the page shows no chip for it yet.
+maps to no Ableton Collection. The first check flagged nine tracks of about 790 (measured 2026-12-29),
+several because an older verdict stated one key for a page that states one per section. A day's new
+changes are expected to be few. The API has it (`filter=PageChanged`); the page shows no chip for it yet.
 
 ## Decided, not up for design
 

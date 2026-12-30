@@ -273,6 +273,66 @@ public sealed class PageChangeTests : IDisposable
         Assert.Equal((true, KeyConfidence.High), (basis.KeptTagged, basis.Confidence));
     }
 
+    [Fact]
+    public void A_reading_of_the_page_as_it_stood_at_the_verdict_is_the_baseline()
+    {
+        const string track = "stoodAt1111";
+        ProposedCited(track);
+
+        // Read after the verdict, last edited before it; then edited again for chords only.
+        ReadEdited("2026-08-01", ("Verse", "C minor"), ("Bridge", "C dorian"));
+        _clock.Advance(TimeSpan.FromDays(31));
+        ReadEdited("2027-01-15", ("Verse", "C minor"), ("Bridge", "C dorian"));
+
+        Assert.False(Basis(track).PageChanged);
+
+        _clock.Advance(TimeSpan.FromDays(31));
+        ReadEdited("2027-02-15", ("Verse", "C minor"), ("Bridge", "Eb major"));
+
+        Assert.Equal(
+            new SectionChange("Bridge", "C dorian", "Eb major"),
+            Assert.Single(Change(track).Sections)
+        );
+    }
+
+    private void ProposedCited(string track) =>
+        _ledger.Record(
+            new RunRecord
+            {
+                RecordedAt = DateTimeOffset.Parse("2026-09-01T00:00:00Z"),
+                Song = track,
+                SourceUrl = $"https://music.youtube.com/watch?v={track}",
+                Confidence = KeyConfidence.High,
+                Center = new("C", DiatonicMode.Aeolian),
+                Sources =
+                [
+                    new RunSource
+                    {
+                        Url = Url("a/b"),
+                        Kind = SourceKind.Authoritative,
+                        StatesKey = "C minor",
+                    },
+                ],
+            }
+        );
+
+    private void ReadEdited(string edited, params (string Section, string Key)[] keys) =>
+        _ledger.AddPageReading(
+            VerdictBasisReader.Normal(Url("a/b")),
+            new FetchedPage
+            {
+                Site = "Hooktheory",
+                Url = Url("a/b"),
+                Keys = [.. keys.Select(key => new PageKey(key.Key, key.Section, null))],
+                Tab = new HooktheoryTab
+                {
+                    LastEdited = DateTimeOffset.Parse(edited + "T00:00:00Z"),
+                },
+                ReadAt = _clock.GetUtcNow(),
+            },
+            _clock.GetUtcNow()
+        );
+
     private void AssertOwn(VerdictBasis basis, PageStance stance)
     {
         var page = Assert.Single(basis.Pages);

@@ -70,6 +70,18 @@ the original of a speed-up) as if they were the track's
   related recording, or when a later reading returns to the baseline. The basis line ends
   `Hooktheory changed since the verdict`.
 
+### Amendment, 2026-12-29: a later reading can be the baseline
+
+A reading taken after the baseline's time, of a page last edited at or before it, is the page as it stood
+then. It is taken as the baseline ahead of an older reading and of the judge's statement, for the verdict's
+run, a *Seen* and a confirmation alike. Without this, such a page edited later for chords only was compared
+with the one key the judge stated and flagged.
+
+**Measured** on a copy of the ledger the day the first check finished: nine tagged tracks flagged, the same
+nine with this rule, since each of their pages was edited after its verdict and first read after that edit.
+No verdict or confidence differs. Several of the nine come from an older verdict that stated one key for a
+page that states one per section; the comparison against a judge's statement stays as written above.
+
 ## A tagged track keeps its tags
 
 Point 8 of the issue (a page change never touches the files) and ADR 0119's amendment of the same day
