@@ -510,9 +510,9 @@ public sealed record TrackRow
             TrackState.ReadyToWarp => "ready to warp",
             TrackState.ReadyToMove => "ready to move",
             TrackState.Short => $"short · {"file".ToQuantity(Shortfall.Presets.Count)} missing",
-            TrackState.Parked => ParkedFor is ParkReason.PremiumShortfall
-                ? "parked · poor audio"
-                : "parked · no key",
+            TrackState.Parked => ParkedFor is not ParkReason.PremiumShortfall ? "parked · no key"
+            : Acquisition is { NothingFetched: true } ? "parked · no Premium"
+            : "parked · poor audio",
             TrackState.GaveUp => GaveUpFor is { } why
                 ? $"gave up · {why}"
                 : $"gave up · {GaveUpAt?.ToString().ToLowerInvariant()} ×{GaveUpStrikes}",

@@ -21,6 +21,17 @@ public sealed record VerdictResult
 
     public string? Error { get; init; }
 
+    /// <summary>The mix was not on disk and its upload has no Premium audio, so nothing was judged.</summary>
+    public bool NoPremium { get; init; }
+
+    /// <summary>The mix was not on disk and YouTube downloads are paused, so nothing was judged.</summary>
+    public bool PausedMix { get; init; }
+
+    public const string MixRefused =
+        "The full mix is not on disk, and this upload has no Premium audio, so it was not downloaded. Nothing was judged.";
+
+    public static VerdictResult WithoutPremiumMix() => Failed(MixRefused) with { NoPremium = true };
+
     /// <summary>The verdict recorded and what the judge spent, in a line for the activity feed (#170). Null unless it succeeded.</summary>
     public string? Summary { get; init; }
 

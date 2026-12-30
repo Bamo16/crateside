@@ -12,6 +12,7 @@
 @implements IDisposable
 @inject LookalikeAnswer Lookalike
 @inject TrackInstructionStore Instructions
+@inject JobStore Jobs
 @inject WorkingSet Held
 @inject VerdictControl Judging
 @inject TracksService Tracks
@@ -69,21 +70,40 @@
 {
     <div class="finding">
         <div class="finding-said">
-            <strong>The download did not get premium audio.</strong>
-            @Row.Acquisition?.Advisory
+            @if (Row.Acquisition is { NothingFetched: true } refused)
+            {
+                <strong>This upload has no Premium audio, so nothing was downloaded.</strong>
+                @(refused.PremiumStatus is PremiumStatus.NoPremiumLadder
+                    ? "It is a video upload rather than a YouTube Music track. If a song version exists, swapping to it gets better audio than anything separation can recover."
+                    : "It offers nothing better than its freely available formats. Your sign-in has Premium, so nothing is wrong there.")
+            }
+            else
+            {
+                <strong>The download did not get premium audio.</strong>
+                @Row.Acquisition?.Advisory
+            }
+
+            @if (_artTrack is { } song)
+            {
+                <p class="finding-maybe">
+                    Maybe this one is better: YouTube Music's song upload
+                    <a href="@song.Url" target="_blank" rel="noopener">@song.Title</a>
+                    by @song.Artist, @LengthNote(song). It may not be the same recording, so
+                    crateside does not swap to it; open it, and swap to it if it is.
+                </p>
+            }
         </div>
 
-        @if (_artTrack is { } song)
-        {
-            <p class="finding-maybe">
-                Maybe this one is better: YouTube Music's song upload
-                <a href="@song.Url" target="_blank" rel="noopener">@song.Title</a>
-                by @song.Artist, @LengthNote(song). It may not be the same recording, so
-                crateside does not swap to it; open it, and add it as the source if it is.
-            </p>
-        }
-
         <button class="outline" @onclick="UseAnyway" disabled="@_working">
+            Use it anyway
+        </button>
+    </div>
+}
+@if (MixRefused)
+{
+    <div class="finding">
+        <div class="finding-said">@VerdictResult.MixRefused</div>
+        <button class="outline" @onclick="TakeForRejudge" disabled="@_working">
             Use it anyway
         </button>
     </div>
@@ -201,6 +221,28 @@
         {
             Lookalike.DifferentSong(Row.TrackKey, like);
             Actions.Record(Row.TrackKey, UserActionKind.DifferentSong, like.DisplayName, JobStage.Verdict);
+            Judging.Wake();
+
+            return Task.CompletedTask;
+        });
+
+    private bool MixRefused =>
+        Row.ParkedFor is null
+        && (
+            Row.GaveUpAt is JobStage.Verdict
+                && Row.GaveUpFor?.Contains(VerdictResult.MixRefused, StringComparison.Ordinal) is true
+            || Row.Retrying is { Stage: JobStage.Verdict, Error: VerdictResult.MixRefused }
+        );
+
+    /// <summary>Takes the upload as it comes, so the refused re-judge fetches its mix and runs.</summary>
+    private Task TakeForRejudge() =>
+        Working(() =>
+        {
+            if (YouTubeUrl.TryGetVideoId(Row.StatedSourceUrl ?? Row.TrackKey, out var upload))
+                Instructions.AcceptUpload(Row.TrackKey, upload);
+
+            Jobs.Forgive(Row.TrackKey, JobStage.Verdict);
+            Actions.Record(Row.TrackKey, UserActionKind.UsedAnyway, null, JobStage.Verdict);
             Judging.Wake();
 
             return Task.CompletedTask;

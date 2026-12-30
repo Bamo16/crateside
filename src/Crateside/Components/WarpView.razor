@@ -23,6 +23,7 @@
 @inject CratesidePaths Paths
 @inject TracksService Tracks
 @inject BarJudging Judging
+@inject Crateside.Core.WorkLists.TrackInstructionStore Instructions
 @inject QuotaGuard Guard
 @inject IOptions<JudgeOptions> Judge
 @inject IOptions<WarpOptions> WarpOptions
@@ -225,6 +226,10 @@
                 @if (finished.Outcome.IsSuccess)
                 {
                     <a href="@EvidenceLink">Why this key ↓</a>
+                }
+                else if (finished.Outcome.NoPremium && !_takenAnyway)
+                {
+                    <button type="button" class="outline small" @onclick="TakeMixAnyway">Use it anyway</button>
                 }
             </div>
             @if (finished is { JudgeAsked: [_, ..] asked, JudgeAskedAt: { } askedAt })
@@ -1033,6 +1038,10 @@
     /// <summary>What the finished run came to, or null once there is nothing new to say.</summary>
     private string? DoneLine(BarRun run)
     {
+        // Said as it stands: these already say that nothing was judged.
+        if (run.Outcome is { NoPremium: true } or { PausedMix: true })
+            return run.Outcome.NoPremium ? run.Outcome.Error : $"{run.Outcome.Error}.";
+
         if (run.Outcome is { IsSuccess: false, Error: var error })
             return $"Not recorded: {error}. The form is open again with your ranges.";
 
@@ -1068,6 +1077,17 @@
         };
 
         return $"Recorded {ago}: {key}, {KeyText.Confidence(verdict.Confidence)}.{agreement}{kept}";
+    }
+
+    private bool _takenAnyway;
+
+    /// <summary>Takes the upload as it comes, so the next run from these bars may fetch its mix.</summary>
+    private void TakeMixAnyway()
+    {
+        if (Crateside.Core.YouTubeUrl.TryGetVideoId(Row.StatedSourceUrl ?? Row.TrackKey, out var upload))
+            Instructions.AcceptUpload(Row.TrackKey, upload);
+
+        _takenAnyway = true;
     }
 
     /// <summary>A run that ended without a verdict reopens the form with its ranges, once.</summary>

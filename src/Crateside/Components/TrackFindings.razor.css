@@ -21,6 +21,11 @@
     color: var(--text);
 }
 
+.finding-maybe {
+    margin: 6px 0 0;
+    font-size: 13px;
+}
+
 .finding-actions {
     flex: none;
     display: flex;

@@ -432,7 +432,7 @@ public sealed class VerdictDrainer(
 
                 if (fetched.NoPremium is not null)
                 {
-                    var refused = $"not judged: {fetched.Error}";
+                    var refused = VerdictResult.MixRefused;
 
                     jobs.Record(item.TrackKey, JobStage.Verdict, JobStatus.Failed, error: refused);
 

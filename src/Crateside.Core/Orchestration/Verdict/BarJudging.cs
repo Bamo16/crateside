@@ -117,6 +117,17 @@ public sealed class BarJudging(
                 ct: _stopping.Token
             );
 
+            if (fetched.NoPremium is not null)
+                return VerdictResult.WithoutPremiumMix();
+
+            if (fetched.PausedFor is not null)
+                return VerdictResult.Failed(
+                    $"{fetched.Error}. The full mix is not on disk, so nothing was judged"
+                ) with
+                {
+                    PausedMix = true,
+                };
+
             if (fetched is not { IsSuccess: true, Path: { } path })
                 return VerdictResult.Failed(
                     $"the full mix could not be downloaded again: {fetched.Error}"

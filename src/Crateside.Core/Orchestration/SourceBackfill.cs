@@ -85,10 +85,23 @@ public sealed class SourceBackfill(
             else
                 putBack();
 
-            var result = new BackfillResult(trackKey, download.Error);
+            var result = new BackfillResult(
+                trackKey,
+                download.NoPremium is not null ? "this upload has no Premium audio"
+                    : download.PausedFor is not null ? "YouTube downloads are paused"
+                    : download.Error
+            )
+            {
+                NoPremium = download.NoPremium is not null,
+                Paused = download.PausedFor is not null,
+            };
 
             results.Add(result);
             onEach?.Invoke(result);
+
+            // The rest would only be refused the same way.
+            if (result.Paused)
+                break;
         }
 
         return results;
@@ -99,4 +112,11 @@ public sealed class SourceBackfill(
 public sealed record BackfillResult(
     [property: JsonPropertyName("videoId")] string TrackKey,
     string? Error
-);
+)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NoPremium { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Paused { get; init; }
+}

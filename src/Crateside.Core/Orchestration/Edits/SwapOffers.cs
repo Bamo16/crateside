@@ -199,7 +199,13 @@ public sealed class SwapOffers(
 
             if (result is not { IsSuccess: true, Path: { } file })
             {
-                _problems[trackKey] = $"The new file could not be downloaded: {result.Error}";
+                _problems[trackKey] = result switch
+                {
+                    { NoPremium: not null } =>
+                        "That upload has no Premium audio, so it was not measured against the mix. The swap below starts the track over, and asks you about the audio there.",
+                    { PausedFor: not null } => $"{result.Error}. Nothing was swapped.",
+                    _ => $"The new file could not be downloaded: {result.Error}",
+                };
                 log?.LogWarning(
                     "Swap of {Track}: {Url} could not be downloaded: {Error}",
                     trackKey,
