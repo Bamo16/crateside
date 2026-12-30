@@ -9,6 +9,7 @@ namespace Crateside.Core.Orchestration;
 /// <summary>What <c>stemforge-cli</c> prints with <c>--json</c>.</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(List<DownloadOutput>))]
+[JsonSerializable(typeof(Download.SessionReport))]
 [JsonSerializable(typeof(List<ProbeOutput>))]
 [JsonSerializable(typeof(List<FormatListOutput>))]
 [JsonSerializable(typeof(ArtTrackOutput))]

@@ -330,6 +330,12 @@ public sealed class CratesidePaths
     }
 
     /// <summary>Whether the user paused separation or judging.</summary>
+    public string PremiumFile
+    {
+        get => field ?? Roaming("premium.json");
+        set;
+    }
+
     public string PausedFile
     {
         get => field ?? Roaming("paused.json");
