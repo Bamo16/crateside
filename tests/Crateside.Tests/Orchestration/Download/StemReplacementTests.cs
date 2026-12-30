@@ -18,6 +18,7 @@ public sealed class StemReplacementTests : IDisposable
     private int _recycled;
     private int _stopAt;
     private int _failAt;
+    private Action<string>? _removed;
 
     public StemReplacementTests()
     {
@@ -28,6 +29,7 @@ public sealed class StemReplacementTests : IDisposable
             {
                 File.Delete(path);
                 _recycled++;
+                _removed?.Invoke(path);
 
                 if (_recycled == _stopAt)
                     throw new OperationCanceledException("stopped");
@@ -145,5 +147,122 @@ public sealed class StemReplacementTests : IDisposable
 
         Assert.All(_both, one => Assert.False(StemReplacement.IsDone(one.Path)));
         Assert.All(_both, one => Assert.Equal(arrived, File.GetCreationTimeUtc(one.Path)));
+    }
+
+    private static string OldCopy(string path) => $"{path}.premium-old.tmp";
+
+    private static FileStream Hold(string path) =>
+        new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+    private static void Rename(string path, string title)
+    {
+        using var file = TagLib.File.Create(path);
+        file.Tag.Title = title;
+        file.Save();
+    }
+
+    private void RestoreAll() => StemReplacement.RestoreAll([_directory]);
+
+    private void AssertNewAudioAsEdited()
+    {
+        Assert.All(_both, one => Assert.True(StemReplacement.IsDone(one.Path)));
+        Assert.Equal("Edited since", StemTagReader.Read(First)!.Title);
+    }
+
+    /// <summary>A finished swap whose old copies both refuse to be deleted.</summary>
+    private void ApplyKeepingBothOldCopies()
+    {
+        FileStream? first = null;
+        FileStream? second = null;
+        _removed = path =>
+        {
+            if (path == _both[1].Path)
+                second = Hold(OldCopy(path));
+        };
+
+        Assert.Null(Apply(() => first = Hold(OldCopy(First))));
+        first!.Dispose();
+        second!.Dispose();
+        _removed = null;
+    }
+
+    [Fact]
+    public void A_finished_swap_is_not_undone_by_an_old_copy_that_could_not_be_deleted()
+    {
+        FileStream? held = null;
+        Assert.Null(Apply(() => held = Hold(OldCopy(First))));
+        Assert.True(File.Exists(OldCopy(First)));
+        Rename(First, "Edited since");
+
+        RestoreAll();
+        StemReplacement.Restore(_both);
+        AssertNewAudioAsEdited();
+
+        held!.Dispose();
+        RestoreAll();
+
+        AssertNewAudioAsEdited();
+        AssertNothingBeside();
+    }
+
+    // What a stop leaves depends on how far it got, so each state is made from the fullest one.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void A_stop_while_tidying_a_finished_swap_does_not_undo_it(int tidied)
+    {
+        ApplyKeepingBothOldCopies();
+        File.Delete(OldCopy(_both[tidied].Path));
+        Rename(First, "Edited since");
+
+        RestoreAll();
+
+        AssertNewAudioAsEdited();
+        AssertNothingBeside();
+    }
+
+    [Fact]
+    public void A_stop_between_the_two_records_of_a_finished_swap_does_not_undo_it()
+    {
+        ApplyKeepingBothOldCopies();
+        File.Delete($"{_both[1].Path}.premium-done.tmp");
+        Rename(First, "Edited since");
+
+        RestoreAll();
+
+        AssertNewAudioAsEdited();
+        AssertNothingBeside();
+    }
+
+    [Fact]
+    public void A_record_left_by_an_earlier_swap_does_not_keep_a_later_stopped_one()
+    {
+        ApplyKeepingBothOldCopies();
+
+        foreach (var one in _both)
+        {
+            File.Delete(OldCopy(one.Path));
+            Write(one.Path, "251");
+        }
+
+        _stopAt = _recycled + 2;
+        Assert.Throws<OperationCanceledException>(() => Apply());
+
+        RestoreAll();
+
+        Assert.All(_both, one => Assert.False(StemReplacement.IsDone(one.Path)));
+        AssertNothingBeside();
+    }
+
+    [Fact]
+    public void A_stop_with_some_files_swapped_is_undone_in_full()
+    {
+        _stopAt = 2;
+        Assert.Throws<OperationCanceledException>(() => Apply());
+
+        RestoreAll();
+
+        Assert.All(_both, one => Assert.False(StemReplacement.IsDone(one.Path)));
+        AssertNothingBeside();
     }
 }

@@ -1,3 +1,4 @@
+using System.Text;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Samples;
 using Crateside.Core.SourceOffsets;
@@ -25,6 +26,9 @@ public static class StemReplacement
     private const string Landing = ".premium-now.tmp";
 
     private const string Partial = ".premium-part.tmp";
+
+    // Beside a file once all of its set are in, naming them all: from then on none is put back.
+    private const string Done = ".premium-done.tmp";
 
     /// <summary>Whether the file already holds the new audio.</summary>
     public static bool IsDone(string path) =>
@@ -81,6 +85,12 @@ public static class StemReplacement
     {
         var pending = replacements.Where(one => !IsDone(one.Path)).ToArray();
 
+        // A record left by an earlier replacement would pass for this one's.
+        Finish(Finished(replacements));
+
+        if (pending.FirstOrDefault(one => File.Exists(one.Path + Done)) is { } left)
+            return $"the old copy of {Path.GetFileName(left.Path)} cannot be removed";
+
         // The old file's only other copy is the one in the bin, so none goes where it would be lost.
         foreach (var one in pending)
             if (deletions.CannotRecycle(one.Path) is { } why)
@@ -120,6 +130,10 @@ public static class StemReplacement
 
                 put?.Invoke(path);
             }
+
+            // The first record is what finishes the swap; before it, a stop undoes every file.
+            if (replacements.FirstOrDefault(one => File.Exists(one.Path + Outgoing)) is { } first)
+                Record(first.Path, replacements.Select(one => one.Path));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -128,16 +142,18 @@ public static class StemReplacement
             return ex.Message;
         }
 
-        foreach (var one in replacements)
-            Tidy(one.Path);
+        Finish([.. replacements.Select(one => one.Path)]);
 
         return null;
     }
 
-    /// <summary>Puts the old files back over whatever a stopped run had replaced.</summary>
+    /// <summary>Puts the old files back over whatever a stopped run had replaced, never over a finished swap.</summary>
     public static void Restore(IReadOnlyList<Replacement> replacements, Action<string>? put = null)
     {
-        foreach (var one in replacements)
+        var finished = Finished(replacements);
+        Finish(finished);
+
+        foreach (var one in replacements.Where(one => !finished.Contains(one.Path)))
         {
             var old = one.Path + Outgoing;
 
@@ -173,32 +189,93 @@ public static class StemReplacement
                 .. folders
                     .Where(Directory.Exists)
                     .SelectMany(folder =>
-                        Directory.EnumerateFiles(
-                            folder!,
-                            $"*{Outgoing}",
-                            new EnumerationOptions
-                            {
-                                RecurseSubdirectories = true,
-                                IgnoreInaccessible = true,
-                            }
+                        ((string[])[Outgoing, Done]).SelectMany(suffix =>
+                            Directory
+                                .EnumerateFiles(
+                                    folder!,
+                                    $"*{suffix}",
+                                    new EnumerationOptions
+                                    {
+                                        RecurseSubdirectories = true,
+                                        IgnoreInaccessible = true,
+                                    }
+                                )
+                                .Select(found => found[..^suffix.Length])
                         )
                     )
-                    .Select(old => new Replacement(old[..^Outgoing.Length], null)),
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Select(path => new Replacement(path, null)),
             ],
             put
         );
 
-    private static void Tidy(string path)
+    /// <summary>The files of every finished swap that any of these files has a record of.</summary>
+    private static HashSet<string> Finished(IReadOnlyList<Replacement> replacements)
     {
-        foreach (var beside in (string[])[Incoming, Landing, Outgoing, Partial])
+        var finished = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var one in replacements.Where(one => File.Exists(one.Path + Done)))
         {
+            finished.Add(one.Path);
+
             try
             {
-                Writable(path + beside);
-                File.Delete(path + beside);
+                finished.UnionWith(File.ReadAllLines(one.Path + Done));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
+
+        return finished;
+    }
+
+    private static void Record(string path, IEnumerable<string> set)
+    {
+        using (var record = new FileStream(path + Partial, FileMode.Create))
+        {
+            record.Write(Encoding.UTF8.GetBytes(string.Join('\n', set)));
+            record.Flush(flushToDisk: true);
+        }
+
+        File.Move(path + Partial, path + Done, overwrite: true);
+    }
+
+    /// <summary>Removes what stands beside a finished swap's files, keeping the records while any old copy is left.</summary>
+    private static void Finish(IReadOnlyCollection<string> paths)
+    {
+        try
+        {
+            // Each file with an old copy gets its own record before the first copy goes.
+            foreach (var path in paths)
+                if (File.Exists(path + Outgoing) && !File.Exists(path + Done))
+                    Record(path, paths);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        foreach (var path in paths)
+            Tidy(path);
+
+        if (!paths.Any(path => File.Exists(path + Outgoing)))
+            foreach (var path in paths)
+                Delete(path + Done);
+    }
+
+    private static void Tidy(string path)
+    {
+        foreach (var beside in (string[])[Incoming, Landing, Outgoing, Partial])
+            Delete(path + beside);
+    }
+
+    private static void Delete(string path)
+    {
+        try
+        {
+            Writable(path);
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     private static void Writable(string path)
