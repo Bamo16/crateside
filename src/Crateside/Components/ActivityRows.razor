@@ -35,7 +35,7 @@
         if (starts)
         {
             bucket = group.Label;
-            <div class="bucket">
+            <div class="bucket" @key="@(("bucket", action.Sequence))">
                 <span class="caps">@group.Label</span>
                 @if (group.Range.Length > 0)
                 {
@@ -44,7 +44,7 @@
             </div>
         }
 
-        <div class="row row-grid @action.State.ToString().ToLowerInvariant() @(open ? "open" : null)">
+        <div @key="@(("row", action.Sequence))" class="row row-grid @action.State.ToString().ToLowerInvariant() @(open ? "open" : null)">
             <span class="glyph" aria-label="@action.State.ToString().ToLowerInvariant()">
                 @switch (action.State)
                 {
@@ -85,7 +85,7 @@
 
         if (open && ShowTrack)
         {
-            <div class="detail row-grid">
+            <div class="detail row-grid" @key="@(("detail", action.Sequence))">
                 <div class="body">
                     <p class="whole">@action.FullText</p>
                     <p class="mono meta">@Meta(action, took)</p>
