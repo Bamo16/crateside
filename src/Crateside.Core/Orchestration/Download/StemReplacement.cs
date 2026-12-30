@@ -51,12 +51,7 @@ public static class StemReplacement
 
         try
         {
-            using var held = new FileStream(
-                path,
-                FileMode.Open,
-                FileAccess.ReadWrite,
-                FileShare.None
-            );
+            using var held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
 
             return false;
         }
@@ -79,6 +74,11 @@ public static class StemReplacement
     {
         var pending = replacements.Where(one => !IsDone(one.Path)).ToArray();
 
+        // The old file's only other copy is the one in the bin, so none goes where it would be lost.
+        foreach (var one in pending)
+            if (deletions.CannotRecycle(one.Path) is { } why)
+                return $"{Path.GetFileName(one.Path)} cannot be recycled: {why}";
+
         try
         {
             // Everything is made ready before the first old file goes.
@@ -96,9 +96,12 @@ public static class StemReplacement
             {
                 deletions.Recycle(one.Path, "replaced by Premium audio");
                 File.Move(one.Path + Incoming, one.Path);
+
+                if (File.Exists(one.Path + Outgoing))
+                    File.SetAttributes(one.Path, File.GetAttributes(one.Path + Outgoing));
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Restore(replacements);
 
@@ -121,7 +124,10 @@ public static class StemReplacement
             try
             {
                 if (File.Exists(old) && (!File.Exists(one.Path) || IsDone(one.Path)))
+                {
+                    Writable(one.Path);
                     File.Move(old, one.Path, overwrite: true);
+                }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -139,10 +145,17 @@ public static class StemReplacement
         {
             try
             {
+                Writable(path + beside);
                 File.Delete(path + beside);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
+    }
+
+    private static void Writable(string path)
+    {
+        if (File.Exists(path))
+            File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
     }
 
     /// <summary>Stands the new audio, carrying the old file's tags, and a copy of the old beside the file.</summary>
@@ -170,10 +183,19 @@ public static class StemReplacement
         File.Delete(tagged);
     }
 
-    /// <summary>A copy that exists only once it is whole.</summary>
+    /// <summary>A copy that exists only once it is whole, and on the disk rather than in its cache.</summary>
     private static void Copy(string from, string to, string partial)
     {
+        Writable(partial);
         File.Copy(from, partial, overwrite: true);
+        var attributes = File.GetAttributes(partial);
+        Writable(partial);
+
+        using (var copy = new FileStream(partial, FileMode.Open, FileAccess.ReadWrite))
+            copy.Flush(flushToDisk: true);
+
+        File.SetAttributes(partial, attributes);
+        Writable(to);
         File.Move(partial, to, overwrite: true);
     }
 
@@ -204,6 +226,13 @@ public static class StemReplacement
                 old.Tag.CopyTo(made.Tag, true);
                 made.Tag.Comment = comment;
             }
+
+            // What the user said a file never cut is stays with it (ADR 0028).
+            if (
+                StemProvenance.Parse(old.Tag.Comment)?.Type is { } type
+                && StemProvenance.Parse(made.Tag.Comment) is { Type: null }
+            )
+                made.Tag.Comment = $"{made.Tag.Comment} | {StemProvenance.TypePrefix}{type}";
 
             made.Save();
         }

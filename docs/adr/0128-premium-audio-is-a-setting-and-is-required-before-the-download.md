@@ -76,6 +76,10 @@ Measured on Bamo's machine, 2026-12-20:
 ## Consequences
 
 - An outage costs one notice instead of GPU time and judging on poor audio.
+- Nothing is replaced where the old file would not reach the Recycle Bin (a network folder, a drive
+  with no bin or with it turned off, a file larger than the bin): Windows deletes it there for good and
+  reports success (measured on a network path, 2026-12-30).
+- A replacement stopped partway is undone at the next start and then made again.
 - Rule 7 rests on two songs. A song whose formats do not line up would keep a warp that is off, with
   nothing to say so.
 - Rule 8 assumes the detectors read both formats alike. The correlation suggests it; no detector was

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Crateside.Core.Ableton;
 using Crateside.Core.Orchestration.Jobs;
@@ -628,7 +629,9 @@ public sealed class PremiumUpgrade(
             }
         }
 
-        File.Move(target + Incoming, target, overwrite: true);
+        // Another file of this name is there only where the folder holds more than its one download.
+        deletions.Recycle(target, "replaced by Premium audio");
+        File.Move(target + Incoming, target);
 
         if (held is null)
             workingSet.RecordLeftStaging(key, _time.GetUtcNow(), adHoc: true);
@@ -644,8 +647,13 @@ public sealed class PremiumUpgrade(
         if (item.SourceTarget is not { } target || !File.Exists(target + Incoming))
             return;
 
-        // While the old download is still there, the new one is staged again when its turn to land comes.
-        if (Directory.EnumerateFiles(Path.GetDirectoryName(target)!).Any(SampleFiles.IsAudio))
+        // While the old download is still there, whatever its format, the new one is staged again when
+        // its turn to land comes.
+        if (
+            Directory
+                .EnumerateFiles(Path.GetDirectoryName(target)!)
+                .Any(file => Path.GetExtension(file) is not (".json" or ".tmp"))
+        )
             File.Delete(target + Incoming);
         else
         {
@@ -801,6 +809,10 @@ public sealed class PremiumUpgrade(
 
     private void Replace(UpgradeItem item)
     {
+        // A stop partway is undone first, so every file is where it was before anything is looked at.
+        if (item.Replacing is { } begun)
+            StemReplacement.Restore(begun);
+
         Land(item);
 
         if (below.Of(item.VideoId) is not { } upload)
@@ -810,7 +822,9 @@ public sealed class PremiumUpgrade(
             return;
         }
 
-        var replacements = item.Replacing;
+        IReadOnlyList<Replacement>? replacements = item.Replacing is { } listed
+            ? [.. listed.Where(one => File.Exists(one.Path))]
+            : null;
 
         if (replacements is null)
         {
@@ -926,6 +940,22 @@ public sealed class PremiumUpgrade(
 
         // The new download is copied beside its place before any stem goes, so a full disk stops nothing halfway.
         var target = SourceTargetFor(upload, source);
+
+        if (
+            target is not null
+            && upload.HeldSource is { } old0
+            && deletions.CannotRecycle(old0) is { } why
+        )
+        {
+            Skip(
+                item.VideoId,
+                UpgradeSkip.Failed,
+                $"{Path.GetFileName(old0)} cannot be recycled: {why}",
+                UpgradeStep.Replacing
+            );
+
+            return;
+        }
 
         if (target is not null)
             File.Copy(source, target + Incoming, overwrite: true);
@@ -1064,8 +1094,15 @@ public sealed class PremiumUpgrade(
                     ResumeAt = resumeAt,
                     ProcessId = null,
                     ProcessStartedAt = null,
+                    // With nothing replaced, the list is made again from what is there then.
+                    Replacing = HasReplaced(was) ? was.Replacing : null,
+                    SourceTarget = HasReplaced(was) ? was.SourceTarget : null,
                 }
         );
+
+    private static bool HasReplaced(UpgradeItem item) =>
+        item.Replacing?.Any(one => File.Exists(one.Path) && StemReplacement.IsDone(one.Path))
+            is true;
 
     private bool IsAlive(UpgradeItem item) =>
         item is { Step: UpgradeStep.Cutting, ProcessId: { } process }
@@ -1133,10 +1170,23 @@ public sealed class PremiumUpgrade(
                 paths.PremiumUpgradesFile
             ) ?? new();
 
-    // Not caught: a step that cannot be written down is not taken.
-    private void Write() =>
-        PremiumUpgradeJsonContext.Default.PremiumUpgradeState.WriteFile(
-            paths.PremiumUpgradesFile,
-            State
-        );
+    // Not caught: a step that cannot be written down is not taken. Flushed, because a power cut that
+    // emptied it would leave a half-done replacement nothing knows of.
+    private void Write()
+    {
+        var path = paths.PremiumUpgradesFile;
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+
+        using (var file = File.Create($"{path}.tmp"))
+        {
+            JsonSerializer.Serialize(
+                file,
+                State,
+                PremiumUpgradeJsonContext.Default.PremiumUpgradeState
+            );
+            file.Flush(flushToDisk: true);
+        }
+
+        File.Move($"{path}.tmp", path, overwrite: true);
+    }
 }

@@ -315,7 +315,16 @@ public sealed class WorkingSet(CratesidePaths paths, TimeProvider? time = null)
                 foreach (
                     var download in Directory
                         .EnumerateFiles(directory)
-                        .Where(SampleFiles.IsAudio)
+                        .Where(file =>
+                            SampleFiles.IsAudio(file)
+                            // Audio a download can be that no sample is.
+                            || Path.GetExtension(file).ToLowerInvariant()
+                                is ".m4a"
+                                    or ".aac"
+                                    or ".opus"
+                                    or ".ogg"
+                                    or ".webm"
+                        )
                         .ToArray()
                 )
                     deletions.Recycle(download, reason);

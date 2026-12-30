@@ -58,6 +58,21 @@ public sealed class RecycleBinTests : IDisposable
     }
 
     [Fact]
+    public void A_file_on_this_drive_can_be_recycled()
+    {
+        Assert.Null(RecycleBin.Refusal(Sample()));
+    }
+
+    [Fact]
+    public void A_file_on_a_network_folder_cannot_be_recycled()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows has the bin asked about.");
+
+        // Removing it there would delete it for good, and report success.
+        Assert.NotNull(RecycleBin.Refusal(@"\\localhost\nowhere\sample.flac"));
+    }
+
+    [Fact]
     public void A_file_held_open_is_reported_rather_than_lost()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows locks an open file.");

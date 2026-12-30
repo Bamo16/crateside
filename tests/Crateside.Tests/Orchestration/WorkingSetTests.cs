@@ -41,6 +41,27 @@ public sealed class WorkingSetTests : IDisposable
         Assert.Empty(Set.TrackKeys);
     }
 
+    [Theory]
+    [InlineData("track.m4a")]
+    [InlineData("track.opus")]
+    public void A_download_in_another_format_is_recycled_too(string name)
+    {
+        Write(name);
+        List<string> recycled = [];
+        var log = new DeletionLog(Path.Combine(_root, "deletions.jsonl"))
+        {
+            Remove = path =>
+            {
+                recycled.Add(Path.GetFileName(path));
+                File.Delete(path);
+            },
+        };
+
+        Set.Discard(TrackKey, log, "removed with the track");
+
+        Assert.Equal([name], recycled);
+    }
+
     [Fact]
     public void A_discarded_download_is_recycled_and_recorded()
     {

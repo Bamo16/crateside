@@ -33,6 +33,7 @@ public sealed class PremiumUpgradeTests : IDisposable
     private readonly Cutter _cutter = new();
     private readonly Recycles _recycles = new();
     private readonly FakeProcessProbe _probe = new();
+    private Func<string, string?>? _refusal;
 
     public PremiumUpgradeTests()
     {
@@ -87,7 +88,16 @@ public sealed class PremiumUpgradeTests : IDisposable
             new PresetCatalogReader(_stemforge),
             set,
             _ledger,
-            new DeletionLog(Path.Combine(_directory, "deletions.jsonl"), _recycles),
+            new DeletionLog(Path.Combine(_directory, "deletions.jsonl"), _recycles)
+            {
+                // As the shell does it, a read-only file going too, and nothing left in the real bin.
+                Remove = path =>
+                {
+                    File.SetAttributes(path, FileAttributes.Normal);
+                    File.Delete(path);
+                },
+                Refusal = path => _refusal?.Invoke(path),
+            },
             _probe
         );
     }
@@ -409,6 +419,124 @@ public sealed class PremiumUpgradeTests : IDisposable
 
         Assert.True(IsPremium(Staged));
         Assert.Equal(1, _cutter.Runs);
+    }
+
+    [Fact]
+    public async Task A_stop_between_the_only_files_old_and_new_one_is_finished()
+    {
+        // A kept source and nothing else: no stem to cut, no held download.
+        Audio(Kept, "251", title: "My title");
+        Upgrade().Start();
+        _recycles.StopAt = 1;
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => RunAsync());
+
+        _recycles.StopAt = 0;
+        await RunAsync();
+        Assert.True(File.Exists(Kept));
+        Assert.True(IsPremium(Kept));
+        Assert.Equal("My title", StemTagReader.Read(Kept)!.Title);
+        Assert.Empty(Directory.EnumerateFiles(_directory, "*.tmp", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task A_file_renamed_after_a_skip_is_replaced_under_its_new_name()
+    {
+        Below();
+        var upgrade = Upgrade();
+        upgrade.Start();
+
+        using (new FileStream(Filed, FileMode.Open, FileAccess.Read, FileShare.Read))
+            await RunAsync(upgrade);
+
+        var renamed = Path.Combine(_paths.LibraryFolder, "Artist - New (Instrumental - Full).wav");
+        File.Move(Filed, renamed);
+        File.Move($"{Filed}.asd", $"{renamed}.asd");
+
+        upgrade.Start();
+        await RunAsync(upgrade);
+
+        Assert.Equal(UpgradeStep.Done, Item(upgrade).Step);
+        Assert.True(IsPremium(renamed));
+        Assert.True(IsPremium(Staged));
+    }
+
+    [Fact]
+    public async Task A_kept_source_keeps_the_type_it_was_given()
+    {
+        Below();
+        Assert.True(SampleTyping.TryWrite(Kept, SampleType.Instrumental, out _));
+        Upgrade().Start();
+
+        await RunAsync();
+
+        var provenance = StemTagReader.Read(Kept)!.Provenance!;
+        Assert.True(provenance.IsPremium);
+        Assert.Equal(SampleType.Instrumental, provenance.Type);
+    }
+
+    [Fact]
+    public async Task A_read_only_stem_is_replaced_and_leaves_nothing_beside_it()
+    {
+        Below();
+        File.SetAttributes(Staged, FileAttributes.ReadOnly);
+        var upgrade = Upgrade();
+        upgrade.Start();
+
+        try
+        {
+            await RunAsync(upgrade);
+
+            Assert.Equal(UpgradeStep.Done, Item(upgrade).Step);
+            AssertNewSet();
+        }
+        finally
+        {
+            foreach (
+                var file in Directory.EnumerateFiles(_directory, "*", SearchOption.AllDirectories)
+            )
+                File.SetAttributes(file, FileAttributes.Normal);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Nothing_is_replaced_when_a_file_could_not_be_recycled(bool source)
+    {
+        Below();
+        var held = source ? Source : Filed;
+        _refusal = path => path == held ? "the Recycle Bin is off for this drive" : null;
+        var upgrade = Upgrade();
+        upgrade.Start();
+
+        await RunAsync(upgrade);
+
+        AssertOldSet();
+        Assert.False(IsPremium(Source));
+        Assert.Equal(UpgradeSkip.Failed, Item(upgrade).Skip);
+        Assert.Contains("Recycle Bin", Item(upgrade).Detail);
+
+        _refusal = null;
+        upgrade.Start();
+        await RunAsync(upgrade);
+        AssertNewSet();
+        Assert.Equal(1, _cutter.Runs);
+    }
+
+    [Fact]
+    public async Task A_drum_split_made_by_hand_is_left_as_it_is()
+    {
+        Below();
+        var kick = Path.Combine(_paths.StagingFolder, "Artist - Song (Kick).wav");
+        Audio(kick, "251", "MDX23C-DrumSep-aufr33-jarredou");
+        var before = File.ReadAllBytes(kick);
+        Upgrade().Start();
+
+        await RunAsync();
+
+        Assert.Equal(before, File.ReadAllBytes(kick));
+        AssertNewSet();
     }
 
     [Fact]

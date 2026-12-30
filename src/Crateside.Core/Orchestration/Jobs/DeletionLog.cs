@@ -17,6 +17,13 @@ public sealed class DeletionLog(CratesidePaths paths, TimeProvider? time = null)
     internal DeletionLog(string path, TimeProvider? time = null)
         : this(new CratesidePaths { DeletionsFile = path }, time) { }
 
+    internal Action<string> Remove { get; init; } = RecycleBin.Remove;
+
+    internal Func<string, string?> Refusal { get; init; } = RecycleBin.Refusal;
+
+    /// <summary>Why the file would not reach the Recycle Bin, or null when it would.</summary>
+    public string? CannotRecycle(string sample) => Refusal(sample);
+
     /// <summary>Recycles without recording, for a caller with nowhere to say it.</summary>
     public static DeletionLog None { get; } = new(string.Empty);
 
@@ -31,7 +38,7 @@ public sealed class DeletionLog(CratesidePaths paths, TimeProvider? time = null)
 
         var trackKey = StemTagReader.Read(sample)?.SourceTrackKey;
 
-        RecycleBin.Remove(sample);
+        Remove(sample);
 
         Append(
             new Deletion

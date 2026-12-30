@@ -65,6 +65,12 @@ public sealed class BelowPremium(
     public static string? PresetOf(StemOnDisk file) =>
         file.Preset ?? StemTagReader.PresetOf(file.Path);
 
+    // A drum model run by hand (a DrumSep kick or snare) names its model alone, and a guide cut again
+    // is not what it holds; a guide's preset starts with "Drums".
+    private static bool IsHandSplit(StemOnDisk file) =>
+        StagedFile.IsWarpGuidePreset(file.Preset)
+        && !file.Preset!.StartsWith("Drums", StringComparison.OrdinalIgnoreCase);
+
     /// <param name="withoutPremium">Uploads found to have no Premium, which are left out.</param>
     public IReadOnlyList<BelowPremiumUpload> Scan(IReadOnlySet<string> withoutPremium) =>
         Scan(withoutPremium, only: null);
@@ -173,7 +179,7 @@ public sealed class BelowPremium(
             return null;
 
         var ours = files
-            .Where(file => !file.IsAdopted)
+            .Where(file => !file.IsAdopted && !IsHandSplit(file))
             .DistinctBy(file => file.Path, StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var heldPremium = held.Path is null
