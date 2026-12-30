@@ -24,13 +24,7 @@ public sealed class SourceProbe(
     {
         var probed = await ReadAsync(url, ct);
 
-        if (premium is null || premium.Pause is not null || probed.SessionFault is null)
-            return probed;
-
-        // Once more, since a session can be missing for a moment.
-        probed = await ReadAsync(url, ct);
-
-        if (probed.SessionFault is not { } fault)
+        if (premium is null || premium.Pause is not null || probed.SessionFault is not { } fault)
             return probed;
 
         premium.Refused(fault);

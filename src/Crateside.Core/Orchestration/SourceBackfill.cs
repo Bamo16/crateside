@@ -120,3 +120,42 @@ public sealed record BackfillResult(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Paused { get; init; }
 }
+
+/// <summary>What is said of the downloads a backfill could not make, under its count.</summary>
+public static class BackfillWords
+{
+    /// <param name="filled">How many were downloaded.</param>
+    /// <param name="total">How many were asked for.</param>
+    public static IReadOnlyList<string> Problems(
+        IReadOnlyList<BackfillResult> failures,
+        int filled,
+        int total,
+        Func<string, string> nameOf
+    )
+    {
+        List<string> said = [];
+        var refused = failures.Where(failure => failure.NoPremium).ToList();
+
+        if (refused.Count > 0)
+            said.Add(
+                $"No Premium on the upload, {refused.Count}: {string.Join(", ", refused.Select(failure => nameOf(failure.TrackKey)))}"
+            );
+
+        if (failures.Any(failure => failure.Paused))
+        {
+            // The one the pause was found on was tried and is not counted among those before it.
+            var tried = filled + failures.Count;
+            said.Add(
+                $"Stopped after {tried - 1}: YouTube downloads are paused. The other {total - tried + 1} were not tried."
+            );
+        }
+
+        said.AddRange(
+            failures
+                .Where(failure => failure is { NoPremium: false, Paused: false })
+                .Select(failure => $"{nameOf(failure.TrackKey)}: {failure.Error}")
+        );
+
+        return said;
+    }
+}

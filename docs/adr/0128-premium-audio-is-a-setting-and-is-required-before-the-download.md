@@ -1,8 +1,7 @@
 # 0128 - Premium audio is a setting, and is required before the download
 
-- Status: Accepted. Built in the backend: decisions 1 to 8. A file that holds a sidecar is replaced only
-  by audio of the same sample count and rate; otherwise the track is skipped. Not built yet: the pages
-  (the banner, the setting, the marks and *Get premium audio*).
+- Status: Accepted. Built: decisions 1 to 13, the pages included. A file that holds a sidecar is
+  replaced only by audio of the same sample count and rate; otherwise the track is skipped.
 - Date: 2026-12-20
 - For [#272](https://github.com/Bamo16/crateside/issues/272) (require Premium audio, pause on a bad
   session, and bring tracks below it up to it). Needs
@@ -54,7 +53,9 @@ Measured on Bamo's machine, 2026-12-20:
 8. **Its verdict stays.** Nothing is detected or judged again.
 9. **A run downloads one track ahead of the one being cut**, and the old download is replaced together
    with the new stems, never before. *Stop* lets the one being cut finish and drops the one ahead. A
-   track that is skipped, stopped or fails holds no new download beside old stems.
+   track that is skipped, stopped or fails holds no new download beside old stems. A track's files
+   are replaced all together or not at all: with one open in Live, none is, and *Try again* replaces
+   them without another cut.
 10. **A new track goes ahead of a run on the GPU.**
 11. **A re-judge refused because the upload has no Premium, with the mix gone, offers *Use it anyway***
     beside the reason. Only parking offered it, and such a track is not parked.

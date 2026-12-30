@@ -83,7 +83,7 @@
                         }
                         The old files go to the Recycle Bin.
                     </span>
-                    <span>A file that is open in Live is skipped, so close Live's sets first.</span>
+                    <span>A track with a file open in Live is skipped whole, so close Live's sets first.</span>
                     <div class="actions">
                         <button type="button" class="primary" disabled="@_working" @onclick="() => ActAsync(() => Upgrades.Start())">Get premium audio</button>
                         <button type="button" class="outline" @onclick="() => _confirming = false">Cancel</button>
@@ -227,7 +227,7 @@
     private static string Explain(UpgradeSkip skip) =>
         skip switch
         {
-            UpgradeSkip.OpenInLive => "Their new stems are cut and waiting. Close the sets in Live, then try again; the GPU is not needed.",
+            UpgradeSkip.OpenInLive => "None of their files were replaced; the new stems are cut and waiting. Close the sets in Live, then try again; the GPU is not needed.",
             UpgradeSkip.NoPremium => "Left as they were, and out of the count from now on.",
             UpgradeSkip.LengthDiffers => "Left as they were: the new audio differs in length or sample rate, so a warp could be off on it.",
             _ => "Left as it was, and still in the count.",

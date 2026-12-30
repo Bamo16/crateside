@@ -77,7 +77,7 @@ else if (_below is { } below)
                 Your warp, the clip starts, names, tags and marks stay as they are. The old @(below.Files > 1 ? "files go" : "file goes") to the Recycle Bin.
                 @if (_sets is { Count: > 0 } sets)
                 {
-                    <text> @("set".ToQuantity(sets.Count)) @(sets.Count is 1 ? "uses" : "use") them: @string.Join(", ", sets). Close @(sets.Count is 1 ? "it" : "them") in Live first; a file that is open is skipped.</text>
+                    <text> @("set".ToQuantity(sets.Count)) @(sets.Count is 1 ? "uses" : "use") them: @string.Join(", ", sets). Close @(sets.Count is 1 ? "it" : "them") in Live first; with a file open, none of the track's files are replaced.</text>
                 }
             </span>
             <div class="actions">

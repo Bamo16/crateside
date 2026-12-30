@@ -256,6 +256,8 @@ public sealed class PremiumSessionTests : IDisposable
         var first = await probe.ReadForAddAsync(Watch, TestContext.Current.CancellationToken);
 
         Assert.True(first.BeganPause);
+        // Asked once: the fault is not tried again at a press.
+        Assert.Single(_stemforge.Requests);
         Assert.Equal(SessionOutcome.NotSignedIn, _premium.Pause?.Reason);
         Assert.True(
             (await probe.ReadForAddAsync(Watch, TestContext.Current.CancellationToken)).IsReadable
@@ -592,6 +594,64 @@ public sealed class PremiumSessionTests : IDisposable
 
         Assert.True(Required(0));
         Assert.Contains("no Premium", offers.ProblemOf(Video));
+    }
+
+    [Theory]
+    [InlineData(
+        "NoPremiumLadder",
+        "Premium",
+        "That upload has no Premium audio, so it was not measured against the mix. The swap below starts the track over, and asks you about the audio there."
+    )]
+    [InlineData(
+        "NotSignedIn",
+        "NotSignedIn",
+        "YouTube downloads are paused: not signed in to YouTube. Nothing was swapped."
+    )]
+    public async Task A_refused_swap_says_why_under_its_box(
+        string status,
+        string check,
+        string said
+    )
+    {
+        _stemforge.Refuse(status, check);
+        var mix = Path.Combine(_directory, "mix.flac");
+        File.WriteAllText(mix, "mix");
+        var offers = new SwapOffers(
+            _runner,
+            null!,
+            new Kept(mix),
+            _paths,
+            null!,
+            null!,
+            TimeProvider.System
+        );
+
+        await offers.BeginMeasure(Video, Added, "https://music.youtube.com/watch?v=" + Added);
+
+        Assert.Equal(said, offers.ProblemOf(Video));
+    }
+
+    [Fact]
+    public void The_backfill_says_what_it_could_not_download_and_why()
+    {
+        BackfillResult[] failures =
+        [
+            new("a", "this upload has no Premium audio") { NoPremium = true },
+            new("b", "the video is private"),
+            new("c", "this upload has no Premium audio") { NoPremium = true },
+            new("d", "YouTube downloads are paused") { Paused = true },
+        ];
+
+        var said = BackfillWords.Problems(failures, filled: 8, total: 21, key => $"Song {key}");
+
+        Assert.Equal(
+            [
+                "No Premium on the upload, 2: Song a, Song c",
+                "Stopped after 11: YouTube downloads are paused. The other 10 were not tried.",
+                "Song b: the video is private",
+            ],
+            said
+        );
     }
 
     [Fact]

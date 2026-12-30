@@ -875,6 +875,8 @@ into two columns (a section never splits); below that it is one column.
 - **Premium audio** heads Source downloads: the `YouTube audio` pills, then `Tracks below premium`
   (the count and *Get premium audio*, confirmed in place, then its progress and what was skipped,
   by reason). Non-premium hides the second row.
+  A track's files are replaced all together or not at all: with one of them open in Live, none is,
+  and every line that says so says so of the track (*Try again* replaces them without another cut).
 - **Choices are `.pill` chips**, the chosen one `.pill.on.plain`. A click saves at once.
 - **One sentence per status.** Arithmetic is a number ("288 of 10,000 quota units a day").
 - **Folders are read-only**: name, the path in mono, and Open (or *Show in folder* for a file).

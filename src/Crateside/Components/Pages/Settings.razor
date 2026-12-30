@@ -601,21 +601,9 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
                             Downloaded <span class="mono">@_filled</span>; <span class="mono">@failures.Count</span> failed.
                         </span>
 
-                        var refused = failures.Where(failure => failure.NoPremium).ToList();
-
-                        @if (refused.Count > 0)
+                        @foreach (var said in BackfillWords.Problems(failures, _filled, _fillTotal, NameOf))
                         {
-                            <span class="status problem">No Premium on the upload, @refused.Count: @string.Join(", ", refused.Select(failure => NameOf(failure.TrackKey)))</span>
-                        }
-
-                        @if (failures.Any(failure => failure.Paused))
-                        {
-                            <span class="status problem">Stopped after @(_filled + failures.Count - 1): YouTube downloads are paused. The other @(_fillTotal - _filled - failures.Count + 1) were not tried.</span>
-                        }
-
-                        @foreach (var failure in failures.Where(failure => failure is { NoPremium: false, Paused: false }))
-                        {
-                            <span class="status problem">@NameOf(failure.TrackKey): @failure.Error</span>
+                            <span class="status problem">@said</span>
                         }
                     }
                 </div>

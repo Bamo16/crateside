@@ -111,7 +111,9 @@ internal sealed class DemoLibrary
                         track.Title,
                         track.Artist,
                         TimeSpan.FromSeconds(track.Seconds),
-                        comment
+                        comment,
+                        // A record with no year is read again from its file, which is empty here.
+                        Year: 0
                     )
                 );
             else
