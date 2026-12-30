@@ -13,7 +13,8 @@ public sealed class DownloadRunner(
     IProcessRunner processes,
     string stemforge = "stemforge-cli",
     ResolvedNameStore? names = null,
-    TrackYearStore? years = null
+    TrackYearStore? years = null,
+    PremiumSession? premium = null
 )
 {
     /// <summary>
@@ -37,11 +38,41 @@ public sealed class DownloadRunner(
     /// Where the file lands: the working set for a detection source, the stems output for an
     /// added one.
     /// </param>
+    /// <param name="asOffered">The user has taken this file as it comes: an added source (ADR 0128).</param>
     public async Task<DownloadResult> RunAsync(
         string url,
         string into,
         string format = "flac",
-        CancellationToken ct = default
+        CancellationToken ct = default,
+        bool asOffered = false
+    )
+    {
+        if (premium?.Holds(url) is true)
+            return DownloadResult.Paused(premium.Pause!.Reason);
+
+        var require = !asOffered && premium?.Requires(url) is true;
+        var (result, refusal) = await FetchAsync(url, into, format, require, ct);
+
+        // One more go at once: a session or a single track can miss for a moment.
+        if (refusal is { Kind: RefusalKind.Session or RefusalKind.Missed })
+            (result, refusal) = await FetchAsync(url, into, format, require, ct);
+
+        if (refusal is { Kind: RefusalKind.Session, Session: { } fault })
+        {
+            premium!.Refused(fault);
+
+            return DownloadResult.Paused(fault);
+        }
+
+        return result;
+    }
+
+    private async Task<(DownloadResult Result, Refusal? Refusal)> FetchAsync(
+        string url,
+        string into,
+        string format,
+        bool require,
+        CancellationToken ct
     )
     {
         ProcessOutcome outcome;
@@ -59,6 +90,7 @@ public sealed class DownloadRunner(
                         format,
                         "--output",
                         into,
+                        .. require ? ["--require-premium"] : (string[])[],
                         .. NamingFor(names, YouTubeUrl.TryGetVideoId(url, out var id) ? id : null),
                     ]
                 ),
@@ -67,12 +99,23 @@ public sealed class DownloadRunner(
         }
         catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception)
         {
-            return DownloadResult.Failed($"could not run {stemforge}: {ex.Message}");
+            return (DownloadResult.Failed($"could not run {stemforge}: {ex.Message}"), null);
         }
 
+        // A refusal exits non-zero and says why only in the JSON.
+        if (
+            require
+            && Parse(outcome.StandardOutput)
+                is [{ Succeeded: false, PremiumShortfall: true } refused, ..]
+        )
+            return Refused(refused);
+
         if (!outcome.Succeeded)
-            return DownloadResult.Failed(
-                outcome.LastLine ?? $"stemforge-cli download exited with {outcome.ExitCode}"
+            return (
+                DownloadResult.Failed(
+                    outcome.LastLine ?? $"stemforge-cli download exited with {outcome.ExitCode}"
+                ),
+                null
             );
 
         // A zero exit still has to be checked: the CLI reports per-input failures inside its
@@ -91,7 +134,7 @@ public sealed class DownloadRunner(
                 }
             ) with
             {
-                Summary = Summarize(path, row),
+                Summary = Summarize(path, row, premium?.Audio is not PremiumAudio.NonPremium),
                 Source = row.ExtractorKey is null
                     ? null
                     : new DownloadedSource
@@ -115,10 +158,55 @@ public sealed class DownloadRunner(
         if (result is { IsSuccess: true, Path: { } written })
             years?.Wrote([written]);
 
-        return result;
+        return (result, null);
     }
 
-    private static string Summarize(string path, DownloadOutput row) =>
+    /// <summary>ADR 0128's table: the session at fault, the upload without Premium, or this track missed.</summary>
+    private static (DownloadResult, Refusal) Refused(DownloadOutput row)
+    {
+        var status = Acquisition.StatusFrom(row.PremiumStatus);
+        var error = row.Error ?? "no Premium audio was offered; nothing was downloaded";
+
+        SessionOutcome? fault =
+            Enum.TryParse<SessionOutcome>(row.SessionCheck, out var check)
+            && check is not (SessionOutcome.Premium or SessionOutcome.Unknown)
+                ? check
+                : status switch
+                {
+                    PremiumStatus.AccountNotPremium => SessionOutcome.AccountNotPremium,
+                    PremiumStatus.NotSignedIn => SessionOutcome.NotSignedIn,
+                    PremiumStatus.CookiesUnreadable => SessionOutcome.CookiesUnreadable,
+                    PremiumStatus.SessionUndetermined => SessionOutcome.Undetermined,
+                    // With no cookie source StemForge runs no check and has nothing to report.
+                    PremiumStatus.NotApplicable when row.SessionCheck is null =>
+                        SessionOutcome.NoCookieSource,
+                    _ => null,
+                };
+
+        if (fault is { } session)
+            return (DownloadResult.Failed(error), new(RefusalKind.Session, session));
+
+        if (status is PremiumStatus.NoPremiumLadder or PremiumStatus.SourceHasNoPremiumAudio)
+            return (DownloadResult.WithoutPremium(status), new(RefusalKind.Upload));
+
+        var missed =
+            row.SessionCheck is nameof(SessionOutcome.Premium)
+            || status is PremiumStatus.PremiumNotSelected;
+
+        return (DownloadResult.Failed(error), new(missed ? RefusalKind.Missed : RefusalKind.Other));
+    }
+
+    private enum RefusalKind
+    {
+        Session,
+        Upload,
+        Missed,
+        Other,
+    }
+
+    private sealed record Refusal(RefusalKind Kind, SessionOutcome? Session = null);
+
+    private static string Summarize(string path, DownloadOutput row, bool noteSession) =>
         string.Join(
             ' ',
             new[]
@@ -127,7 +215,7 @@ public sealed class DownloadRunner(
                 Path.GetExtension(path).TrimStart('.'),
                 row.BitrateKbps is { } kbps ? $"{kbps:0} kbps" : null,
                 row.FormatId is { Length: > 0 } format ? $"(format {format})" : null,
-                SessionNote(Acquisition.StatusFrom(row.PremiumStatus)),
+                noteSession ? SessionNote(Acquisition.StatusFrom(row.PremiumStatus)) : null,
             }.Where(part => part is { Length: > 0 })
         );
 
@@ -187,6 +275,12 @@ public sealed record DownloadResult
 
     public string? Error { get; init; }
 
+    /// <summary>Set when a bad session holds this download: it is still owed, and nothing failed.</summary>
+    public SessionOutcome? PausedFor { get; init; }
+
+    /// <summary>Set when the upload offers no Premium audio, so nothing was fetched.</summary>
+    public PremiumStatus? NoPremium { get; init; }
+
     /// <summary>What was fetched, in a line for the activity feed (#170). Null unless it succeeded.</summary>
     public string? Summary { get; init; }
 
@@ -202,6 +296,29 @@ public sealed record DownloadResult
         };
 
     public static DownloadResult Failed(string error) => new() { IsSuccess = false, Error = error };
+
+    public static DownloadResult Paused(SessionOutcome reason) =>
+        Failed($"YouTube downloads are paused: {Say(reason)}") with
+        {
+            PausedFor = reason,
+        };
+
+    public static DownloadResult WithoutPremium(PremiumStatus status) =>
+        Failed("this upload offers no Premium audio; nothing was downloaded") with
+        {
+            NoPremium = status,
+        };
+
+    private static string Say(SessionOutcome reason) =>
+        reason switch
+        {
+            SessionOutcome.AccountNotPremium => "the signed-in account has no Premium",
+            SessionOutcome.NotSignedIn => "the browser is not signed in to YouTube",
+            SessionOutcome.CookiesUnreadable => "the browser's cookies cannot be read",
+            SessionOutcome.NoCookieSource => "no cookie source is set in StemForge",
+            SessionOutcome.Undetermined => "it cannot be told whether the session is signed in",
+            _ => "the session could not be checked",
+        };
 }
 
 /// <summary>One element of <c>stemforge-cli download</c>'s <c>--json</c> array.</summary>
@@ -216,6 +333,10 @@ internal sealed record DownloadOutput
     public bool? IsPremium { get; init; }
 
     public string? PremiumStatus { get; init; }
+
+    public bool? PremiumShortfall { get; init; }
+
+    public string? SessionCheck { get; init; }
 
     public string? FormatId { get; init; }
 

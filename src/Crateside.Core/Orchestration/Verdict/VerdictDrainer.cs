@@ -29,7 +29,8 @@ public sealed class VerdictDrainer(
     DownloadRunner downloads,
     PauseStore remembered,
     IOptions<JudgeOptions> options,
-    TimeProvider time
+    TimeProvider time,
+    PremiumSession? premium = null
 ) : IStageDrainer, IBackfillJudge, IDisposable
 {
     private readonly bool _hasJudge = options.Value.IsConfigured;
@@ -203,6 +204,16 @@ public sealed class VerdictDrainer(
     {
         if (!_hasJudge)
             return [];
+
+        // A song whose audio a pause would have to fetch waits for the pause to end.
+        owed =
+        [
+            .. owed.Where(run =>
+                run.SourceTrackKey is not { } key
+                || premium?.Holds($"https://www.youtube.com/watch?v={key}") is not true
+                || sources.PathOf(key) is not null
+            ),
+        ];
 
         if (owed.All(HasWorkingEvidence))
             return owed;
@@ -400,12 +411,33 @@ public sealed class VerdictDrainer(
                     item.TrackKey,
                     $"Downloading {order.Title} again to judge it"
                 );
-                await downloads.RunAsync(
+                var fetched = await downloads.RunAsync(
                     order.SourceUrl,
                     workingSet.Prepare(order.TrackKey),
                     ct: ct
                 );
                 control.ReportJudging(item.TrackKey, $"Judging {order.Title}");
+
+                if (fetched.PausedFor is not null)
+                {
+                    jobs.Record(
+                        item.TrackKey,
+                        JobStage.Verdict,
+                        JobStatus.Held,
+                        error: fetched.Error
+                    );
+
+                    return StageTick.Held(fetched.Error!);
+                }
+
+                if (fetched.NoPremium is not null)
+                {
+                    var refused = $"not judged: {fetched.Error}";
+
+                    jobs.Record(item.TrackKey, JobStage.Verdict, JobStatus.Failed, error: refused);
+
+                    return StageTick.Ran(order, false, refused);
+                }
             }
 
             if (await completer.CompleteAsync(item.TrackKey, ct: ct) is { } incomplete)

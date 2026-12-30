@@ -6,7 +6,11 @@ namespace Crateside.Core.Orchestration.Download;
 /// <summary>
 /// What an upload offers, asked with <c>--list-formats</c> before any audio is fetched (ADR 0019).
 /// </summary>
-public sealed class SourceProbe(IProcessRunner processes, string stemforge = "stemforge-cli")
+public sealed class SourceProbe(
+    IProcessRunner processes,
+    string stemforge = "stemforge-cli",
+    PremiumSession? premium = null
+)
 {
     /// <summary>
     /// What the upload is and what it would arrive as. Never throws: a private, removed or
@@ -44,7 +48,18 @@ public sealed class SourceProbe(IProcessRunner processes, string stemforge = "st
                 Best =
                     row.Formats?.FirstOrDefault(format => format.IsAutoSelected)
                     ?? row.Formats?.FirstOrDefault(),
-                FallsShort = row.PremiumShortfall is true,
+                // Never the upload's fault when the session is, and nothing to say with Non-premium.
+                FallsShort =
+                    row.PremiumShortfall is true
+                    && premium?.Audio is not PremiumAudio.NonPremium
+                    && Acquisition.StatusFrom(row.PremiumStatus)
+                        is not (
+                            PremiumStatus.AccountNotPremium
+                            or PremiumStatus.NotSignedIn
+                            or PremiumStatus.CookiesUnreadable
+                            or PremiumStatus.SessionUndetermined
+                            or PremiumStatus.Unconfirmed
+                        ),
             },
             [{ Error: { Length: > 0 } error }, ..] => ProbedSource.Unreadable(error),
             _ => ProbedSource.Unreadable("that upload could not be read"),
@@ -123,6 +138,8 @@ internal sealed record ProbeOutput
     public string? BaseName { get; init; }
 
     public bool? PremiumShortfall { get; init; }
+
+    public string? PremiumStatus { get; init; }
 
     public IReadOnlyList<AudioFormat>? Formats { get; init; }
 

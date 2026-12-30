@@ -402,6 +402,9 @@ public static class ServiceRegistration
 
         services.AddSingleton<SourceProbe>();
         services.AddSingleton<ArtTrackLookup>();
+        services.AddSingleton<PremiumSession>();
+        services.AddSingleton<IPremiumViewReader, PremiumViewReader>();
+        services.AddHostedService<PremiumCheckWorker>();
         services.AddSingleton<DownloadRunner>();
         services.AddSingleton<DownloadSelector>();
         services.AddSingleton<DownloadDrainer>();
@@ -410,7 +413,14 @@ public static class ServiceRegistration
         services.AddSingleton<PresetCatalogReader>();
         services.AddSingleton<IProcessProbe, SystemProcessProbe>();
         services.AddSingleton<SeparationInterlock>();
-        services.AddSingleton<SeparationSelector>();
+        services.AddSingleton(sp => new SeparationSelector(
+            sp.GetRequiredService<JobStore>(),
+            awaitsDownload: sp.GetRequiredService<PremiumSession>()
+                .AwaitsDownload(
+                    sp.GetRequiredService<WorkingSet>(),
+                    sp.GetRequiredService<JobStore>()
+                )
+        ));
         services.AddSingleton<SeparationRunner>();
         services.AddSingleton<DrainControl>();
         services.AddSingleton<SeparationDrainer>();

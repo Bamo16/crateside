@@ -20,7 +20,8 @@ public sealed class SeparationRunner(
     WorkingSet workingSet,
     CratesidePaths paths,
     string fileName = "stemforge-cli",
-    ResolvedNameStore? names = null
+    ResolvedNameStore? names = null,
+    PremiumSession? premium = null
 )
 {
     /// <summary>
@@ -50,6 +51,15 @@ public sealed class SeparationRunner(
 
         if (cutsOwn && ownKey && !await SupportsSourceUrlAsync(ct))
             return SeparationResult.Failed(StemForgeTooOld);
+
+        // Never hand separate a URL it would fetch without the requirement (ADR 0128).
+        if (
+            cutsOwn
+            && !ownKey
+            && retained is null
+            && premium?.MustFetchFirst(order.SourceUrl) is true
+        )
+            return AwaitsDownload(order.TrackKey);
 
         List<string> outputs = [];
         string? error = null;
@@ -90,6 +100,30 @@ public sealed class SeparationRunner(
         );
 
         return error is null ? SeparationResult.Succeeded(landing) : SeparationResult.Failed(error);
+    }
+
+    /// <summary>A kept file with no source tag is removed, so the download stage fetches it again.</summary>
+    private SeparationResult AwaitsDownload(string trackKey)
+    {
+        if (!workingSet.TryGetSource(trackKey, out var untagged))
+            return SeparationResult.Canceled("waiting for its download");
+
+        var error = "the kept download carries no source tag, so it is to be fetched again";
+
+        try
+        {
+            File.Delete(untagged);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            error =
+                $"the kept download carries no source tag and could not be removed: {ex.Message}";
+        }
+
+        // A strike, so a StemForge that writes no tag cannot make this go round for ever.
+        interlock.Release(trackKey, error);
+
+        return SeparationResult.Failed(error);
     }
 
     /// <summary>

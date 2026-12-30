@@ -19,7 +19,8 @@ public sealed class DownloadDrainer(
     JobStore jobs,
     WorkingSet workingSet,
     IOptions<CratesidePaths> paths,
-    TimeProvider? time = null
+    TimeProvider? time = null,
+    PremiumSession? premium = null
 ) : IStageDrainer
 {
     private readonly CratesidePaths _paths = paths.Value;
@@ -56,9 +57,41 @@ public sealed class DownloadDrainer(
 
         var destination = _paths.DestinationFor(order.Destination);
 
-        var (error, summary) = wanted.Copy
-            ? Copied(wanted.TrackKey, destination)
-            : await FetchedAsync(wanted, order, destination, ct);
+        string? error;
+        string? summary;
+
+        if (wanted.Copy)
+            (error, summary) = Copied(wanted.TrackKey, destination);
+        else
+        {
+            var result = await runner.RunAsync(
+                wanted.Url,
+                wanted.Into ?? destination,
+                order.Recipe.Format,
+                ct,
+                asOffered: wanted.IsAdded
+            );
+
+            // Still owed, with no strike.
+            if (result.PausedFor is not null)
+            {
+                jobs.Record(
+                    wanted.TrackKey,
+                    JobStage.Download,
+                    JobStatus.Held,
+                    error: result.Error
+                );
+
+                return StageTick.Held(result.Error!);
+            }
+
+            if (result.NoPremium is { } status)
+                return Parked(wanted, order, status, result.Error!);
+
+            (error, summary) = result.IsSuccess
+                ? (Placed(wanted, result), result.Summary)
+                : (result.Error, null);
+        }
 
         jobs.Record(
             wanted.TrackKey,
@@ -71,21 +104,21 @@ public sealed class DownloadDrainer(
         return StageTick.Ran(order, error is null, error);
     }
 
-    private async Task<(string? Error, string? Summary)> FetchedAsync(
+    /// <summary>Records the upload's shortfall with no file, which parks the track until the user answers.</summary>
+    private StageTick Parked(
         WantedDownload wanted,
         WorkOrder order,
-        string destination,
-        CancellationToken ct
+        PremiumStatus status,
+        string reason
     )
     {
-        var result = await runner.RunAsync(
-            wanted.Url,
-            wanted.Into ?? destination,
-            order.Recipe.Format,
-            ct
+        workingSet.SaveAcquisition(
+            wanted.TrackKey,
+            new Acquisition { PremiumStatus = status, NothingFetched = true }
         );
+        jobs.Record(wanted.TrackKey, JobStage.Download, JobStatus.Held, error: reason);
 
-        return result.IsSuccess ? (Placed(wanted, result), result.Summary) : (result.Error, null);
+        return StageTick.Ran(order, true, null);
     }
 
     /// <summary>
@@ -152,7 +185,7 @@ public sealed class DownloadDrainer(
             wanted.TrackKey,
             result.Acquisition! with
             {
-                IsAccepted = IsAccepted(wanted),
+                IsAccepted = IsAccepted(wanted) || premium?.Audio is PremiumAudio.NonPremium,
             }
         );
 

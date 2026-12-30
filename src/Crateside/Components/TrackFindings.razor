@@ -3,6 +3,7 @@
 @using Crateside.Core.Orchestration
 @using Crateside.Core.Orchestration.Download
 @using Crateside.Core.Orchestration.Jobs
+@using Crateside.Core.Orchestration.Loop
 @using Crateside.Core.Orchestration.Verdict
 @using Crateside.Core.Tracks
 @using Crateside.Core.WorkLists
@@ -14,6 +15,7 @@
 @inject TracksService Tracks
 @inject ActionLog Actions
 @inject ArtTrackLookup ArtTracks
+@inject StageSignals Signals
 
 @if (Row.Lookalike is { } like)
 {
@@ -156,6 +158,7 @@
 
             // Judging is paused by default, so this only puts the track back in line for it.
             Judging.Wake();
+            Signals.Wake(JobStage.Download);
 
             return Task.CompletedTask;
         });

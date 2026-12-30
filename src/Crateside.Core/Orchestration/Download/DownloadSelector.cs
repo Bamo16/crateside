@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Crateside.Core.Orchestration.Jobs;
+using Crateside.Core.Plans;
 using Crateside.Core.Samples;
 using Crateside.Core.WorkLists;
 
@@ -13,7 +14,8 @@ public sealed class DownloadSelector(
     WorkingSet workingSet,
     CratesidePaths paths,
     int maxStrikes = DownloadSelector.DefaultMaxStrikes,
-    TimeProvider? time = null
+    TimeProvider? time = null,
+    PremiumSession? premium = null
 )
 {
     public const int DefaultMaxStrikes = 5;
@@ -38,7 +40,7 @@ public sealed class DownloadSelector(
             .Select(item => new WantedDownload
             {
                 TrackKey = item.TrackKey,
-                Url = item.StatedSourceUrl is { Length: > 0 } stated ? stated : item.WatchUrl,
+                Url = UrlOf(item),
                 Into = workingSet.Prepare(item.TrackKey),
                 Track = item,
             })
@@ -64,8 +66,45 @@ public sealed class DownloadSelector(
         item.IsUnavailable ? SkipCause.Unavailable
         : !item.CanBeFetched ? SkipCause.NotFetchable
         : workingSet.TryGetSource(item.TrackKey, out _) ? SkipCause.AlreadyHasAudio
+        : AwaitsAnswer(item.TrackKey) ? SkipCause.PoorSourceAwaitingSwap
         : IsSweptUp(item) ? SkipCause.SweptUp
-        : WhyNotEligible(item.TrackKey);
+        : WhyNotEligible(item.TrackKey, UrlOf(item));
+
+    private static string UrlOf(WorkItem item) =>
+        item.StatedSourceUrl is { Length: > 0 } stated ? stated : item.WatchUrl;
+
+    /// <summary>The upload was refused for want of Premium, and the user has not said to take it.</summary>
+    private bool AwaitsAnswer(string trackKey) =>
+        premium is not null
+        && workingSet.AcquisitionFor(trackKey) is { NothingFetched: true } refused
+        && premium.Stops(refused);
+
+    /// <summary>The downloads a pause is holding up, by the key each is recorded under.</summary>
+    public IReadOnlySet<string> Waiting(WorkListsView view)
+    {
+        if (premium?.Pause is null)
+            return new HashSet<string>(StringComparer.Ordinal);
+
+        var audio = AudioCandidates(view)
+            .Where(item => WhyNotAudio(item) is SkipCause.DownloadsPaused)
+            .Select(item => item.TrackKey);
+        var added = MissingAdded(view)
+            .Where(source =>
+                WhyNotEligible(source.Added.TrackKey, source.Added.WatchUrl)
+                is SkipCause.DownloadsPaused
+            )
+            .Select(source => source.Added.TrackKey);
+        var kept = view
+            .Everything.Where(item =>
+                item.Plan.KeepSource
+                && !item.Inventory.HasOwnSource(item.Plan)
+                && !workingSet.TryGetSource(item.TrackKey, out _)
+                && WhyNotKept(item) is SkipCause.DownloadsPaused
+            )
+            .Select(item => item.TrackKey);
+
+        return audio.Concat(added).Concat(kept).ToHashSet(StringComparer.Ordinal);
+    }
 
     /// <summary>
     /// A track whose plan keeps its separation source and has no copy made: copied from the audio
@@ -93,49 +132,53 @@ public sealed class DownloadSelector(
                     Copy = true,
                 };
 
-        // A track finished with owes nothing unasked (ADR 0027): only a request not yet carried
-        // through, or a handoff still owed, fetches its source again.
-        if (
-            IsSweptUp(item)
-                && CutRequests.IsSettled(item, jobs)
-                && !StageEligibility.Owes(jobs, item.TrackKey, JobStage.Handoff)
-            || !item.CanBeFetched
-            || !IsEligible(item.TrackKey)
-        )
+        if (WhyNotKept(item) is not null)
             return null;
 
         // Into the working set, so the next pass copies it the same way as audio already held.
         return new WantedDownload
         {
             TrackKey = item.TrackKey,
-            Url = item.StatedSourceUrl is { Length: > 0 } stated ? stated : item.WatchUrl,
+            Url = UrlOf(item),
             Into = workingSet.Prepare(item.TrackKey),
             Track = item,
         };
     }
+
+    /// <summary>Why a kept source that is not held is not fetched; a track finished with owes nothing unasked (ADR 0027).</summary>
+    private SkipCause? WhyNotKept(WorkItem item) =>
+        IsSweptUp(item)
+        && CutRequests.IsSettled(item, jobs)
+        && !StageEligibility.Owes(jobs, item.TrackKey, JobStage.Handoff)
+            ? (SkipCause?)SkipCause.SweptUp
+        : !item.CanBeFetched ? SkipCause.NotFetchable
+        : AwaitsAnswer(item.TrackKey) ? SkipCause.PoorSourceAwaitingSwap
+        : WhyNotEligible(item.TrackKey, UrlOf(item));
 
     /// <summary>
     /// A source the user attached that is not on disk, from every work list: one can be added
     /// even to a finished track.
     /// </summary>
     private WantedDownload? Added(WorkListsView view) =>
-        view
-            .Everything.SelectMany(item =>
-                item.Plan.AddedSources.Where(added =>
-                        !item.Inventory.Has(added)
-                        && !AwaitingHandoff($"*({added.Label}).*")
-                        && IsEligible(added.TrackKey)
-                    )
-                    .Select(added => new WantedDownload
-                    {
-                        TrackKey = added.TrackKey,
-                        Url = added.WatchUrl,
-                        Label = added.Label,
-                        Type = added.Type,
-                        Track = item,
-                    })
-            )
+        MissingAdded(view)
+            .Where(source => IsEligible(source.Added.TrackKey, source.Added.WatchUrl))
+            .Select(source => new WantedDownload
+            {
+                TrackKey = source.Added.TrackKey,
+                Url = source.Added.WatchUrl,
+                Label = source.Added.Label,
+                Type = source.Added.Type,
+                Track = source.Item,
+            })
             .FirstOrDefault();
+
+    private IEnumerable<(WorkItem Item, AddedSource Added)> MissingAdded(WorkListsView view) =>
+        view.Everything.SelectMany(item =>
+            item.Plan.AddedSources.Where(added =>
+                    !item.Inventory.Has(added) && !AwaitingHandoff($"*({added.Label}).*")
+                )
+                .Select(added => (item, added))
+        );
 
     /// <summary>
     /// The file is fetched and waiting for the handoff, where the inventory cannot see it yet — so
@@ -158,10 +201,11 @@ public sealed class DownloadSelector(
         };
 
     /// <summary>Retries even a succeeded download, since every caller has already found its file gone.</summary>
-    private bool IsEligible(string trackKey) => WhyNotEligible(trackKey) is null;
+    private bool IsEligible(string trackKey, string url) => WhyNotEligible(trackKey, url) is null;
 
-    private SkipCause? WhyNotEligible(string trackKey) =>
+    private SkipCause? WhyNotEligible(string trackKey, string url) =>
         StageEligibility.WhyNot(jobs, trackKey, JobStage.Download, maxStrikes, retrySucceeded: true)
+        ?? (premium?.Holds(url) is true ? (SkipCause?)SkipCause.DownloadsPaused : null)
         ?? (IsWaitingOut(trackKey) ? SkipCause.WaitingOutBackoff : null);
 
     private bool IsWaitingOut(string trackKey) =>

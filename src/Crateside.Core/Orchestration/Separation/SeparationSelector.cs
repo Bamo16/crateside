@@ -7,7 +7,8 @@ namespace Crateside.Core.Orchestration.Separation;
 /// <summary>Decides which track to separate next.</summary>
 public sealed class SeparationSelector(
     JobStore jobs,
-    int maxStrikes = SeparationSelector.DefaultMaxStrikes
+    int maxStrikes = SeparationSelector.DefaultMaxStrikes,
+    Func<WorkItem, bool>? awaitsDownload = null
 )
 {
     /// <summary>How many failures before a track is left alone.</summary>
@@ -65,6 +66,8 @@ public sealed class SeparationSelector(
     /// </summary>
     private SkipCause? WhyNot(WorkItem item) =>
         item.IsUnavailable ? SkipCause.Unavailable
+        // The download stage fetches it where Premium is required or downloads are paused (ADR 0128).
+        : awaitsDownload?.Invoke(item) is true ? SkipCause.NoAudioYet
         : CutRequests.OwesCut(item, jobs) ? null
         : StageEligibility.WhyNot(
             jobs,

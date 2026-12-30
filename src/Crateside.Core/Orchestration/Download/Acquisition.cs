@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Crateside.Core.Orchestration.Download;
 
 /// <summary>
@@ -15,6 +17,10 @@ public sealed record Acquisition
     /// The user has seen the shortfall of this download, not the track, and said to go on anyway.
     /// </summary>
     public bool IsAccepted { get; init; }
+
+    /// <summary>The upload was refused for want of Premium audio, so no file is held (ADR 0128).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NothingFetched { get; init; }
 
     /// <summary>
     /// Whether this download is a finding the user has to resolve before anything else runs.

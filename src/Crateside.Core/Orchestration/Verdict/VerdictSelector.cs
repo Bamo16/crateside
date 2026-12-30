@@ -1,5 +1,6 @@
 using Crateside.Core.Ledger;
 using Crateside.Core.Naming;
+using Crateside.Core.Orchestration.Download;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.WorkLists;
 using Microsoft.Extensions.Options;
@@ -12,7 +13,8 @@ public sealed class VerdictSelector(
     WorkingSet workingSet,
     int maxStrikes = VerdictSelector.DefaultMaxStrikes,
     ResolvedNameStore? names = null,
-    IOptions<JudgeOptions>? judge = null
+    IOptions<JudgeOptions>? judge = null,
+    PremiumSession? premium = null
 )
 {
     private readonly bool _hasJudge = judge?.Value.IsConfigured ?? true;
@@ -134,6 +136,7 @@ public sealed class VerdictSelector(
             // audio first would restate that key onto the better upload rather than re-derive it.
             ?? (
                 workingSet.AcquisitionFor(i.TrackKey)?.Stops is true
+                && premium?.Audio is not PremiumAudio.NonPremium
                     ? SkipCause.PoorSourceAwaitingSwap
                 : LookalikeOf(i, ledger, names?.Read().GetValueOrDefault(i.TrackKey)?.DisplayTitle)
                     is not null

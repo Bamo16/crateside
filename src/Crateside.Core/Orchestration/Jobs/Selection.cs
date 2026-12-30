@@ -81,6 +81,9 @@ public enum SkipCause
 
     /// <summary>LRCLIB is being asked whether the track is an instrumental (ADR 0117).</summary>
     AwaitingLookup,
+
+    /// <summary>YouTube downloads are paused until the session is Premium again (ADR 0128).</summary>
+    DownloadsPaused,
 }
 
 /// <summary>One waiting track and what its stage's selector decided about it.</summary>
