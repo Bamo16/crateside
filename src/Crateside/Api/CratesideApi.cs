@@ -2,7 +2,9 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Crateside.Core.Ledger;
 using Crateside.Core.Marks;
+using Crateside.Core.Pairing;
 using Crateside.Core.Tracks;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -66,6 +68,19 @@ public static class CratesideApi
             .WithName("RejudgeTrack")
             .WithSummary(
                 "Queue a re-judge of a track, or judge chosen stretches of it now, recorded under who asked."
+            );
+
+        tracks
+            .MapPost("/{trackKey}/key", RecordKeyAsync)
+            .WithName("RecordTrackKey")
+            .WithSummary(
+                "Record a call of the user's on a track's key, sure or not, as the song page's key picker does; recorded under who asked."
+            );
+        tracks
+            .MapPut("/{trackKey}/key/sureness", SetSurenessAsync)
+            .WithName("SetTrackKeySureness")
+            .WithSummary(
+                "Record the key that stands again as sure or not sure; recorded under who asked."
             );
 
         tracks
@@ -212,6 +227,127 @@ public static class CratesideApi
             _ => throw new UnreachableException(),
         };
     }
+
+    private static async Task<
+        Results<Ok<KeyCallView>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > RecordKeyAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        KeyCallRequest request,
+        TracksService tracks,
+        KeyCalls calls,
+        CancellationToken ct
+    )
+    {
+        if (request.RequestedBy?.Trim() is not { Length: > 0 } by)
+            return Refused(StatusCodes.Status400BadRequest, Unnamed);
+
+        if (MusicKey.FromString(request.Key ?? string.Empty) is not { } key)
+            return Refused(
+                StatusCodes.Status400BadRequest,
+                "key is required, such as \"G minor\" or \"Bb major\""
+            );
+
+        DiatonicMode? mode = null;
+
+        if (request.Mode is { Length: > 0 } named)
+        {
+            if (
+                !Enum.TryParse<DiatonicMode>(named, ignoreCase: true, out var parsed)
+                || parsed is DiatonicMode.Ionian or DiatonicMode.Aeolian
+                || !Enum.IsDefined(parsed)
+            )
+                return Refused(
+                    StatusCodes.Status400BadRequest,
+                    "mode is Dorian, Phrygian, Lydian, Mixolydian or Locrian, or left out"
+                );
+
+            mode = parsed;
+        }
+
+        if (await RowAsync(tracks, trackKey, ct) is not { } row)
+            return NoTrack(trackKey);
+
+        if (!row.HasUpload)
+            return Refused(StatusCodes.Status409Conflict, "this track has no upload");
+
+        return Answer(
+            trackKey,
+            by,
+            await calls.RecordAsync(row, key, mode, request.Sure ?? true, by, ct)
+        );
+    }
+
+    private static async Task<
+        Results<Ok<KeyCallView>, NotFound<ProblemDetails>, ProblemHttpResult>
+    > SetSurenessAsync(
+        [Description("The track key, as in /song/{trackKey}.")] string trackKey,
+        SurenessRequest request,
+        TracksService tracks,
+        KeyCalls calls,
+        CancellationToken ct
+    )
+    {
+        if (request.RequestedBy?.Trim() is not { Length: > 0 } by)
+            return Refused(StatusCodes.Status400BadRequest, Unnamed);
+
+        if (request.Sure is not { } sure)
+            return Refused(StatusCodes.Status400BadRequest, "sure is required: true or false");
+
+        if (await RowAsync(tracks, trackKey, ct) is not { } row)
+            return NoTrack(trackKey);
+
+        return Answer(trackKey, by, await calls.SetSurenessAsync(row, sure, by, ct));
+    }
+
+    private const string Unnamed =
+        "requestedBy is required: name who is asking, such as \"agent: coordination\"";
+
+    private static async Task<TrackRow?> RowAsync(
+        TracksService tracks,
+        string trackKey,
+        CancellationToken ct
+    )
+    {
+        await tracks.EnsureFreshAsync(Freshness, ct);
+
+        return tracks.Current?.Rows.FirstOrDefault(row =>
+            row.TrackKey.Equals(trackKey, StringComparison.Ordinal)
+        );
+    }
+
+    private static NotFound<ProblemDetails> NoTrack(string trackKey) =>
+        TypedResults.NotFound(
+            new ProblemDetails
+            {
+                Status = StatusCodes.Status404NotFound,
+                Title = $"crateside has no track for {trackKey}",
+            }
+        );
+
+    private static ProblemHttpResult Refused(int status, string why) =>
+        TypedResults.Problem(why, statusCode: status, title: "The call was not recorded");
+
+    private static Results<Ok<KeyCallView>, NotFound<ProblemDetails>, ProblemHttpResult> Answer(
+        string trackKey,
+        string by,
+        KeyCallOutcome outcome
+    ) =>
+        outcome switch
+        {
+            KeyCallOutcome.Recorded(var result) => TypedResults.Ok(
+                new KeyCallView
+                {
+                    VideoId = trackKey,
+                    Key = result.Key,
+                    Sure = result.Sure,
+                    ConfidenceBefore = result.Before,
+                    Confidence = result.After,
+                    RequestedBy = by,
+                }
+            ),
+            KeyCallOutcome.Refused(var why) => Refused(StatusCodes.Status409Conflict, why),
+            _ => throw new UnreachableException(),
+        };
 
     private static async Task<
         Results<Ok<RenameResult>, NotFound<ProblemDetails>, ProblemHttpResult>
@@ -659,6 +795,9 @@ public static class CratesideApi
 [JsonSerializable(typeof(TrackDetails))]
 [JsonSerializable(typeof(MeasuringExclusionsView))]
 [JsonSerializable(typeof(StagesView))]
+[JsonSerializable(typeof(KeyCallRequest))]
+[JsonSerializable(typeof(SurenessRequest))]
+[JsonSerializable(typeof(KeyCallView))]
 [JsonSerializable(typeof(RejudgeRequest))]
 [JsonSerializable(typeof(RejudgeAccepted))]
 [JsonSerializable(typeof(RenameRequest))]

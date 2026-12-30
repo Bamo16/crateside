@@ -297,7 +297,24 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
             ReadAt = At,
         };
 
-        _tracks = new TracksService(new TracksReads(() => view), new StageHub(), time);
+        // The judged row carries the ledger's latest verdict, so a call recorded through the API shows.
+        TracksView Current() =>
+            ledger.Read().TryGetLatestByTrackKey(Judged, out var latest)
+                ? view with
+                {
+                    Rows =
+                    [
+                        view.Rows[0] with
+                        {
+                            Verdict = latest,
+                            Samples = [.. JudgedSamples],
+                        },
+                        .. view.Rows.Skip(1),
+                    ],
+                }
+                : view;
+
+        _tracks = new TracksService(new TracksReads(Current), new StageHub(), time);
 
         var details = new TrackDetailsReader(
             _tracks,
@@ -372,6 +389,21 @@ internal sealed class SyntheticCrateside : IAsyncDisposable
                 new StageSignals(new DrainControl(), new VerdictControl()),
                 Actions,
                 time
+            )
+        );
+        builder.Services.AddSingleton(
+            new KeyCalls(
+                new PersonsKey(
+                    ledger,
+                    workingSet,
+                    new SourceIndex(workingSet, Path.Combine(_root, "source-index.json")),
+                    pageLookups,
+                    jobs,
+                    time
+                ),
+                _tracks,
+                new StageSignals(new DrainControl(), new VerdictControl()),
+                Actions
             )
         );
         Instructions = new TrackInstructionStore(ledger);
