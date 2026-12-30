@@ -73,7 +73,11 @@ public sealed class VerdictDrainerTests : IDisposable
         _drainer = DrainerFor(JudgeKind.ClaudeCode);
     }
 
-    private VerdictDrainer DrainerFor(JudgeKind kind, IVerdictJudge? stands = null)
+    private VerdictDrainer DrainerFor(
+        JudgeKind kind,
+        IVerdictJudge? stands = null,
+        PremiumSession? premium = null
+    )
     {
         var judge = Options.Create(
             new JudgeOptions
@@ -113,10 +117,11 @@ public sealed class VerdictDrainerTests : IDisposable
             _rejudges,
             _set,
             new EvidenceCompleter(_set, _sources, new FakeDetectors(() => _detectorsFail)),
-            new DownloadRunner(_downloads),
+            new DownloadRunner(_downloads, premium: premium),
             _paused,
             judge,
-            _time
+            _time,
+            premium
         );
     }
 
@@ -246,6 +251,71 @@ public sealed class VerdictDrainerTests : IDisposable
         Assert.Contains(_set.Prepare(TrackKey), download.Arguments);
         Assert.NotEmpty(_sessions.Prompts);
         Assert.DoesNotContain(JudgePrompt.NoAudioLine, _sessions.Prompts[0]);
+    }
+
+    private PremiumSession Premium() =>
+        new(
+            new CratesidePaths { PremiumFile = Path.Combine(_directory, "premium.json") },
+            _downloads
+        );
+
+    private void OwedRejudge()
+    {
+        _store.Record(
+            new RunRecord
+            {
+                RecordedAt = DateTimeOffset.Parse("2026-10-01T00:00:00+00:00"),
+                Song = "artist - song",
+                Artist = "Artist",
+                Title = "Song",
+                SourceUrl = $"https://music.youtube.com/watch?v={TrackKey}",
+                Confidence = KeyConfidence.Medium,
+                Center = new TonalCenter("A", DiatonicMode.Aeolian),
+                Evidence = FullEvidence,
+            }
+        );
+        _rejudges.Add("artist - song", DateTimeOffset.Parse("2026-10-02T00:00:00+00:00"), "test");
+    }
+
+    [Fact]
+    public async Task A_re_judge_that_has_to_fetch_its_audio_asks_for_premium()
+    {
+        OwedRejudge();
+
+        await JudgeBackfillAsync(DrainerFor(JudgeKind.ClaudeCode, premium: Premium()));
+
+        Assert.Contains("--require-premium", Assert.Single(_downloads.Requests).Arguments);
+    }
+
+    [Fact]
+    public async Task A_re_judge_that_has_to_fetch_its_audio_waits_while_downloads_are_paused()
+    {
+        OwedRejudge();
+        var premium = Premium();
+        premium.Refused(SessionOutcome.NotSignedIn);
+
+        var tick = await JudgeBackfillAsync(DrainerFor(JudgeKind.ClaudeCode, premium: premium));
+
+        Assert.Equal(StageOutcome.Idle, tick.Outcome);
+        Assert.Empty(_downloads.Requests);
+        Assert.Empty(_sessions.Prompts);
+    }
+
+    [Fact]
+    public async Task A_re_judge_whose_download_finds_a_bad_session_is_held_without_a_strike()
+    {
+        OwedRejudge();
+        var premium = Premium();
+        _downloads.Refusal = "NotSignedIn";
+
+        var tick = await JudgeBackfillAsync(DrainerFor(JudgeKind.ClaudeCode, premium: premium));
+
+        Assert.Equal(StageOutcome.Held, tick.Outcome);
+        Assert.Equal(SessionOutcome.NotSignedIn, premium.Pause?.Reason);
+        Assert.Empty(_sessions.Prompts);
+        Assert.True(_jobs.TryGet(TrackKey, JobStage.Verdict, out var job));
+        Assert.Equal(JobStatus.Held, job.Status);
+        Assert.Equal(0, job.Strikes);
     }
 
     [Fact]
@@ -842,9 +912,32 @@ public sealed class VerdictDrainerTests : IDisposable
     {
         public List<ProcessRequest> Requests { get; } = [];
 
+        public string? Refusal { get; set; }
+
         public Task<ProcessOutcome> RunAsync(ProcessRequest request, CancellationToken ct = default)
         {
             Requests.Add(request);
+
+            if (Refusal is { } status)
+                return Task.FromResult(
+                    new ProcessOutcome
+                    {
+                        ExitCode = 1,
+                        StandardOutput = JsonSerializer.Serialize(
+                            new[]
+                            {
+                                new
+                                {
+                                    succeeded = false,
+                                    premiumShortfall = true,
+                                    premiumStatus = status,
+                                    sessionCheck = status,
+                                },
+                            }
+                        ),
+                        StandardError = string.Empty,
+                    }
+                );
 
             var into = request.Arguments[request.Arguments.ToList().IndexOf("--output") + 1];
             var path = Path.Combine(into, "Artist - Song.flac");

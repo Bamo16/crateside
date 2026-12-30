@@ -2,9 +2,11 @@ using System.Text.Json;
 using Crateside.Core;
 using Crateside.Core.Orchestration;
 using Crateside.Core.Orchestration.Download;
+using Crateside.Core.Orchestration.Edits;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Loop;
 using Crateside.Core.Orchestration.Separation;
+using Crateside.Core.Orchestration.Verdict;
 using Crateside.Core.Plans;
 using Crateside.Core.Samples;
 using Crateside.Core.WorkLists;
@@ -416,6 +418,69 @@ public sealed class PremiumSessionTests : IDisposable
         Assert.Empty(_stemforge.Requests);
     }
 
+    [Fact]
+    public async Task A_swap_asks_for_premium_and_a_refusal_offers_nothing()
+    {
+        const string url = "https://music.youtube.com/watch?v=" + Added;
+        _stemforge.Refuse("NoPremiumLadder", "Premium");
+        var mix = Path.Combine(_directory, "mix.flac");
+        File.WriteAllText(mix, "mix");
+        var offers = new SwapOffers(
+            _runner,
+            null!,
+            new Kept(mix),
+            _paths,
+            null!,
+            null!,
+            TimeProvider.System
+        );
+
+        Assert.Null(await offers.BeginMeasure(Video, Added, url));
+
+        Assert.True(Required(0));
+        Assert.Contains("no Premium", offers.ProblemOf(Video));
+    }
+
+    [Fact]
+    public async Task The_source_backfill_asks_for_premium_and_keeps_nothing_refused()
+    {
+        _stemforge.Refuse("NoPremiumLadder", "Premium");
+        var backfill = new SourceBackfill(_ledger, _set, _runner, _time, _paths);
+
+        var results = await backfill.RunAsync([Video], ct: TestContext.Current.CancellationToken);
+
+        Assert.True(Required(0));
+        Assert.Contains("no Premium", Assert.Single(results).Error);
+        Assert.False(_set.TryGetSource(Video, out _));
+    }
+
+    [Fact]
+    public async Task Judging_from_bars_asks_for_premium_and_says_why_it_was_refused()
+    {
+        _stemforge.Refuse("NoPremiumLadder", "Premium");
+        var bars = new BarJudging(null!, _set, _runner, _time);
+        var finished = new TaskCompletionSource<BarRun>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        bars.Changed += () =>
+        {
+            if (bars.Of(Video) is { IsRunning: false } run)
+                finished.TrySetResult(run);
+        };
+
+        bars.TryStart(
+            WorkOrder.Compose(Item(), TestLedger.From("does-not-exist")),
+            new JudgeDirection([], null, null, null)
+        );
+        var run = await finished.Task.WaitAsync(
+            TimeSpan.FromSeconds(30),
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.True(Required(0));
+        Assert.Contains("no Premium", run.Outcome!.Error);
+    }
+
     [Theory]
     [InlineData("AccountNotPremium", false)]
     [InlineData("NoPremiumLadder", true)]
@@ -432,6 +497,11 @@ public sealed class PremiumSessionTests : IDisposable
         );
 
         Assert.Equal(fallsShort, probed.FallsShort);
+    }
+
+    private sealed class Kept(string path) : ISourceLocator
+    {
+        public string? PathOf(string trackKey) => path;
     }
 
     /// <summary>stemforge-cli: downloads, refuses, checks the session or lists formats as told.</summary>
