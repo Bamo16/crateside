@@ -188,7 +188,7 @@ public sealed class PremiumSessionTests : IDisposable
 
         await DrainAsync(Item());
 
-        Assert.Single(_stemforge.Requests);
+        Assert.Equal(2, _stemforge.Requests.Count);
         Assert.Null(_premium.Pause);
         Assert.False(_set.TryGetSource(Video, out _));
         var acquisition = _set.AcquisitionFor(Video)!;
@@ -196,6 +196,18 @@ public sealed class PremiumSessionTests : IDisposable
         Assert.Equal(0, Job().Strikes);
 
         Assert.Equal(StageOutcome.Idle, (await DrainAsync(Item())).Outcome);
+    }
+
+    [Fact]
+    public async Task An_upload_that_has_premium_the_second_time_is_fetched_and_not_parked()
+    {
+        _stemforge.Refuse("NoPremiumLadder", "Premium", times: 1);
+
+        var tick = await DrainAsync(Item());
+
+        Assert.True(tick.IsSuccess);
+        Assert.True(_set.TryGetSource(Video, out _));
+        Assert.False(_premium.Stops(_set.AcquisitionFor(Video)));
     }
 
     [Fact]
@@ -208,7 +220,7 @@ public sealed class PremiumSessionTests : IDisposable
         _set.AcceptAcquisition(Video);
         await DrainAsync(Item() with { AcceptedUpload = Video });
 
-        Assert.False(Required(1));
+        Assert.False(Required(2));
         Assert.True(_set.TryGetSource(Video, out _));
         Assert.True(_set.AcquisitionFor(Video)!.IsAccepted);
     }

@@ -53,8 +53,8 @@ public sealed class DownloadRunner(
         var require = !asOffered && premium?.Requires(url) is true;
         var (result, refusal) = await FetchAsync(url, into, format, require, ct);
 
-        // One more go at once: a session or a single track can miss for a moment.
-        if (refusal is { Kind: RefusalKind.Session or RefusalKind.Missed })
+        // One more go at once: a session, a track or an upload's Premium can be missing for a moment.
+        if (refusal is { Kind: not RefusalKind.Other })
             (result, refusal) = await FetchAsync(url, into, format, require, ct);
 
         if (refusal is { Kind: RefusalKind.Session, Session: { } fault })

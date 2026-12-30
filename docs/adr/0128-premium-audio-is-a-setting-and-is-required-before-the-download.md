@@ -45,7 +45,8 @@ Measured on Bamo's machine, 2026-12-20:
    and resumes by itself.
 5. **A track refused while the session is good is a failed download**, retried under the usual strikes.
    It neither pauses nor parks.
-6. **An upload with no Premium parks its track with nothing fetched**, so detection waits for the
+6. **An upload with no Premium parks its track with nothing fetched**, after one more immediate try
+   (the shortfall can be intermittent), so detection waits for the
    user's answer.
 7. **A track below Premium is brought up to it by fetching the same video again**, when the user asks,
    for one track or all. Its stems are cut again and replaced where they are, library included, with
