@@ -1,3 +1,4 @@
+@using Crateside.Api
 @using Crateside.Core
 @using Crateside.Core.Ledger
 @using Crateside.Core.Orchestration
@@ -7,14 +8,15 @@
 @using Crateside.Core.Tracks
 @implements IDisposable
 @inject PageChoices Choices
+@inject IPageRequests Requests
 @inject TracksService Tracks
 @inject StageSignals Signals
 @inject ActionLog Actions
 
-@if (Row.HasUpload)
+@if (Row.HasUpload || Pages.Count > 0)
 {
-    <div class="corrections">
-        <h5>Pages the lookup found</h5>
+    <div class="corrections" id="pages">
+        <h5>Pages</h5>
 
         @if (ChangedAfterVerdict)
         {
@@ -31,59 +33,52 @@
         else
         {
             <ul class="pages">
-                @foreach (var shown in Pages)
+                @foreach (var page in Pages)
                 {
-                    <li class="page @shown.Style">
-                        <span class="where">
-                            <span class="site">@shown.Page.Site</span>
-                            <a href="@shown.Page.Url" target="_blank" rel="noopener noreferrer">@(shown.Page.Heading ?? shown.Page.Url)</a>
-                        </span>
-                        <span class="keys mono">@(shown.Page.Keys is [] ? "no key stated" : PageStatements.Of(shown.Page, shown.Page.Keys.Select(key => key.Key)))</span>
-                        <span class="status">@shown.Status</span>
-                        @if (shown.Page.Note is { Length: > 0 } note)
-                        {
-                            <span class="note">@note</span>
-                        }
-                        <span class="act">
-                            @if (shown.Action is { } action)
-                            {
-                                <button class="outline" disabled="@_working" @onclick="action.Invoke">@action.Label</button>
-                            }
-                        </span>
-                    </li>
+                    <PageEntry @key="page.Address" Page="page" Tempo="Row.Bpm" Several="Pages.Count > 1" Working="_working"
+                               Form="@(_openAt == page.Address ? _fields : null)" Result="@(_resultAt == page.Address ? _result : null)"
+                               Problem="@(_problemAt == page.Address ? _problem : null)" Actions="Handlers" />
                 }
             </ul>
         }
 
-        <form class="add" @onsubmit="AddAsync">
-            <label for="add-page">Add a page</label>
-            <input id="add-page" type="url" placeholder="https://www.hooktheory.com/theorytab/view/artist/song" @bind="_address" @bind:event="oninput" />
-            <button class="outline" type="submit" disabled="@(_working || _address.Trim().Length is 0)">Add and count it</button>
-        </form>
-        <p class="hint">A Hooktheory TheoryTab or a Musicnotes product page. Ultimate Guitar is never counted.</p>
-
-        @if (_message is { } message)
+        @if (Row.HasUpload)
         {
-            <p class="@(_refused ? "problem" : "result")">@message</p>
+            <form class="add" @onsubmit="AddAsync">
+                <label for="add-page">Add a page</label>
+                <input id="add-page" type="url" placeholder="https://www.hooktheory.com/theorytab/view/artist/song" @bind="_address" @bind:event="oninput" />
+                <button class="outline" type="submit" disabled="@(_working || _address.Trim().Length is 0)">Add and count it</button>
+            </form>
+            <p class="hint">A Hooktheory TheoryTab or a Musicnotes product page. Ultimate Guitar is never counted.</p>
+
+            @if (_message is { } message)
+            {
+                <p class="@(_refused ? "problem" : "result")" role="status">@message</p>
+            }
         }
     </div>
 }
 
 @code {
-    private static readonly string[] CountedSites = ["Hooktheory", "Musicnotes"];
-
     private readonly CancellationTokenSource _circuit = new();
 
     private bool _working;
     private bool _refused;
     private string? _message;
     private string _address = string.Empty;
+    private string? _openAt;
+    private RelatedForm? _fields;
+    private string? _result;
+    private string? _resultAt;
+    private string? _problem;
+    private string? _problemAt;
+    private PageEntry.Handlers? _handlers;
 
     [Parameter, EditorRequired]
     public required TrackRow Row { get; set; }
 
     [Parameter, EditorRequired]
-    public required RunEvidence Run { get; set; }
+    public required IReadOnlyList<PageRow> Pages { get; set; }
 
     private WorkOrder Order => BarJudging.OrderFor(Row);
 
@@ -91,16 +86,18 @@
         Row.Verdict is { DecidedBy: DecidedBy.Judge or DecidedBy.Person, Timestamp: var at }
         && Choices.ChangedSince(Row.TrackKey, at);
 
-    private IReadOnlyList<ShownPage> Pages =>
-        [
-            .. Choices
-                .Shown(Row.TrackKey, Run.Lookups)
-                .SelectMany(lookup =>
-                    lookup.Pages.Select(page => Counted(lookup.Site, page))
-                        .Concat((lookup.Candidates ?? []).Select(Candidate))
-                        .Concat((lookup.Rejected ?? []).Select(Rejected))
-                ),
-        ];
+    private PageEntry.Handlers Handlers =>
+        _handlers ??= new()
+        {
+            ToggleForm = ToggleForm,
+            Relate = RelateAsync,
+            Seen = page => RequestAsync(page, () => Task.FromResult(Requests.Seen(Row, Named(page)))),
+            OwnRecording = page => RequestAsync(page, () => Requests.OwnRecordingAsync(Row, Named(page), _circuit.Token)),
+            Unrelate = page => RequestAsync(page, () => Requests.UnrelateAsync(Row, Named(page), _circuit.Token)),
+            Reject = RejectAsync,
+            Count = page => ChooseAsync(page.Address, () => Choices.CountAsync(Order, page.Looked!, _circuit.Token), UserActionKind.PageCounted, page.Url),
+            Undo = UndoAsync,
+        };
 
     public void Dispose()
     {
@@ -108,38 +105,123 @@
         _circuit.Dispose();
     }
 
-    private ShownPage Counted(string site, FetchedPage page) =>
-        (CountedSites.Contains(site), page.Chosen) switch
+    private static PageSeenRequest Named(PageRow page) => new() { Url = page.Url, FromThePage = true };
+
+    private void ToggleForm(PageRow page)
+    {
+        (_openAt, _fields) = _openAt == page.Address ? (null, null) : (page.Address, new RelatedForm(page.Basis?.Related));
+        StateHasChanged();
+    }
+
+    private async Task<bool> RelateAsync(PageRow page, RecordingRelation relation, int shift)
+    {
+        var request = new RelatedPageRequest { Url = page.Url, Relation = relation, Shift = shift, FromThePage = true };
+
+        if (_fields is not null)
+            _fields.Refusal = null;
+
+        var refused = await SendAsync(page, () => Requests.RelateAsync(Row, request, _circuit.Token));
+
+        if (refused is null)
+            (_openAt, _fields) = (null, null);
+        else if (_fields is not null)
+            _fields.Refusal = refused;
+
+        StateHasChanged();
+        return refused is null;
+    }
+
+    private async Task RequestAsync(PageRow page, Func<Task<PageRequestOutcome>> send)
+    {
+        if (await SendAsync(page, send) is { } why)
+            (_problemAt, _problem) = (page.Address, why);
+
+        StateHasChanged();
+    }
+
+    /// <summary>Sends one request and shows what came of it under the row; returns why it was refused.</summary>
+    private async Task<string?> SendAsync(PageRow page, Func<Task<PageRequestOutcome>> send)
+    {
+        Begin();
+        var before = Standing(Row);
+
+        try
         {
-            (false, _) => new(page, "shown", "Shown, not counted", null),
-            (_, PageChoiceKind.Added) => new(page, "counted", "Added by you · counted", Undo(page)),
-            (_, PageChoiceKind.Promoted) => new(page, "counted", "Counted at your say", Undo(page)),
-            _ => new(page, "counted", "Counted", new("Not this song", () => ApplyAsync(() => Choices.RejectAsync(Order, page, _circuit.Token), UserActionKind.PageRejected, page.Url))),
-        };
+            switch (await send())
+            {
+                case PageRequestOutcome.Refused refused:
+                    return refused.Why;
 
-    private ShownPage Candidate(FetchedPage page) =>
-        new(page, "candidate", "Unconfirmed · not counted", new("Count this page", () => ApplyAsync(() => Choices.CountAsync(Order, page, _circuit.Token), UserActionKind.PageCounted, page.Url)));
+                case PageRequestOutcome.Recorded(var recorded):
+                    await Tracks.RefreshAsync(_circuit.Token);
+                    (_resultAt, _result) = (page.Address, recorded.Summary + Moved(before));
+                    break;
+            }
 
-    private ShownPage Rejected(FetchedPage page) =>
-        new(page, "rejected", "Not this song · not counted", Undo(page));
+            return null;
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        finally
+        {
+            _working = false;
+        }
+    }
 
-    private PageAction Undo(FetchedPage page) =>
-        new("Undo", () => ApplyAsync(() => Choices.UndoAsync(Order, page.Url, _circuit.Token), UserActionKind.PageChoiceUndone, page.Url));
+    private Task RejectAsync(PageRow page)
+    {
+        // A page only the judge cited is dropped as a source, which is what its Undo gives back.
+        if (page is { Looked: null, Source.Id: { } source })
+            return SourceAsync(page.Address, source, removed: true);
+
+        var fetched = page.Looked ?? new FetchedPage { Site = page.Site, Url = page.Url, Heading = page.Heading };
+
+        return ChooseAsync(page.Address, () => Choices.RejectAsync(Order, fetched, _circuit.Token), UserActionKind.PageRejected, page.Url);
+    }
+
+    private Task UndoAsync(PageRow page) =>
+        page.Source is { IsRemoved: true, Id: { } source }
+            ? SourceAsync(page.Address, source, removed: false)
+            : ChooseAsync(page.Address, () => Choices.UndoAsync(Order, page.Url, _circuit.Token), UserActionKind.PageChoiceUndone, page.Url);
+
+    private async Task SourceAsync(string at, string source, bool removed)
+    {
+        Begin();
+        var before = Standing(Row);
+
+        try
+        {
+            if (removed ? Choices.RemoveSource(Order, source) : Choices.RestoreSource(Order, source))
+            {
+                Actions.Record(Row.TrackKey, removed ? UserActionKind.SourceRemoved : UserActionKind.SourceRestored, source);
+                await Tracks.RefreshAsync(_circuit.Token);
+                (_resultAt, _result) = (at, $"Saved.{Moved(before)}");
+            }
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            _working = false;
+            StateHasChanged();
+        }
+    }
 
     private Task AddAsync() =>
-        ApplyAsync(() => Choices.AddAsync(Order, _address.Trim(), _circuit.Token), UserActionKind.PageAdded, _address.Trim());
+        ChooseAsync(null, () => Choices.AddAsync(Order, _address.Trim(), _circuit.Token), UserActionKind.PageAdded, _address.Trim());
 
-    private async Task ApplyAsync(Func<Task<PageChoiceOutcome>> choose, UserActionKind kind, string detail)
+    /// <param name="at">The row the outcome shows under; null for the line under Add a page.</param>
+    private async Task ChooseAsync(string? at, Func<Task<PageChoiceOutcome>> choose, UserActionKind kind, string detail)
     {
-        _working = true;
-        _message = null;
+        Begin();
+        var before = Standing(Row);
 
         try
         {
             var outcome = await choose();
-
-            _refused = outcome is PageChoiceOutcome.Refused;
-            _message = outcome switch
+            var refused = outcome is PageChoiceOutcome.Refused;
+            var message = outcome switch
             {
                 PageChoiceOutcome.Refused(var why) => why,
                 PageChoiceOutcome.Ruled(var summary) => $"The rules ruled again on these pages: {summary}.",
@@ -149,27 +231,55 @@
                 _ => null,
             };
 
-            if (outcome is PageChoiceOutcome.Refused)
-                return;
+            if (!refused)
+            {
+                if (kind is UserActionKind.PageAdded)
+                    _address = string.Empty;
 
-            if (kind is UserActionKind.PageAdded)
-                _address = string.Empty;
+                Actions.Record(Row.TrackKey, kind, detail);
 
-            Actions.Record(Row.TrackKey, kind, detail);
+                if (outcome is PageChoiceOutcome.Ruled)
+                    Signals.Wake(JobStage.Handoff, JobStage.Tagging);
 
-            if (outcome is PageChoiceOutcome.Ruled)
-                Signals.Wake(JobStage.Handoff, JobStage.Tagging);
+                await Tracks.RefreshAsync(_circuit.Token);
+                message += Moved(before);
+            }
 
-            await Tracks.RefreshAsync(_circuit.Token);
+            if (at is null)
+                (_refused, _message) = (refused, message);
+            else if (refused)
+                (_problemAt, _problem) = (at, message);
+            else
+                (_resultAt, _result) = (at, message);
         }
         catch (OperationCanceledException) { }
         finally
         {
             _working = false;
+            StateHasChanged();
         }
     }
 
-    private sealed record PageAction(string Label, Func<Task> Invoke);
+    private void Begin()
+    {
+        _working = true;
+        _message = _result = _resultAt = _problem = _problemAt = null;
+        StateHasChanged();
+    }
 
-    private sealed record ShownPage(FetchedPage Page, string Style, string Status, PageAction? Action);
+    private static (string Confidence, string? Key) Standing(TrackRow row) =>
+        (
+            row.Verdict?.Basis is { KeptTagged: true } ? "not sure" : KeyText.Confidence(row.Confidence),
+            KeyText.Spell(row.Key)
+        );
+
+    private string Moved((string Confidence, string? Key) before) =>
+        Tracks.Current?.Rows.FirstOrDefault(row => row.TrackKey == Row.TrackKey) is { } now
+            ? Moved(before, Standing(now))
+            : string.Empty;
+
+    /// <summary>What to add to a result, since the header strip is out of sight from the row.</summary>
+    public static string Moved((string Confidence, string? Key) before, (string Confidence, string? Key) after) =>
+        (before.Confidence == after.Confidence ? string.Empty : $" Confidence {before.Confidence} → {after.Confidence}.")
+        + (before.Key == after.Key ? string.Empty : $" Key {before.Key ?? "—"} → {after.Key ?? "—"}.");
 }

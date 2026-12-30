@@ -653,3 +653,23 @@
 .ear-line .mono {
     color: rgba(236, 231, 220, 0.85);
 }
+
+.to-page {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.in-pages {
+    display: block;
+    width: max-content;
+    font-size: 12px;
+    color: var(--text-75);
+}
+
+.as-read {
+    font-size: 12px;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+}

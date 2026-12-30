@@ -56,6 +56,9 @@ public static class TempoFormat
             _ => string.Empty,
         };
 
+    /// <summary>The tempo a source page states, which is never vouched for: <c>~138</c>.</summary>
+    public static string PageStated(double bpm) => $"~{Whole(bpm)}";
+
     /// <summary>A bin of the tempo chart: whole numbers, no marks.</summary>
     public static string Bin(int low, int high) => $"{low}–{high}";
 

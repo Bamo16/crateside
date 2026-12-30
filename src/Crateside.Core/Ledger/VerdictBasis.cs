@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Crateside.Core.Orchestration.Verdict;
 using Crateside.Core.Pairing;
 
@@ -74,6 +75,17 @@ public sealed record BasisPage(
 
     /// <summary>The user said a page proposed as a related recording is the track's own (ADR 0132).</summary>
     public bool OwnRecording { get; init; }
+
+    /// <summary>The page's title, from its newest reading that has one.</summary>
+    [JsonIgnore]
+    public string? Heading { get; init; }
+
+    /// <summary><see cref="StatedKey"/> as the page itself spells it; null where no reading holds it.</summary>
+    [JsonIgnore]
+    public string? Written { get; init; }
+
+    /// <summary>A page address as two of them are compared.</summary>
+    public static string AddressOf(string url) => VerdictBasisReader.Normal(url);
 
     /// <summary>How the newest reading differs from the baseline; null when it does not (ADR 0132).</summary>
     public PageChange? Change { get; init; }

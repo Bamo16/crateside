@@ -28,7 +28,7 @@ public static class KeyText
                 $"{reading.Name}: {(reading.Stance is DetectorStance.Unread ? "never read it" : $"{Spell(reading.Key)}{(reading.Confidence is { } r ? $" ({r:0.00})" : "")}, {reading.Stance.ToString().ToLowerInvariant()}")}"
             ),
             .. basis.Pages.Select(page =>
-                $"{(page.IsCounted ? page.Why : $"{page.Why}, shown, not counted")}: {(page.Stance is PageStance.Agrees ? "agrees" : $"states {Spell(page.StatedKey)}")}"
+                $"{(page.IsCounted ? page.Why : $"{page.Why}, shown, not counted")}: {(page.Stance is PageStance.Agrees ? "agrees" : $"states {page.Written ?? Spell(page.StatedKey)}")}"
             ),
             .. basis.YourEar is { } ear ? (string[])[$"your ear: {ear}"] : [],
             .. basis.Corpus is { } corpus

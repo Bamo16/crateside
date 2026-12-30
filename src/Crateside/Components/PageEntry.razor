@@ -1,0 +1,429 @@
+@using System.Globalization
+@using Crateside.Core
+@using Crateside.Core.Ledger
+@using Crateside.Core.Orchestration.Verdict
+@using Crateside.Core.Tracks
+
+<li class="page @Page.State.ToString().ToLowerInvariant()" id="@Page.Anchor">
+    <div class="said">
+        <span class="where">
+            <span class="site">@Page.Site</span>
+            <a href="@Page.Url" target="_blank" rel="noopener noreferrer">@Title</a>
+        </span>
+        <span class="keys mono">
+            @if (Stated is null)
+            {
+                <text>no key stated</text>
+            }
+            else if (Page.State is PageRowState.Related && MovedKeys is { } moved)
+            {
+                <text>@Stated → <b>@moved</b></text>
+            }
+            else
+            {
+                @Stated
+            }
+        </span>
+        <span class="status">@Status</span>
+        @if (Page.State is PageRowState.Proposed && Relation is { } proposed)
+        {
+            <span class="status second">@Capitalized(Words(proposed.Relation)), @ShiftWords(proposed.Shift)</span>
+        }
+        @if (Page.Looked?.Note is { Length: > 0 } note)
+        {
+            <span class="note">@note</span>
+        }
+    </div>
+
+    <div class="act">
+        @switch (Page.State)
+        {
+            case PageRowState.Counted or PageRowState.Added or PageRowState.Promoted:
+                @if (Page.Basis is not null)
+                {
+                    @OpenButton("Related recording…")
+                }
+                if (Page.State is PageRowState.Counted)
+                {
+                    @Button("Not this song", Actions.Reject)
+                }
+                else
+                {
+                    @Button("Undo", Actions.Undo)
+                }
+                break;
+            case PageRowState.Proposed:
+                @OpenButton("Confirm…")
+                @Button("This recording", Actions.OwnRecording)
+                @Button("Not this song", Actions.Reject)
+                break;
+            case PageRowState.Related:
+                @OpenButton("Change…")
+                @Button("Not related", Actions.Unrelate)
+                break;
+            case PageRowState.Candidate:
+                @Button("Count this page", Actions.Count)
+                break;
+            case PageRowState.Rejected:
+                @Button("Undo", Actions.Undo)
+                break;
+            case PageRowState.Shown when Page is { Looked: null, Source: not null }:
+                @Button("Not this song", Actions.Reject)
+                break;
+        }
+    </div>
+
+    <div class="under">
+        @if (Change is { } change)
+        {
+            <div class="box changed-since">
+                <div class="box-head">
+                    <span>Changed since the verdict</span>
+                    <span class="kind mono" title="How far apart the two keys are">@change.Kind</span>
+                    <button class="outline seen" disabled="@Working" aria-label="@(Several ? $"Seen: {Title}" : null)" @onclick="() => Actions.Seen(Page)">Seen</button>
+                </div>
+                <dl class="diff @(change.Sections.All(section => section.Section is null) ? "whole" : null)">
+                    @foreach (var section in change.Sections)
+                    {
+                        @if (section.Section is { } name)
+                        {
+                            <dt>@name</dt>
+                        }
+                        <dd class="mono">@(section.Was ?? "none") → <b>@(section.Now ?? "none")</b></dd>
+                    }
+                </dl>
+                @if (change.EditedAt is not null || change.Editor is not null)
+                {
+                    <p class="edited">
+                        edited
+                        @if (change.EditedAt is { } at)
+                        {
+                            <span class="mono">@Date(at)</span>
+                        }
+                        @if (change.Editor is { } by)
+                        {
+                            @($" by {by}")
+                        }
+                    </p>
+                }
+                @if (Problem is { } refused)
+                {
+                    <p class="problem" role="status">@refused</p>
+                }
+            </div>
+        }
+
+        @if (Form is { } form)
+        {
+            <form class="box relate" id="@FormId" @onsubmit="ConfirmAsync">
+                <fieldset>
+                    <legend>How this track uses the page's recording</legend>
+                    <div class="relations">
+                        @foreach (var relation in Relations)
+                        {
+                            <label>
+                                @if (relation == form.Focused)
+                                {
+                                    <input type="radio" name="@($"{FormId}-relation")" checked="@(form.Relation == relation)" @onchange="() => form.Relation = relation" @ref="_radio" />
+                                }
+                                else
+                                {
+                                    <input type="radio" name="@($"{FormId}-relation")" checked="@(form.Relation == relation)" @onchange="() => form.Relation = relation" />
+                                }
+                                @Label(relation)
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+                <div class="shift">
+                    <label for="@($"{FormId}-shift")">Shift, semitones</label>
+                    <div class="shift-line">
+                        <input class="mono @(form.OutOfRange ? "bad" : null)" id="@($"{FormId}-shift")" type="number" min="-11" max="11" step="1" @bind="form.Shift" @bind:event="oninput"
+                               aria-invalid="@(form.OutOfRange ? "true" : "false")" aria-describedby="@(form.OutOfRange ? $"{FormId}-help {FormId}-bad" : $"{FormId}-help")" />
+                        @if (PageTempo is { } bpm)
+                        {
+                            <span class="help">
+                                page <span class="mono">@TempoFormat.PageStated(bpm)</span> BPM
+                                @if (TrackFigure is { } figure)
+                                {
+                                    <text>· this track</text> <span class="mono">@figure</span>
+                                }
+                            </span>
+                        }
+                    </div>
+                    @if (form.OutOfRange)
+                    {
+                        <p class="problem" id="@($"{FormId}-bad")">The shift is -11 to 11 semitones.</p>
+                    }
+                    <p class="help" id="@($"{FormId}-help")">From the page's recording to this one. Match the pitch or the tempo; 0 if the music is used as it is.</p>
+                </div>
+                @if (form.Refusal is { } why)
+                {
+                    <p class="problem" role="status">@why</p>
+                }
+                <div class="form-actions">
+                    <button class="primary" type="submit" disabled="@(Working || !form.IsComplete)">Count as related</button>
+                    <button class="outline" type="button" @onclick="Cancel">Cancel</button>
+                </div>
+            </form>
+        }
+
+        @if (Result is { } result)
+        {
+            <p class="came" role="status" tabindex="-1" @ref="_resultLine">@result</p>
+        }
+        else if (Problem is { } problem && Change is null)
+        {
+            <p class="problem" role="status">@problem</p>
+        }
+
+        @if (History is { Count: > 1 } history)
+        {
+            <details class="readings">
+                <summary>@history.Count readings</summary>
+                <table>
+                    <thead>
+                        <tr><th scope="col" class="read">Read</th><th scope="col" class="edit">Last edit</th><th scope="col">Keys the page states</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (var index = history.Count - 1; index >= 0; index--)
+                        {
+                            var reading = history[index];
+                            <tr>
+                                <td>
+                                    <span class="@(reading.IsTimed ? "mono" : null)">@(reading.IsTimed ? Date(reading.At) : "no date")</span>
+                                    @if (index == history.Count - 1 && Page.IsCounted)
+                                    {
+                                        <small>counted</small>
+                                    }
+                                </td>
+                                <td>
+                                    @if (reading.EditedAt is null && reading.Editor is null)
+                                    {
+                                        <text>not given</text>
+                                    }
+                                    else
+                                    {
+                                        @if (reading.EditedAt is { } edited)
+                                        {
+                                            <span class="mono">@Date(edited)</span>
+                                        }
+                                        <small>@reading.Editor</small>
+                                    }
+                                </td>
+                                <td>
+                                    @foreach (var key in reading.Keys.GroupBy(key => key.Key))
+                                    {
+                                        <span class="stated">
+                                            <span class="mono">@key.Key</span>
+                                            <small>@string.Join(", ", key.Select(stated => stated.Section).Where(section => section is not null))</small>
+                                        </span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (Page.State is PageRowState.Related)
+                {
+                    <p class="help">Keys as the page states them, before the shift.</p>
+                }
+            </details>
+        }
+    </div>
+</li>
+
+@code {
+    public sealed class Handlers
+    {
+        public required Action<PageRow> ToggleForm { get; init; }
+        /// <summary>Saves what the open form holds; false when it was refused.</summary>
+        public required Func<PageRow, RecordingRelation, int, Task<bool>> Relate { get; init; }
+        public required Func<PageRow, Task> Seen { get; init; }
+        public required Func<PageRow, Task> OwnRecording { get; init; }
+        public required Func<PageRow, Task> Unrelate { get; init; }
+        public required Func<PageRow, Task> Reject { get; init; }
+        public required Func<PageRow, Task> Count { get; init; }
+        public required Func<PageRow, Task> Undo { get; init; }
+    }
+
+    private enum Focus
+    {
+        None,
+        Radio,
+        Opener,
+        Result,
+    }
+
+    private static readonly RecordingRelation[] Relations = Enum.GetValues<RecordingRelation>();
+
+    private string? _title;
+    private bool _wasOpen;
+    private Focus _focus;
+    private ElementReference _radio;
+    private ElementReference _opener;
+    private ElementReference _resultLine;
+
+    [Parameter, EditorRequired]
+    public required PageRow Page { get; set; }
+
+    [Parameter, EditorRequired]
+    public required Handlers Actions { get; set; }
+
+    [Parameter]
+    public TrackTempo? Tempo { get; set; }
+
+    /// <summary>Whether the track has other pages, so each button has to say which page it is for.</summary>
+    [Parameter]
+    public bool Several { get; set; }
+
+    [Parameter]
+    public bool Working { get; set; }
+
+    /// <summary>The related-recording form while it is open under this row.</summary>
+    [Parameter]
+    public RelatedForm? Form { get; set; }
+
+    private bool FormOpen => Form is not null;
+
+    /// <summary>What came of the last action on this row.</summary>
+    [Parameter]
+    public string? Result { get; set; }
+
+    [Parameter]
+    public string? Problem { get; set; }
+
+    private string FormId => $"relate-{Page.Anchor}";
+
+    // A page dropped as a source leaves the basis, and keeps the title it was shown under.
+    private string Title => _title = Page.Heading?.Split(HooktheoryTail)[0] ?? _title ?? Page.Url;
+
+    // What Hooktheory's own page title adds after the song and artist.
+    private const string HooktheoryTail = " Chords, Melody, and Music Theory Analysis";
+
+    private PageRelation? Relation => Page.Basis?.Related;
+
+    private PageChange? Change => Page.IsCounted ? Page.Basis?.Change : null;
+
+    private IReadOnlyList<ReadingSummary> History => Page.Basis?.History ?? [];
+
+    private IReadOnlyList<PageKey> Keys =>
+        History is [.., var newest] ? newest.Keys : Page.Looked?.Keys ?? [];
+
+    private string? Stated
+    {
+        get
+        {
+            var keys = Keys.Select(key => key.Key).Distinct().ToList();
+
+            if (keys.Count is 0)
+                return Page.Source?.StatesKey ?? Page.Source?.States;
+
+            // The looked-up copy also says where a section changes key inside itself.
+            return Page.Looked is { } looked && looked.Keys.Select(key => key.Key).Distinct().SequenceEqual(keys)
+                ? PageStatements.Of(looked, keys)
+                : string.Join("; ", keys);
+        }
+    }
+
+    private string? MovedKeys =>
+        Relation is { Shift: not 0 } relation
+            ? string.Join("; ", Keys.Select(key => relation.Moved(key.Key)).Distinct())
+            : null;
+
+    private string Status =>
+        Page.State switch
+        {
+            PageRowState.Added => "Added by you · counted",
+            PageRowState.Promoted => "Counted at your say",
+            PageRowState.Proposed => "Proposed by the judge · not counted",
+            PageRowState.Related when Relation is { } relation => $"Counted · {Words(relation.Relation)}, {ShiftWords(relation.Shift)}",
+            PageRowState.Candidate => "Unconfirmed · not counted",
+            PageRowState.Rejected => "Not this song · not counted",
+            PageRowState.Shown => "Shown, not counted",
+            _ => "Counted",
+        };
+
+    private double? PageTempo => Keys.Select(key => key.Tempo).FirstOrDefault(tempo => tempo > 0);
+
+    private string? TrackFigure =>
+        Tempo is { } tempo && TempoFormat.Format(tempo) is var shown ? shown.Head + shown.Zeros : null;
+
+    protected override void OnParametersSet()
+    {
+        if (FormOpen && !_wasOpen)
+            _focus = Focus.Radio;
+
+        _wasOpen = FormOpen;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        ElementReference? target = _focus switch
+        {
+            Focus.Radio when FormOpen => _radio,
+            Focus.Opener => _opener,
+            Focus.Result when Result is not null => _resultLine,
+            _ => null,
+        };
+
+        // A static render has no element to focus.
+        if (target is not { Context: not null } element)
+            return;
+
+        _focus = Focus.None;
+        await element.FocusAsync();
+    }
+
+    private RenderFragment OpenButton(string label) =>
+        @<button class="outline opener" disabled="@Working" aria-expanded="@(FormOpen ? "true" : "false")" aria-controls="@(FormOpen ? FormId : null)" aria-label="@Named(label)" @onclick="() => Actions.ToggleForm(Page)" @ref="_opener">@label</button>;
+
+    private RenderFragment Button(string label, Func<PageRow, Task> act) =>
+        @<button class="outline" disabled="@Working" aria-label="@Named(label)" @onclick="() => act(Page)">@label</button>;
+
+    private string? Named(string label) => Several ? $"{label.TrimEnd('…')}: {Title}" : null;
+
+    private void Cancel()
+    {
+        _focus = Focus.Opener;
+        Actions.ToggleForm(Page);
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (Working || Form is not { Relation: { } relation, Semitones: { } shift })
+            return;
+
+        _focus = Focus.Result;
+
+        if (!await Actions.Relate(Page, relation, shift))
+            _focus = Focus.None;
+    }
+
+    private static string Label(RecordingRelation relation) =>
+        relation is RecordingRelation.SpeedUp ? "Speed-up" : relation.ToString();
+
+    private static string Words(RecordingRelation relation) =>
+        relation switch
+        {
+            RecordingRelation.Sample => "sampled here",
+            RecordingRelation.Interpolation => "interpolated here",
+            RecordingRelation.SpeedUp => "sped up here",
+            _ => "related recording",
+        };
+
+    private static string ShiftWords(int shift) =>
+        shift switch
+        {
+            0 => "no shift",
+            1 => "+1 semitone",
+            -1 => "−1 semitone",
+            > 0 => $"+{shift} semitones",
+            _ => $"−{-shift} semitones",
+        };
+
+    private static string Capitalized(string words) => char.ToUpperInvariant(words[0]) + words[1..];
+
+    private static string Date(DateTimeOffset at) =>
+        at.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}

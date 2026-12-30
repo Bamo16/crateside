@@ -118,6 +118,13 @@ public sealed class PageApiTests : IAsyncLifetime
             "seen",
             new { requestedBy = " ", url = SyntheticCrateside.TheoryTab }
         );
+        // Only Track details may name no one; a body cannot say it is Track details.
+        using var posing = await SendAsync(
+            HttpMethod.Post,
+            "seen",
+            new { fromThePage = true, url = SyntheticCrateside.TheoryTab }
+        );
+        Assert.Equal(HttpStatusCode.BadRequest, posing.StatusCode);
         using var uncited = await SendAsync(
             HttpMethod.Post,
             "seen",

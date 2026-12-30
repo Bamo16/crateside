@@ -1,4 +1,5 @@
 .corrections {
+    scroll-margin-top: 48px;
     margin-top: 1rem;
     padding-top: 0.6rem;
     border-top: 1px solid var(--line);
@@ -17,53 +18,6 @@
     list-style: none;
     margin: 0;
     padding: 0;
-}
-
-.page {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.15rem 0.8rem;
-    align-items: baseline;
-    padding: 0.4rem 0;
-    border-top: 1px solid var(--line);
-    font-size: 13px;
-}
-
-.page:first-child {
-    border-top: none;
-}
-
-.site {
-    margin-right: 0.5rem;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-60);
-}
-
-.keys,
-.status,
-.note {
-    grid-column: 1;
-    font-size: 12px;
-    color: var(--text-60);
-}
-
-.act {
-    grid-column: 2;
-    grid-row: 1 / span 3;
-    align-self: center;
-}
-
-.page.candidate .status {
-    color: var(--amber);
-}
-
-/* A page the person said is not this song stays readable, struck through. */
-.page.rejected .where,
-.page.rejected .keys {
-    text-decoration: line-through;
-    opacity: 0.6;
 }
 
 .changed {

@@ -147,11 +147,11 @@
                             <dt>Not sure</dt>
                             <dd>the calculation puts it below the tag line; it was already tagged, so it stays tagged</dd>
                         }
-                        @foreach (var line in KeyText.BasisReadings(basis))
+                        @foreach (var (line, index) in KeyText.BasisReadings(basis).Select((line, index) => (line, index)))
                         {
                             var cut = line.IndexOf(": ", StringComparison.Ordinal);
                             <dt>@(cut < 0 ? line : line[..cut])</dt>
-                            <dd>@(cut < 0 ? null : line[(cut + 2)..])</dd>
+                            <dd>@(cut < 0 ? null : line[(cut + 2)..])@if (ChangedRow(basis, index) is { } changed) {<text> · <a class="to-page" href="@PageLink(changed.Anchor)">changed since the verdict ↓</a></text>}</dd>
                         }
                     }
                     @if (KeyReason is { } reason)
@@ -189,7 +189,13 @@
                 </ul>
             }
 
-            <h4>Human sources</h4>
+            <h4>
+                Human sources
+                @if (Run.DecidedBy is DecidedBy.Judge && Run.Sources.Count > 0)
+                {
+                    <span class="as-read">· as the judge read them, @Run.Timestamp.ToLocalTime().ToString("d MMM", CultureInfo.InvariantCulture)</span>
+                }
+            </h4>
             @if (Run.Sources.Count == 0)
             {
                 <p class="muted">
@@ -248,7 +254,11 @@
                                 {
                                     <span class="note" title="The agent's note on this source."><ProseText Text="@note" Inline="true" /></span>
                                 }
-                                @if (Row is not null && !Pending && source.Id is { } id && source.Kind is not SourceKind.Ear)
+                                @if (RowOf(source) is { } held)
+                                {
+                                    <a class="to-page in-pages" href="@PageLink(held.Anchor)">As it stands now, in Pages ↓</a>
+                                }
+                                else if (Row is not null && !Pending && source.Id is { } id && source.Kind is not SourceKind.Ear)
                                 {
                                     <span class="removal">
                                         @if (source.IsRemoved)
@@ -270,7 +280,7 @@
 
             @if (Run.Lookups.Count > 0)
             {
-                <h4>Pages looked up</h4>
+                <h4>The lookup</h4>
                 <ul class="lookups">
                     @foreach (var lookup in Run.Lookups)
                     {
@@ -311,7 +321,7 @@
 
             @if (Row is not null)
             {
-                <PageCorrections Row="Row" Run="Run" />
+                <PageCorrections Row="Row" Pages="Pages" />
             }
 
             @if (Run.FirstPass is { } firstPass)
@@ -508,6 +518,37 @@
     /// <summary>The label of the section whose own findings are shown first; null for the whole track.</summary>
     [Parameter]
     public string? SelectedSection { get; set; }
+
+    private IReadOnlyList<PageRow>? _pages;
+
+    private IReadOnlyList<PageRow> Pages =>
+        _pages ??= Row is null
+            ? []
+            : PageRows.Of(Choices.Shown(Row.TrackKey, Run.Lookups), Row.Verdict?.Basis, Run.Sources);
+
+    // Worked out again for every render, since a choice changes it without changing a parameter.
+    protected override bool ShouldRender()
+    {
+        _pages = null;
+        return true;
+    }
+
+    protected override void OnParametersSet() => _pages = null;
+
+    private PageRow? RowOf(EvidenceSource source) =>
+        source.Url is { Length: > 0 } url
+            ? Pages.FirstOrDefault(page => page.Address == BasisPage.AddressOf(url))
+            : null;
+
+    private PageRow? ChangedRow(VerdictBasis basis, int line) =>
+        line - basis.Readings.Count is var at and >= 0
+        && at < basis.Pages.Count
+        && basis.Pages[at] is { IsCounted: true, Change: not null, Url: var url }
+            ? Pages.FirstOrDefault(page => page.Address == BasisPage.AddressOf(url))
+            : null;
+
+    private string PageLink(string anchor) =>
+        Row is null ? $"#{anchor}" : $"song/{Uri.EscapeDataString(Row.TrackKey)}#{anchor}";
 
     private static string SupportText(SectionSupport support) =>
         support switch

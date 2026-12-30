@@ -453,6 +453,30 @@ width; at 40rem and below they go two by two, with the BPM cell across the secon
 stays above the strip; the player follows it, then the findings line, then the stage flow, drawn as
 its own `--surface` strip.
 
+### Pages (handoff 34, #269)
+
+**A page has one home, its row under Pages** (`PageCorrections`, one `PageEntry` each): what it states
+now, whether it counts, what changed and every action on it. Every page in the verdict's basis has a row,
+the judge's own included, and a page the lookup also found is one row (matched by address). *Why this key*
+says only what a page did to the grade, plus ` · changed since the verdict ↓` linking to the row; it spells
+the page's key as the page does (`Eb major`). *Human sources* says what the judge read, dated on its
+heading; a source with a row has *As it stands now, in Pages ↓* in place of *Remove*. The lookup's own
+record is headed **The lookup**. The section draws for a track with no upload when it has pages; *Add a
+page* needs an upload.
+
+A row is the text and a fixed 136px column of full-width `.outline` buttons. Under both, in this order:
+
+- **The changed notice**: a monochrome `--surface` box with the kind in the band chip's shape, *Seen*, one
+  `was → now` line per section (`none` for a missing side) and `edited <date> by <editor>`.
+- **The related-recording form** (*Related recording…*, *Confirm…*, *Change…*), one open at a time:
+  Sample / Interpolation / Speed-up / Other, the shift in semitones (-11 to 11) with both tempos beside
+  it, then *Count as related* (`.primary`) and *Cancel*. A refusal stays in the form. Focus goes to the
+  radio on open, the opening button on *Cancel*, the result line after a save.
+- **What came of it**, `role="status"`, with `Confidence A → B.` or `Key X → Y.` added when they moved.
+- **Readings**, a closed `▸ N readings` table, newest first; not drawn for one reading.
+
+A confirmed page shows `page's key → counted key` and says the relation and shift in words.
+
 ### The tuning line (#187, ADR 0101)
 
 A one-line `p.tuning` above *Why …*, shown only when keydetect has read a tuning: the median in
@@ -695,6 +719,9 @@ Remove). A group with nothing to show is not drawn. Findings stay full width abo
   (`155.00 for 163 bars · 139.16 for 19 bars`), the range (`drifts 79–84 · 5%`), or where the loose
   stretch is (`the first 40 bars drift`). No chip for one steady tempo, short parts and splices
   included.
+- A **Page changed** filter (handoff 34, #269), after *Clip off a bar line*: tracks where a page the
+  verdict cites states another key now. In this view a song's title links to its Pages
+  (`/song/{key}#pages`). Empty: *No cited page has changed since its verdict.*
 - A **name pending** neutral flag beside a title StemForge has not given yet: the row shows the
   upload's name (the uploader before a title that names no artist) until it does.
 - **Opening and closing a row keeps your place** (handoff 13): what you clicked stays still on
@@ -900,6 +927,17 @@ Where the build departs from a canvas, by page. Clear an entry once a later desi
 - **Warp view, click-to-seek** (2026-11-20): the canvas seeks from the ruler, lanes, key bands and chord
   blocks; the build seeks from the ruler and the lanes' waveforms only, and draws the clip start once, as the
   ruler's grip, with no line through the lanes.
+
+### A changed page and related recordings (handoff 34, #269)
+
+- **A Hooktheory title drops the site's own tail** (*Chords, Melody, and Music Theory Analysis*), leaving
+  song and artist as the canvas draws them.
+- **A page only the judge cited, never read since, is titled by its address**: there is no heading to show.
+- **The notice that the pages were changed after the verdict stays** at the head of Pages.
+- **Related recording is offered only on a page in the verdict's basis**, so a track with no verdict has
+  none.
+- **The Tracks Basis word is set at line height 1.2**, so *over a dissent, not sure* takes its three lines
+  inside the 46px row.
 
 ### Tempo at a glance (handoff 32, #243, #244)
 

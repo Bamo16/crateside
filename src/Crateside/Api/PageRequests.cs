@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Serialization;
 using Crateside.Components;
 using Crateside.Core.Ledger;
 using Crateside.Core.Orchestration;
@@ -43,11 +44,11 @@ public sealed class PageRequests(
 {
     public PageRequestOutcome Seen(TrackRow row, PageSeenRequest request)
     {
-        if (Refusal(row, request.RequestedBy, request.Url) is { } refused)
+        if (Refusal(row, request.RequestedBy, request.Url, request.FromThePage) is { } refused)
             return refused;
 
         ledger.MarkSeen(row.TrackKey, request.Url!, time.GetUtcNow());
-        Record(row, UserActionKind.PageSeen, request.Url!, request.RequestedBy!);
+        Record(row, UserActionKind.PageSeen, request.Url!, request.RequestedBy);
 
         return Recorded(row, request.Url!, "Seen as it stands now.");
     }
@@ -58,7 +59,7 @@ public sealed class PageRequests(
         CancellationToken ct
     )
     {
-        if (Refusal(row, request.RequestedBy, request.Url) is { } refused)
+        if (Refusal(row, request.RequestedBy, request.Url, request.FromThePage) is { } refused)
             return refused;
 
         if (request.Relation is not { } relation || !Enum.IsDefined(relation))
@@ -75,7 +76,7 @@ public sealed class PageRequests(
             ct
         );
 
-        return Ruled(row, outcome, UserActionKind.PageRelated, request.Url!, request.RequestedBy!);
+        return Ruled(row, outcome, UserActionKind.PageRelated, request.Url!, request.RequestedBy);
     }
 
     public async Task<PageRequestOutcome> OwnRecordingAsync(
@@ -84,7 +85,7 @@ public sealed class PageRequests(
         CancellationToken ct
     )
     {
-        if (Refusal(row, request.RequestedBy, request.Url) is { } refused)
+        if (Refusal(row, request.RequestedBy, request.Url, request.FromThePage) is { } refused)
             return refused;
 
         if (!IsProposed(row.TrackKey, request.Url!))
@@ -100,7 +101,7 @@ public sealed class PageRequests(
             outcome,
             UserActionKind.PageOwnRecording,
             request.Url!,
-            request.RequestedBy!
+            request.RequestedBy
         );
     }
 
@@ -110,18 +111,12 @@ public sealed class PageRequests(
         CancellationToken ct
     )
     {
-        if (Refusal(row, request.RequestedBy, request.Url) is { } refused)
+        if (Refusal(row, request.RequestedBy, request.Url, request.FromThePage) is { } refused)
             return refused;
 
         var outcome = await choices.UnrelateAsync(BarJudging.OrderFor(row), request.Url!, ct);
 
-        return Ruled(
-            row,
-            outcome,
-            UserActionKind.PageUnrelated,
-            request.Url!,
-            request.RequestedBy!
-        );
+        return Ruled(row, outcome, UserActionKind.PageUnrelated, request.Url!, request.RequestedBy);
     }
 
     private bool IsProposed(string trackKey, string url) =>
@@ -133,7 +128,7 @@ public sealed class PageRequests(
         PageChoiceOutcome outcome,
         UserActionKind kind,
         string url,
-        string by
+        string? by
     )
     {
         if (outcome is PageChoiceOutcome.Refused(var why))
@@ -158,8 +153,8 @@ public sealed class PageRequests(
         );
     }
 
-    private void Record(TrackRow row, UserActionKind kind, string url, string by) =>
-        actions.Record(row.TrackKey, kind, url, by: by.Trim());
+    private void Record(TrackRow row, UserActionKind kind, string url, string? by) =>
+        actions.Record(row.TrackKey, kind, url, by: by?.Trim());
 
     private static PageRequestOutcome Recorded(TrackRow row, string url, string summary) =>
         new PageRequestOutcome.Recorded(
@@ -174,9 +169,14 @@ public sealed class PageRequests(
     private static PageRequestOutcome.Refused Bad(string why) =>
         new(StatusCodes.Status400BadRequest, why);
 
-    private static PageRequestOutcome.Refused? Refusal(TrackRow row, string? by, string? url)
+    private static PageRequestOutcome.Refused? Refusal(
+        TrackRow row,
+        string? by,
+        string? url,
+        bool fromThePage
+    )
     {
-        if (string.IsNullOrWhiteSpace(by))
+        if (!fromThePage && string.IsNullOrWhiteSpace(by))
             return Bad(
                 "requestedBy is required: name who is asking, such as \"agent: coordination\""
             );
@@ -206,6 +206,10 @@ public sealed record PageSeenRequest
 
     /// <summary>The page's address, as the track's basis gives it.</summary>
     public string? Url { get; init; }
+
+    /// <summary>Set by Track details, whose actions are the user's own and name no one.</summary>
+    [JsonIgnore]
+    public bool FromThePage { get; init; }
 }
 
 public sealed record RelatedPageRequest
@@ -220,6 +224,10 @@ public sealed record RelatedPageRequest
 
     /// <summary>Semitones from the page's recording to this one, -11 to 11.</summary>
     public int? Shift { get; init; }
+
+    /// <summary>Set by Track details, whose actions are the user's own and name no one.</summary>
+    [JsonIgnore]
+    public bool FromThePage { get; init; }
 }
 
 public sealed record PageRecorded

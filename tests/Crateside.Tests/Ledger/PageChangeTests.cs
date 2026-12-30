@@ -108,6 +108,17 @@ public sealed class PageChangeTests : IDisposable
     }
 
     [Fact]
+    public async Task Why_this_key_spells_a_stated_key_as_the_page_does()
+    {
+        await Pass();
+
+        var lines = Crateside.Components.KeyText.BasisReadings(Basis(Caramelldansen));
+
+        Assert.Contains(lines, line => line.EndsWith("states Eb major", StringComparison.Ordinal));
+        Assert.DoesNotContain(lines, line => line.Contains("D♯ maj", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Seen_clears_the_flag_and_a_later_change_raises_it_again()
     {
         await Pass();

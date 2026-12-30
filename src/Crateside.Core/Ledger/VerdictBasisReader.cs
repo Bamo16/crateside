@@ -247,6 +247,14 @@ internal static class VerdictBasisReader
                     if (timeline.Of(url) is not { Count: > 0 } history)
                         return page;
 
+                    page = page with
+                    {
+                        Heading = history
+                            .Select(reading => reading.Page.Heading)
+                            .LastOrDefault(heading => heading is { Length: > 0 }),
+                        Written = AsWritten(page, history[^1].Page),
+                    };
+
                     var since = held.Timestamp;
 
                     if (
@@ -290,6 +298,13 @@ internal static class VerdictBasisReader
     }
 
     public const string EarSite = "Your ear";
+
+    private static string? AsWritten(BasisPage page, FetchedPage newest) =>
+        page.Related is { Confirmed: true } || RecordTimeCheck.KeyOf(page.StatedKey) is not { } key
+            ? null
+            : newest
+                .Keys.Select(stated => stated.Key)
+                .FirstOrDefault(text => RecordTimeCheck.KeyOf(PageChange.Plain(text)) == key);
 
     private static string? TrackKeyOf(string? sourceUrl) =>
         TrackKeys.TryParse(sourceUrl, out var parsed) ? parsed : null;

@@ -5,7 +5,11 @@ using Crateside.Core.Pairing;
 namespace Crateside.Core.Ledger;
 
 /// <summary>How a page relates to the track's recording; it counts only once confirmed, with its keys moved by the shift (ADR 0132).</summary>
-public sealed record PageRelation(RecordingRelation Relation, int Shift, bool Confirmed);
+public sealed record PageRelation(RecordingRelation Relation, int Shift, bool Confirmed)
+{
+    /// <summary>A key as the page states it, moved by <see cref="Shift"/> to this track.</summary>
+    public string Moved(string key) => RelatedPages.Moved(key, Shift);
+}
 
 /// <summary>The rows one edit of a page's related recording added and undid.</summary>
 internal sealed record RelatedEdit(long? Added, IReadOnlyList<long> Undone);

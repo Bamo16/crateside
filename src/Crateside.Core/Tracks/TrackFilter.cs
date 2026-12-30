@@ -22,9 +22,6 @@ public enum TrackFilter
     /// <summary>Stopped, parked, or carrying a finding.</summary>
     NeedsAttention,
 
-    /// <summary>A counted page states another key than the verdict was recorded on (ADR 0132).</summary>
-    PageChanged,
-
     /// <summary>Not warped yet, and beatdetect reads the tempo drifting: expect a hard warp (#75).</summary>
     TempoDrifts,
 
@@ -33,6 +30,9 @@ public enum TrackFilter
 
     /// <summary>A default clip whose start is not on a bar line of Live's ruler (#177).</summary>
     ClipOffBarLine,
+
+    /// <summary>A counted page states another key than the verdict was recorded on (ADR 0132).</summary>
+    PageChanged,
 
     /// <summary>A verdict the judge made.</summary>
     JudgedVerdict,

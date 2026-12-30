@@ -1,0 +1,314 @@
+.page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 136px;
+    gap: 0 16px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    scroll-margin-top: 48px;
+}
+
+.page:first-child {
+    border-top: none;
+    padding-top: 2px;
+}
+
+.said {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.site {
+    margin-right: 8px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-60);
+}
+
+.keys {
+    font-size: 12.5px;
+    color: var(--text-60);
+}
+
+.keys b {
+    font-weight: 500;
+    color: var(--text);
+}
+
+.status,
+.note {
+    font-size: 12px;
+    color: var(--text-60);
+}
+
+.page.candidate .status,
+.page.proposed .status {
+    color: var(--amber);
+}
+
+.page.proposed .status.second {
+    color: var(--text-60);
+}
+
+/* A page the person said is not this song stays readable, struck through. */
+.page.rejected .where,
+.page.rejected .keys {
+    text-decoration: line-through;
+    opacity: 0.6;
+}
+
+.act {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.act .opener[aria-expanded="true"] {
+    border-color: var(--text-60);
+    background: var(--raised);
+}
+
+.under {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.under:not(:has(*)) {
+    display: none;
+}
+
+.box {
+    margin: 0;
+    padding: 10px 12px 12px;
+    background: var(--surface);
+    border: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
+    border-radius: 8px;
+}
+
+.box-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+.kind {
+    padding: 0 6px;
+    border: 1px solid var(--text-30);
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 16px;
+    color: var(--text-75);
+    white-space: nowrap;
+}
+
+.seen {
+    margin-left: auto;
+}
+
+.diff {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 3px 14px;
+    margin: 6px 0 0;
+    font-size: 12.5px;
+}
+
+.diff.whole {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.diff dt,
+.diff dd {
+    margin: 0;
+    color: var(--text-60);
+}
+
+.diff b {
+    font-weight: 500;
+    color: var(--text);
+}
+
+.edited {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--text-60);
+}
+
+.relate {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+legend,
+.shift > label {
+    padding: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+.relations {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 18px;
+    margin-top: 4px;
+}
+
+.relations label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 28px;
+    cursor: pointer;
+}
+
+.relations input {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--text);
+}
+
+.shift {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.shift-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.shift input {
+    width: 68px;
+    padding: 5px 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 6px;
+    color-scheme: dark;
+}
+
+.shift input.bad {
+    border-color: var(--red);
+}
+
+.form-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.help {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-60);
+}
+
+.problem {
+    margin: 0;
+    font-size: 12px;
+    color: var(--red);
+}
+
+.changed-since .problem {
+    margin-top: 8px;
+}
+
+.came {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-75);
+}
+
+.readings summary {
+    width: max-content;
+    list-style: none;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-60);
+}
+
+.readings summary::-webkit-details-marker {
+    display: none;
+}
+
+.readings summary::before {
+    content: "▸ ";
+}
+
+.readings[open] summary::before {
+    content: "▾ ";
+}
+
+.readings summary:hover {
+    color: var(--text);
+}
+
+table {
+    width: 100%;
+    margin-top: 8px;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    font-size: 12px;
+}
+
+th {
+    padding: 0 12px 5px 0;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-50);
+}
+
+th.read {
+    width: 22%;
+}
+
+th.edit {
+    width: 34%;
+}
+
+td {
+    padding: 7px 12px 7px 0;
+    vertical-align: top;
+    border-top: 1px solid var(--line);
+    color: var(--text-75);
+    overflow-wrap: anywhere;
+}
+
+small,
+.stated {
+    display: block;
+}
+
+small {
+    font-size: 11px;
+    color: var(--text-60);
+}
+
+table + .help {
+    margin-top: 6px;
+}
