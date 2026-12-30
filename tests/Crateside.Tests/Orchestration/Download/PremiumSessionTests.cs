@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Crateside.Core;
+using Crateside.Core.Naming;
 using Crateside.Core.Orchestration;
 using Crateside.Core.Orchestration.Download;
 using Crateside.Core.Orchestration.Edits;
@@ -262,6 +263,98 @@ public sealed class PremiumSessionTests : IDisposable
     }
 
     private const string Watch = $"https://music.youtube.com/watch?v={Video}";
+
+    private TrackAdd Adder() =>
+        new(
+            _ledger,
+            _instructions,
+            new SourceProbe(_stemforge, premium: _premium),
+            new ResolvedNameStore(Path.Combine(_directory, "names.json"))
+        );
+
+    [Fact]
+    public async Task A_track_added_anyway_has_its_upload_accepted()
+    {
+        _stemforge.ProbeStatus = "NoPremiumLadder";
+        var ct = TestContext.Current.CancellationToken;
+
+        Assert.NotNull((await Adder().ApplyAsync(Video, [], ct: ct)).Shortfall);
+        Assert.True((await Adder().ApplyAsync(Video, [], anyway: true, ct)).Succeeded);
+
+        Assert.Equal(Video, Assert.Single(_instructions.Read()).AcceptedUpload);
+    }
+
+    [Fact]
+    public async Task While_paused_a_track_is_added_without_a_question_and_nothing_is_accepted()
+    {
+        _stemforge.ProbeStatus = "NoPremiumLadder";
+        _premium.Refused(SessionOutcome.NotSignedIn);
+
+        var outcome = await Adder()
+            .ApplyAsync(Video, [], ct: TestContext.Current.CancellationToken);
+
+        Assert.True(outcome.Succeeded);
+        Assert.Null(Assert.Single(_instructions.Read()).AcceptedUpload);
+    }
+
+    [Theory]
+    [InlineData("NoPremiumLadder", "Premium", 2, "this upload has no Premium audio")]
+    [InlineData("NotSignedIn", "NotSignedIn", 1, "YouTube downloads are paused")]
+    public async Task A_backfill_says_why_and_stops_once_downloads_pause(
+        string status,
+        string check,
+        int tried,
+        string error
+    )
+    {
+        _stemforge.Refuse(status, check);
+        var backfill = new SourceBackfill(_ledger, _set, _runner, _time, _paths);
+
+        var results = await backfill.RunAsync(
+            [Video, Added],
+            ct: TestContext.Current.CancellationToken
+        );
+
+        Assert.Equal(tried, results.Count);
+        Assert.All(results, result => Assert.Equal(error, result.Error));
+    }
+
+    [Theory]
+    [InlineData("NoPremiumLadder", "Premium", VerdictResult.MixRefused)]
+    [InlineData(
+        "NotSignedIn",
+        "NotSignedIn",
+        "YouTube downloads are paused: not signed in to YouTube. The full mix is not on disk, so nothing was judged"
+    )]
+    public async Task A_run_from_bars_that_cannot_fetch_its_mix_says_why(
+        string status,
+        string check,
+        string error
+    )
+    {
+        _stemforge.Refuse(status, check);
+        using var runs = new BarJudging(null!, _set, _runner, _time);
+        var done = new TaskCompletionSource();
+        runs.Changed += () =>
+        {
+            if (runs.Of(Video) is { IsRunning: false })
+                done.TrySetResult();
+        };
+
+        runs.TryStart(
+            new WorkOrder
+            {
+                TrackKey = Video,
+                Title = "Artist - Song",
+                SourceUrl = Watch,
+                Destination = StemDestination.KeyIdentified,
+            },
+            new JudgeDirection([], null, null, null)
+        );
+        await done.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.Equal(error, runs.Of(Video)!.Outcome!.Error);
+    }
 
     [Fact]
     public async Task Use_it_anyway_fetches_the_parked_upload_without_the_flag()

@@ -567,6 +567,25 @@ public sealed class TracksViewCompositionTests : IDisposable
     }
 
     [Fact]
+    public void An_upload_refused_before_download_parks_as_having_no_premium()
+    {
+        var row = Assert.Single(
+            Compose(
+                acquisitions: new Dictionary<string, Acquisition>(StringComparer.Ordinal)
+                {
+                    [Video] = new()
+                    {
+                        PremiumStatus = PremiumStatus.NoPremiumLadder,
+                        NothingFetched = true,
+                    },
+                }
+            )
+        );
+
+        Assert.Equal("parked \u00b7 no Premium", row.ChipLabel);
+    }
+
+    [Fact]
     public void With_non_premium_a_shortfall_parks_nothing()
     {
         var row = Assert.Single(

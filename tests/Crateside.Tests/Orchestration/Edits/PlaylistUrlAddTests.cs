@@ -1,3 +1,4 @@
+using Crateside.Core;
 using Crateside.Core.Ledger;
 using Crateside.Core.Naming;
 using Crateside.Core.Orchestration.Download;
@@ -89,6 +90,32 @@ public sealed class PlaylistUrlAddTests : IDisposable
         Assert.Equal("ERROR: playlist does not exist", outcome.Problem);
     }
 
+    [Fact]
+    public async Task A_bad_session_pauses_downloads_and_every_video_is_still_added()
+    {
+        Directory.CreateDirectory(_scratch);
+        var runner = new Scripted { PremiumStatus = "NotSignedIn" };
+        var premium = new PremiumSession(
+            new CratesidePaths { PremiumFile = Path.Combine(_scratch, "premium.json") },
+            runner
+        );
+        var settings = Settings();
+        var adder = new PlaylistUrlAdd(
+            new PlaylistExpander(runner),
+            new TrackAdd(
+                TestLedger.Store(Path.Combine(_scratch, "runs.jsonl")),
+                settings,
+                new SourceProbe(runner, premium: premium),
+                new ResolvedNameStore(Path.Combine(_scratch, "names.json"))
+            )
+        );
+
+        var outcome = await adder.AddAsync(Playlist, [], ct: TestContext.Current.CancellationToken);
+
+        Assert.NotNull(premium.Pause);
+        Assert.Equal(["private or removed"], outcome.Skipped.Select(skipped => skipped.Why));
+    }
+
     private static TrackInstructionStore Settings() =>
         new(new LedgerStore(LedgerStore.InMemory, TimeProvider.System));
 
@@ -123,6 +150,8 @@ public sealed class PlaylistUrlAddTests : IDisposable
         public int PlaylistExit { get; init; }
 
         public ProcessRequest? Playlisted { get; private set; }
+
+        public string? PremiumStatus { get; init; }
 
         public Task<ProcessOutcome> RunAsync(ProcessRequest request, CancellationToken ct = default)
         {
@@ -161,7 +190,7 @@ public sealed class PlaylistUrlAddTests : IDisposable
             return Task.FromResult(
                 Outcome(
                     0,
-                    $$"""[{"succeeded":true,"title":"T","displayTitle":"Artist - T","baseName":"Artist - T","premiumShortfall":{{(shortfall ? "true" : "false")}}}]"""
+                    $$"""[{"succeeded":true,"title":"T","displayTitle":"Artist - T","baseName":"Artist - T","premiumShortfall":{{(shortfall ? "true" : "false")}},"premiumStatus":"{{PremiumStatus}}"}]"""
                 )
             );
         }

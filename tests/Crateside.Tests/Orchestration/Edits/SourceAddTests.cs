@@ -75,7 +75,7 @@ public sealed class SourceAddTests : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    private SourceAdd Sources() =>
+    private SourceAdd Sources(SourceProbe? probe = null) =>
         new(
             _ledger,
             _instructions,
@@ -90,9 +90,57 @@ public sealed class SourceAddTests : IDisposable
             ),
             new ListedStagedFiles(() => []),
             new LibraryFiles(_paths),
-            new SourceProbe(new ProcessRunner()),
+            probe ?? new SourceProbe(new ProcessRunner()),
             _time
         );
+
+    [Fact]
+    public async Task A_source_without_premium_is_asked_about_and_an_accepted_one_is_marked_as_taken()
+    {
+        Judge(MixSong, Mix, KeyConfidence.Medium);
+        var sources = Sources(new SourceProbe(new NoPremium()));
+        var ct = TestContext.Current.CancellationToken;
+
+        var asked = await sources.ApplyAsync(
+            Track,
+            Acapella,
+            "A Cappella",
+            SampleType.Vocal,
+            ct: ct
+        );
+
+        Assert.NotNull(asked.Shortfall);
+        Assert.Empty(_instructions.Read());
+
+        var taken = await sources.ApplyAsync(
+            Track,
+            Acapella,
+            "A Cappella",
+            SampleType.Vocal,
+            true,
+            ct
+        );
+        Assert.Null(taken.Problem);
+
+        Assert.True(Assert.Single(_instructions.Read()).Plan!.AddedSources[0].AsOffered);
+    }
+
+    private sealed class NoPremium : IProcessRunner
+    {
+        public Task<ProcessOutcome> RunAsync(
+            ProcessRequest request,
+            CancellationToken ct = default
+        ) =>
+            Task.FromResult(
+                new ProcessOutcome
+                {
+                    ExitCode = 0,
+                    StandardOutput =
+                        """[{"succeeded":true,"premiumShortfall":true,"premiumStatus":"NoPremiumLadder"}]""",
+                    StandardError = string.Empty,
+                }
+            );
+    }
 
     [Theory]
     [InlineData(SampleType.Instrumental, true)]
