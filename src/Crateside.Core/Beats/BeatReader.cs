@@ -227,6 +227,18 @@ public sealed partial class BeatReader
         }
     }
 
+    /// <summary>Keeps a file's reading when better audio of the same recording took its place (ADR 0128).</summary>
+    public void Replaced(string path)
+    {
+        var file = new FileInfo(path);
+
+        if (file.Exists && _read.TryGetValue(file.FullName, out var entry))
+        {
+            _read[file.FullName] = entry with { Stamp = BeatStamp.Of(file) };
+            _changed = true;
+        }
+    }
+
     /// <summary>Asks the pinned ffmpeg which build it is; null when it cannot be run.</summary>
     public async Task<FfmpegBuild?> RefreshBuildAsync(CancellationToken ct)
     {
