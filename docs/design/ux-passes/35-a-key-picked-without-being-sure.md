@@ -180,7 +180,7 @@ stem timeline as soon as there is a stem.
 **Cost.** Peaks of one more file, drawn as the view draws a stem's. **Places.** Song page only.
 **Reuse.** `KeyLane`, `WindowDrawer`, the ruler's tags, the overview's waveform.
 
-## Decisions for Bamo
+## Decisions for the maintainer
 
 - **Sure / Not sure as radios with Sure preselected**, against GOV.UK's advice, because the default is
   decided. Recommendation: keep.
