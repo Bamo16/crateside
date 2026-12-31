@@ -243,6 +243,48 @@ public sealed class PersonsKeyTests : IDisposable
     }
 
     [Fact]
+    public void A_recorded_Ultimate_Guitar_answer_changes_no_verdict_and_still_reads()
+    {
+        const string Hooktheory = """
+            {"site":"Hooktheory","status":"Found","pages":[{"site":"Hooktheory","url":"https://www.hooktheory.com/theorytab/view/a/b","keys":[{"key":"A minor"}]}]}
+            """;
+        const string Guitar = """
+            {"site":"Ultimate Guitar","status":"Found","pages":[{"site":"Ultimate Guitar","url":"https://tabs.ultimate-guitar.com/tab/a/b-1","keys":[{"key":"F major"}]}]}
+            """;
+
+        VerdictBasis Recorded(string song, string lookups)
+        {
+            _store.Record(
+                new RunRecord
+                {
+                    RecordedAt = _time.GetUtcNow(),
+                    Song = song,
+                    SourceUrl = $"https://music.youtube.com/watch?v={song}",
+                    Confidence = KeyConfidence.Unknown,
+                    Center = new TonalCenter("A", DiatonicMode.Aeolian),
+                    Evidence = Evidence,
+                    Lookups = lookups,
+                }
+            );
+
+            return _store.Read().Latest.Single(run => run.Song == song).Basis!;
+        }
+
+        var without = Recorded("without", $"[{Hooktheory}]");
+        var holding = Recorded("with", $"[{Hooktheory},{Guitar}]");
+
+        Assert.Equal(
+            (without.Row, without.Confidence, without.Word),
+            (holding.Row, holding.Confidence, holding.Word)
+        );
+        Assert.Equal(
+            without.CountedPages.Select(page => page.Url),
+            holding.CountedPages.Select(page => page.Url)
+        );
+        Assert.Contains(holding.Pages, page => page.Site is "Ultimate Guitar");
+    }
+
+    [Fact]
     public void Ultimate_Guitar_names_no_choice()
     {
         HoldEvidenceAndPages();

@@ -291,7 +291,7 @@ public sealed class PageChoicesTests : IDisposable
     }
 
     [Theory]
-    [InlineData("https://tabs.ultimate-guitar.com/tab/a/b-1", "never counted")]
+    [InlineData("https://tabs.ultimate-guitar.com/tab/a/b-1", "Only a Hooktheory")]
     [InlineData("https://example.com/theorytab/view/a/b", "Only a Hooktheory")]
     [InlineData("https://www.hooktheory.com/songs/a", "Only a Hooktheory")]
     [InlineData(

@@ -209,7 +209,7 @@ public sealed class PersonsKey(
                 Lookups = VerdictRecording.Serialized(cached ?? []),
                 Sources = [.. (found ?? []).SelectMany(PageSources)],
                 Reasoning = found is null
-                    ? "The Hooktheory, Musicnotes and Ultimate Guitar pages have not been looked up yet."
+                    ? "The Hooktheory and Musicnotes pages have not been looked up yet."
                     : VerdictRules.Decide(evidence, found) switch
                     {
                         RulesOutcome.Ruled(var ruling) =>

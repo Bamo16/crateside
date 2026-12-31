@@ -41,8 +41,8 @@ public interface ISourcePages
 }
 
 /// <summary>
-/// Hooktheory, Musicnotes and Ultimate Guitar by artist and title: one request a site, two for
-/// Musicnotes, whose search carries no key.
+/// Hooktheory and Musicnotes by artist and title: two requests to Musicnotes, whose search carries no
+/// key. Ultimate Guitar is never requested, since its terms do not allow automated reading (ADR 0134).
 /// </summary>
 public sealed partial class SourcePages(IHttpClientFactory clients, TimeProvider? clock = null)
     : ISourcePages
@@ -52,7 +52,6 @@ public sealed partial class SourcePages(IHttpClientFactory clients, TimeProvider
     public const string ClientName = "source-pages";
 
     private const int MaxPassed = 20;
-    private const int UltimateGuitarTabs = 3;
     private const int HooktheoryPagesPerSong = 4;
     private const int HooktheoryCandidatesPerSong = 2;
     private const string HooktheoryTabs = "https://www.hooktheory.com/theorytab/view/";
@@ -67,7 +66,7 @@ public sealed partial class SourcePages(IHttpClientFactory clients, TimeProvider
         CancellationToken ct = default
     ) => FetchAsync(artist, title, [], ct);
 
-    /// <summary>A bracketed tail on the title (<c>(feat. …)</c>, <c>(Remaster)</c>) or a <c> - Act 1</c> is left out, since the sites file the song without it.</summary>
+    /// <summary>A bracketed tail on the title (<c>(feat. â€¦)</c>, <c>(Remaster)</c>) or a <c> - Act 1</c> is left out, since the sites file the song without it.</summary>
     public Task<IReadOnlyList<SiteLookup>> FetchAsync(
         string artist,
         string title,
@@ -91,7 +90,6 @@ public sealed partial class SourcePages(IHttpClientFactory clients, TimeProvider
                 () => HooktheoryAsync(artist, bare, alsoCredited, album, ct)
             ),
             await LookUpAsync("Musicnotes", () => MusicnotesAsync(artist, bare, ct)),
-            await LookUpAsync("Ultimate Guitar", () => UltimateGuitarAsync(artist, bare, ct)),
         ];
         var at = _clock.GetUtcNow();
 
@@ -154,7 +152,7 @@ public sealed partial class SourcePages(IHttpClientFactory clients, TimeProvider
             ? bare
             : title;
 
-    /// <summary><c>Beyoncé</c> → <c>beyonce</c>, <c>Don't Stop Me Now</c> → <c>dont-stop-me-now</c>.</summary>
+    /// <summary><c>BeyoncÃ©</c> â†’ <c>beyonce</c>, <c>Don't Stop Me Now</c> â†’ <c>dont-stop-me-now</c>.</summary>
     public static string Slug(string text)
     {
         var plain = new StringBuilder();
@@ -600,107 +598,10 @@ public sealed partial class SourcePages(IHttpClientFactory clients, TimeProvider
                 : [],
         };
 
-    private async Task<FoundPages> UltimateGuitarAsync(
-        string artist,
-        string title,
-        CancellationToken ct
-    )
-    {
-        var search =
-            $"https://www.ultimate-guitar.com/search.php?search_type=title&value={Uri.EscapeDataString($"{artist} {title}")}";
-
-        return await GetAsync(search, ct) is { } page
-            ? UltimateGuitarFound(page, artist, title)
-            : new([], []);
-    }
-
-    /// <summary>The song's most-voted chord charts, and every tab of it that states a key.</summary>
-    internal static IReadOnlyList<FetchedPage> UltimateGuitarPages(
-        string page,
-        string artist,
-        string title
-    ) => UltimateGuitarFound(page, artist, title).Pages;
-
-    internal static FoundPages UltimateGuitarFound(string page, string artist, string title)
-    {
-        if (
-            UltimateGuitarStore.Match(page).Groups["Json"] is not { Success: true, Value: var json }
-        )
-            return new([], []);
-
-        UltimateGuitarStoreDto? store;
-
-        try
-        {
-            store = JsonSerializer.Deserialize(
-                WebUtility.HtmlDecode(json),
-                SourcePagesJsonContext.Default.UltimateGuitarStoreDto
-            );
-        }
-        catch (JsonException)
-        {
-            return new([], []);
-        }
-
-        var results = (store?.Store?.Page?.Data?.Results ?? [])
-            .Where(tab => tab is { TabUrl.Length: > 0 })
-            .ToList();
-        var thisSong = results
-            .Where(tab =>
-                tab is { ArtistName: { } tabArtist, SongName: { } song }
-                && Slug(tabArtist) == Slug(artist)
-                && Slug(song) == Slug(title)
-            )
-            .ToList();
-        var usable = thisSong
-            .Where(tab => tab.Type is "Chords" || tab is { TonalityName.Length: > 0 })
-            .OrderByDescending(tab => tab.TonalityName is { Length: > 0 })
-            .ThenByDescending(tab => tab.Votes ?? 0)
-            .ToList();
-        var taken = usable.Take(UltimateGuitarTabs).ToList();
-
-        return new(
-            [
-                .. taken.Select(tab => new FetchedPage
-                {
-                    Site = "Ultimate Guitar",
-                    Url = tab.TabUrl!,
-                    Heading = $"{tab.SongName} by {tab.ArtistName}",
-                    Arrangement = tab.Type,
-                    Keys = tab.TonalityName is { Length: > 0 } key
-                        ? [new PageKey(key, null, null)]
-                        : [],
-                    Note = tab.Rating is { } rating
-                        ? string.Create(
-                            CultureInfo.InvariantCulture,
-                            $"rated {rating:0.0} by {tab.Votes ?? 0}"
-                        )
-                        : null,
-                }),
-            ],
-            []
-        )
-        {
-            Passed =
-            [
-                .. results
-                    .Except(taken)
-                    .Select(tab => new PassedPage(
-                        tab.TabUrl!,
-                        tab.ArtistName,
-                        tab.SongName,
-                        !thisSong.Contains(tab) ? "another artist or title"
-                            : usable.Contains(tab) ? $"past the {UltimateGuitarTabs} tabs read"
-                            : "no chords and no key stated"
-                    )),
-            ],
-        };
-    }
-
     public async Task<PageFetch> FetchPageAsync(string address, CancellationToken ct = default)
     {
         if (CountedAddress(address) is not PageAddress.Counted(var site, var url))
-            return new PageFetch.Refused(RefusalFor(address));
+            return new PageFetch.Refused(Refusal);
 
         try
         {
@@ -753,10 +654,8 @@ public sealed partial class SourcePages(IHttpClientFactory clients, TimeProvider
     private static string Canonical(string segment) =>
         Uri.EscapeDataString(Uri.UnescapeDataString(segment));
 
-    private static string RefusalFor(string address) =>
-        UltimateGuitarAddress.IsMatch(address.Trim())
-            ? "Ultimate Guitar pages are shown but never counted, so one cannot be added."
-            : "Only a Hooktheory TheoryTab (hooktheory.com/theorytab/view/artist/song) or a Musicnotes product page (musicnotes.com/sheetmusic/artist/title/MN…) can be added.";
+    private const string Refusal =
+        "Only a Hooktheory TheoryTab (hooktheory.com/theorytab/view/artist/song) or a Musicnotes product page (musicnotes.com/sheetmusic/artist/title/MNâ€¦) can be added.";
 
     /// <summary>The page, or null for a page that is not there.</summary>
     private async Task<string?> GetAsync(string url, CancellationToken ct)
@@ -797,9 +696,6 @@ public sealed partial class SourcePages(IHttpClientFactory clients, TimeProvider
     )]
     private static partial Regex MusicnotesAddress { get; }
 
-    [GeneratedRegex(@"^https?://([a-z]+\.)?ultimate-guitar\.com/", RegexOptions.IgnoreCase)]
-    private static partial Regex UltimateGuitarAddress { get; }
-
     [GeneratedRegex(@"/sheetmusic/(?<Artist>[^""/]+)/(?<Title>[^""/]+)/MN\d+")]
     private static partial Regex MusicnotesLink { get; }
 
@@ -815,16 +711,13 @@ public sealed partial class SourcePages(IHttpClientFactory clients, TimeProvider
     [GeneratedRegex(@"""scoring"":""(?<Scoring>[^""]+)""")]
     private static partial Regex MusicnotesScoring { get; }
 
-    [GeneratedRegex(@"class=""js-store"" data-content=""(?<Json>[^""]*)""")]
-    private static partial Regex UltimateGuitarStore { get; }
-
     [GeneratedRegex(@"<title>(?<Title>[^<]*)</title>")]
     private static partial Regex TitleTag { get; }
 
     [GeneratedRegex(@"[^a-z0-9]+")]
     private static partial Regex NotSlug { get; }
 
-    [GeneratedRegex(@"['’]")]
+    [GeneratedRegex(@"['â€™]")]
     private static partial Regex Apostrophes { get; }
 
     [GeneratedRegex(@"(?<=\b[a-z])\.")]
@@ -971,32 +864,6 @@ public sealed record FetchedPage
 
 /// <summary>A key as the page writes it, with the section it covers where the page says.</summary>
 public sealed record PageKey(string Key, string? Section, double? Tempo);
-
-internal sealed record UltimateGuitarStoreDto
-{
-    public StoreDto? Store { get; init; }
-
-    internal sealed record StoreDto(PageDto? Page);
-
-    internal sealed record PageDto(DataDto? Data);
-
-    internal sealed record DataDto(IReadOnlyList<TabDto>? Results);
-
-    internal sealed record TabDto
-    {
-        public string? SongName { get; init; }
-        public string? ArtistName { get; init; }
-        public string? Type { get; init; }
-        public string? TonalityName { get; init; }
-        public double? Rating { get; init; }
-        public int? Votes { get; init; }
-        public string? TabUrl { get; init; }
-    }
-}
-
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
-[JsonSerializable(typeof(UltimateGuitarStoreDto))]
-internal sealed partial class SourcePagesJsonContext : JsonSerializerContext { }
 
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,

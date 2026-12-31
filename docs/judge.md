@@ -53,7 +53,10 @@ and puts what it finds in the work order:
 |---|---|---|
 | Hooktheory | the TheoryTab at `theorytab/view/<artist>/<title>`, then up to three more the site's search files under the artist and title; each section's score from the site's API | each section's key, mode, tempo and Roman numerals; the contributors and how much of the synced video the sections span; from each score, its key changes. A section that changes key shows its chords by name, read by the key in force, since the page's numerals stay in the section's first key |
 | Musicnotes | the search, then the first product filed under the artist and title themselves | the Original Published Key and the arrangement |
-| Ultimate Guitar | the search | up to three of the song's tabs: those that state a key, then the most-voted chord charts |
+
+Ultimate Guitar is never requested, by crateside or by the judge: its terms do not allow automated
+reading ([ADR 0134](adr/0134-ultimate-guitar-is-not-read.md)). Pages read before that are kept and
+still shown.
 
 A page that is not there, or a site that cannot be reached, is listed as such. The lookup is made
 once per track, with the user agent `crateside/1.0`, and kept as `sources.json` beside the

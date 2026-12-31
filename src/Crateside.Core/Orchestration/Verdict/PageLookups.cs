@@ -19,7 +19,7 @@ public sealed class PageLookups(
     /// <summary>What the judge writes for an artist it was not given; never a name to look up.</summary>
     private const string UnnamedArtist = "Unknown artist";
 
-    private static readonly string[] SiteNames = ["Hooktheory", "Musicnotes", "Ultimate Guitar"];
+    private static readonly string[] SiteNames = ["Hooktheory", "Musicnotes"];
 
     private readonly HashSet<string> _retried = [];
 
@@ -84,8 +84,10 @@ public sealed class PageLookups(
             return _retried.Add(key);
     }
 
+    /// <summary>Only a site still looked up is tried again: an older kept lookup may name one that no longer is (ADR 0134).</summary>
     private static bool MayBeRetried(SiteLookup lookup) =>
-        lookup.Status is LookupStatus.Unreachable or LookupStatus.NotLookedUp;
+        lookup.Status is LookupStatus.Unreachable or LookupStatus.NotLookedUp
+        && SiteNames.Contains(lookup.Site);
 
     private async Task<IReadOnlyList<SiteLookup>> FetchAllAsync(
         WorkOrder order,

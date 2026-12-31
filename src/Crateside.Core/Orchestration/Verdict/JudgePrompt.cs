@@ -113,6 +113,9 @@ public sealed class JudgePrompt(WorkingSet workingSet, IOptions<JudgeOptions> op
     /// <summary>The fetched pages, for the judge to accept or reject as this recording.</summary>
     internal static IEnumerable<string> PagesLines(IReadOnlyList<SiteLookup> lookups)
     {
+        // A kept lookup may hold Ultimate Guitar pages; the judge is not handed their addresses (ADR 0134).
+        lookups = [.. lookups.Where(lookup => lookup.Site is not "Ultimate Guitar")];
+
         if (lookups is [])
             yield break;
 

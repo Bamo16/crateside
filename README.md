@@ -62,8 +62,8 @@ nothing is outstanding. Separation (GPU) and judging (paid tokens) can be paused
    its tags ([ADR 0077](docs/adr/0077-a-track-that-is-not-on-youtube-is-keyed-by-its-source-and-named-from-its-tags.md)).
 2. **Download** through [StemForge](https://github.com/Bamo16/StemForge)'s `stemforge-cli`,
    noting whether YouTube served its Premium-quality format.
-3. **Detect** the key with three detectors, and look the song up on Hooktheory, Musicnotes and
-   Ultimate Guitar ([below](#how-a-key-is-judged)).
+3. **Detect** the key with three detectors, and look the song up on Hooktheory and Musicnotes
+   ([below](#how-a-key-is-judged)).
 4. **Decide** the key: crateside's own rules where the detectors and the pages agree; otherwise an
    LLM agent weighs the evidence into one verdict with a confidence, or withholds one; with no
    judge set up, the track waits for you to pick its key on its page. Every verdict goes into a
@@ -115,9 +115,8 @@ read off one detector.
   Two backers run in-process on the CPU: [madmom](https://github.com/CPJKU/madmom)'s key CNN as an
   ONNX model, and a port of [Essentia](https://essentia.upf.edu/)'s `edma` key profile.
 - **Human-transcribed chords.** Before judging, crateside looks the song up on
-  [Hooktheory](https://www.hooktheory.com/) (TheoryTab sections with their key, mode and chords),
-  [Musicnotes](https://www.musicnotes.com/) (the Original Published Key) and
-  [Ultimate Guitar](https://www.ultimate-guitar.com/) (chord charts), and hands the agent what it
+  [Hooktheory](https://www.hooktheory.com/) (TheoryTab sections with their key, mode and chords) and
+  [Musicnotes](https://www.musicnotes.com/) (the Original Published Key), and hands the agent what it
   found. The agent may search further. Sites that publish a machine-detected key (Tunebat and the
   like) are not counted as sources.
 - **Rules first.** Where at least two detectors name a key and every Hooktheory or Musicnotes page
@@ -253,7 +252,7 @@ those are absent.
   [NoMercy's ffmpeg](https://github.com/NoMercy-Entertainment/nomercy-ffmpeg), which carries them.
 - madmom's key model is by Filip Korzeniowski and Gerhard Widmer
   ([madmom_models](https://github.com/CPJKU/madmom_models)); the `edma` profile is Essentia's.
-- Hooktheory, Musicnotes and Ultimate Guitar are read for the human sources; MusicBrainz, Deezer and
+- Hooktheory and Musicnotes are read for the human sources; MusicBrainz, Deezer and
   the iTunes Search API for genre; ListenBrainz, Wikidata and Wikimedia's pageview counts for familiarity.
 
 ## License

@@ -49,7 +49,7 @@
                 <input id="add-page" type="url" placeholder="https://www.hooktheory.com/theorytab/view/artist/song" @bind="_address" @bind:event="oninput" />
                 <button class="outline" type="submit" disabled="@(_working || _address.Trim().Length is 0)">Add and count it</button>
             </form>
-            <p class="hint">A Hooktheory TheoryTab or a Musicnotes product page. Ultimate Guitar is never counted.</p>
+            <p class="hint">A Hooktheory TheoryTab or a Musicnotes product page.</p>
 
             @if (_message is { } message)
             {

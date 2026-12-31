@@ -1093,16 +1093,42 @@ public sealed class VerdictRunnerTests : IDisposable
             Sessions.Requests[0].StandardInput
         );
         Assert.Contains("- Musicnotes: nothing found", Sessions.Requests[0].StandardInput);
-        Assert.Contains(
-            "- Ultimate Guitar: not reached (timed out)",
-            Sessions.Requests[0].StandardInput
+        // A kept lookup may still name it; the judge is not told of it and may not fetch it (ADR 0134).
+        Assert.DoesNotContain("Ultimate Guitar", Sessions.Requests[0].StandardInput);
+        Assert.Equal(
+            "WebFetch(domain:ultimate-guitar.com)",
+            After(Sessions.Requests[0], "--disallowed-tools")
         );
+    }
+
+    [Theory]
+    [InlineData("Unreachable")]
+    [InlineData("NotLookedUp")]
+    public async Task A_kept_answer_from_a_site_no_longer_read_is_not_looked_up_again(string status)
+    {
+        GiveEvidence();
+        var folder = Set.Prepare(TrackKey);
+        File.WriteAllText(
+            Path.Combine(folder, PageLookups.SourcesFileName),
+            $$"""
+            [{"site":"Hooktheory","status":"NotFound","pages":[]},
+             {"site":"Musicnotes","status":"NotFound","pages":[]},
+             {"site":"Ultimate Guitar","status":"{{status}}","pages":[]}]
+            """
+        );
+        var lookups = new PageLookups(Pages, Set, Ledger, Names);
+
+        var found = await lookups.LookUpAsync(Order(), TestContext.Current.CancellationToken);
+
+        Assert.Empty(Pages.Asked);
+        Assert.Equal(3, found.Count);
     }
 
     [Fact]
     public async Task Pages_are_read_from_beside_the_evidence_and_an_unreached_site_is_tried_once_more_by_the_judge()
     {
         GiveEvidence();
+        Pages.WithMusicnotesDown = true;
         Session(writes: null);
         Session(writes: null);
         await RunAsync();
@@ -1350,6 +1376,9 @@ public sealed class VerdictRunnerTests : IDisposable
         /// <summary>A Musicnotes page stating a key other than the verdict's.</summary>
         public bool WithDissentingPage { get; set; }
 
+        /// <summary>Musicnotes does not answer.</summary>
+        public bool WithMusicnotesDown { get; set; }
+
         /// <summary>The tab parsed at the page the verdict cites.</summary>
         public HooktheoryTab? Tab { get; set; }
 
@@ -1406,7 +1435,11 @@ public sealed class VerdictRunnerTests : IDisposable
                             },
                         ]
                     )
-                    : new("Musicnotes", LookupStatus.NotFound, []),
+                    : new(
+                        "Musicnotes",
+                        WithMusicnotesDown ? LookupStatus.Unreachable : LookupStatus.NotFound,
+                        []
+                    ),
                 new("Ultimate Guitar", LookupStatus.Unreachable, []) { Error = "timed out" },
             ]);
         }

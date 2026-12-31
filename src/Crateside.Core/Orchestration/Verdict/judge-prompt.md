@@ -35,11 +35,12 @@ The trusted sites, with the `kind` to record:
 
 - **Hooktheory** (`authoritative`). A TheoryTab analyzes sections, and its key covers only those. Record them in the source's `sections`.
 - **Musicnotes** (`authoritative` for the Original Published Key; `corroborating` for a transposed arrangement).
-- **Ultimate Guitar** (`corroborating`).
 - A **music-theory analysis** that argues from cadence or mode (`authoritative`), or only asserts (`corroborating`). A mode other than plain major or minor needs a source like this, or harmony that shows it.
 - **Chordify, ChordU** (`chord_recognizer`): their chords are evidence; their key is a machine's guess.
 
 The work order may carry pages crateside found on these sites by artist and title, already read: each key and the section it covers is the page's own. Whether a page is this recording is your call; a remix, cover, live version or another song of the same name can sit in another key, and a tempo far from the track's is a sign. Search beyond them when they are missing, wrong or not enough.
+
+Never open a page on ultimate-guitar.com, and take nothing from what a search result says about one: its terms do not allow automated reading.
 
 Anything else, read the page itself: a search snippet can give one section's key as the song's. Record only what a page you opened says.
 

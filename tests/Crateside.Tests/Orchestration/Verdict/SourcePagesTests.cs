@@ -296,27 +296,6 @@ public sealed class SourcePagesTests
         Assert.Equal("E Minor", Assert.Single(page.Keys).Key);
     }
 
-    [Fact]
-    public void Ultimate_guitar_keeps_the_songs_tabs_that_state_a_key_then_its_most_voted_chords()
-    {
-        var pages = SourcePages.UltimateGuitarPages(
-            Fixture("ultimate-guitar-owner-of-a-lonely-heart.html"),
-            "Yes",
-            "Owner of a Lonely Heart"
-        );
-
-        Assert.Equal(
-            [
-                "https://tabs.ultimate-guitar.com/tab/yes/owner-of-a-lonely-heart-official-2380805",
-                "https://tabs.ultimate-guitar.com/tab/yes/owner-of-a-lonely-heart-guitar-pro-2585739",
-                "https://tabs.ultimate-guitar.com/tab/yes/owner-of-a-lonely-heart-chords-410188",
-            ],
-            pages.Select(page => page.Url)
-        );
-        Assert.Equal("Am", Assert.Single(pages[0].Keys).Key);
-        Assert.Empty(pages[2].Keys);
-    }
-
     [Theory]
     [InlineData("Beyoncé", "beyonce")]
     [InlineData("Don't Stop Me Now", "dont-stop-me-now")]
@@ -338,7 +317,6 @@ public sealed class SourcePagesTests
                 ["www.hooktheory.com"] = null,
                 ["www.musicnotes.com/search"] = Fixture("musicnotes-search-around-the-world.html"),
                 ["www.musicnotes.com/sheetmusic"] = Fixture("musicnotes-around-the-world.html"),
-                ["www.ultimate-guitar.com"] = "<html>no store</html>",
             }
         );
 
@@ -347,7 +325,7 @@ public sealed class SourcePagesTests
         ).FetchAsync("Daft Punk", "Around the World", TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            [LookupStatus.NotFound, LookupStatus.Found, LookupStatus.NotFound],
+            [LookupStatus.NotFound, LookupStatus.Found],
             lookups.Select(lookup => lookup.Status)
         );
         Assert.Equal(
@@ -356,7 +334,6 @@ public sealed class SourcePagesTests
                 "www.hooktheory.com",
                 "www.musicnotes.com",
                 "www.musicnotes.com",
-                "www.ultimate-guitar.com",
             ],
             handler.Requests.Select(uri => uri.Host).Order()
         );

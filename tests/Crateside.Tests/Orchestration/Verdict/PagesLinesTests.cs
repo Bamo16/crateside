@@ -108,6 +108,27 @@ public sealed class PagesLinesTests
     }
 
     [Fact]
+    public void A_recorded_Ultimate_Guitar_page_is_not_handed_to_the_judge()
+    {
+        var lines = JudgePrompt.PagesLines([
+            new SiteLookup(
+                "Ultimate Guitar",
+                LookupStatus.Found,
+                [
+                    new FetchedPage
+                    {
+                        Site = "Ultimate Guitar",
+                        Url = "https://tabs.ultimate-guitar.com/tab/a/b-1",
+                        Keys = [new PageKey("F major", null, null)],
+                    },
+                ]
+            ),
+        ]);
+
+        Assert.Empty(lines);
+    }
+
+    [Fact]
     public void A_candidate_is_shown_to_the_judge_as_unconfirmed_and_not_evidence()
     {
         var lines = JudgePrompt.PagesLines([

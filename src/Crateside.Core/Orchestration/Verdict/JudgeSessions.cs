@@ -45,6 +45,10 @@ public sealed class JudgeSessions(
                     string.Join(',', Tools),
                     "--allowed-tools",
                     .. Tools,
+                    // Its terms do not allow automated reading (ADR 0134).
+                    "--disallowed-tools",
+                    "WebFetch(domain:ultimate-guitar.com)",
+                    "WebFetch(domain:*.ultimate-guitar.com)",
                     "--permission-mode",
                     "acceptEdits",
                     "--strict-mcp-config",

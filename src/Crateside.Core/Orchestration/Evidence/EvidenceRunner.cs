@@ -79,7 +79,7 @@ public sealed class EvidenceRunner(
         };
     }
 
-    /// <summary>What the sites gave, in a line for the activity feed: <c>pages: Hooktheory 1, Musicnotes none, Ultimate Guitar not reached</c>.</summary>
+    /// <summary>What the sites gave, in a line for the activity feed: <c>pages: Hooktheory 1, Musicnotes not reached</c>.</summary>
     internal static string PagesSummary(IReadOnlyList<SiteLookup> lookups) =>
         lookups is []
             ? string.Empty
