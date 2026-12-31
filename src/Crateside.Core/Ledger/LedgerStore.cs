@@ -699,7 +699,7 @@ public sealed class LedgerStore : IDisposable
             var temporary = $"{path}.tmp";
 
             File.WriteAllLines(temporary, lines);
-            File.Move(temporary, path, overwrite: true);
+            HeldFile.Replace(temporary, path);
         }
     }
 
