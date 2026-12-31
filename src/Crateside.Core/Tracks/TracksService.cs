@@ -80,6 +80,10 @@ public sealed class TracksService : IDisposable
     /// <summary>The rows as last built, or null before the first read.</summary>
     public TracksView? Current { get; private set; }
 
+    /// <summary>The keys that are tracks of their own, as the rows were last built; none before the first read.</summary>
+    public IReadOnlySet<string> Keys =>
+        (Current?.Rows ?? []).Select(row => row.TrackKey).ToHashSet(StringComparer.Ordinal);
+
     /// <summary>When the rows were last rebuilt, whether or not that rebuild succeeded.</summary>
     public DateTimeOffset? LastReadAt { get; private set; }
 

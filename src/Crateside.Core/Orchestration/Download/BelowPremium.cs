@@ -104,16 +104,7 @@ public sealed class BelowPremium(
             .SelectMany(track => track.Plan?.AddedSources ?? [])
             .Select(source => source.TrackKey)
             .ToHashSet(StringComparer.Ordinal);
-        var swappedTo = stated
-            .Select(track =>
-                (
-                    track.TrackKey,
-                    Upload: YouTubeUrl.TryGetVideoId(track.SourceUrl, out var id) ? id : null
-                )
-            )
-            .Where(track => track.Upload is not null && track.Upload != track.TrackKey)
-            .GroupBy(track => track.Upload!, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.First().TrackKey);
+        var swappedTo = instructions.SwappedTo();
         var held = Held();
 
         return

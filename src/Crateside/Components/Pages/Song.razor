@@ -8,10 +8,12 @@
 @using Crateside.Core.Tempo
 @using Crateside.Core.Tracks
 @using Crateside.Core.Warps
+@using Crateside.Core.WorkLists
 @using Microsoft.Extensions.Options
 @inject StemWarpReader Warps
 @inject TrackDetailsReader Details
 @inject TracksService Tracks
+@inject TrackInstructionStore Instructions
 @inject IServiceProvider Services
 @inject NavigationManager Navigation
 @inject BarJudging Judging
@@ -457,10 +459,33 @@
         catch (OperationCanceledException) { }
     }
 
-    protected override void OnParametersSet() => Read();
+    protected override void OnParametersSet()
+    {
+        Read();
+        GoToOwner();
+    }
+
+    // An upload a track was swapped to, or a source added to one, has no page of its own: its track's answers for it.
+    private bool GoToOwner()
+    {
+        if (
+            _row is not null
+            || Tracks.Current is null
+            || !Instructions.UploadOwners().TryGetValue(TrackKey, out var owner)
+        )
+            return false;
+
+        Navigation.NavigateTo($"song/{Uri.EscapeDataString(owner)}", replace: true);
+
+        return true;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // The rows may have arrived only after the page was drawn.
+        if (GoToOwner())
+            return;
+
         if (_row is null || _remembered == TrackKey)
             return;
 

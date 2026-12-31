@@ -111,11 +111,38 @@ public sealed class JobStore(CratesidePaths paths, TimeProvider? time = null, St
     }
 
     /// <summary>Every recorded change to one track's jobs, oldest first, read off disk.</summary>
-    public IReadOnlyList<JobUpdate> History(string trackKey) =>
+    /// <param name="owners">The tracks uploads belong to, so that lines recorded under one are the track's too.</param>
+    public IReadOnlyList<JobUpdate> History(
+        string trackKey,
+        IReadOnlyDictionary<string, string>? owners = null,
+        IReadOnlySet<string>? tracks = null
+    ) =>
         [
-            .. ReadUpdates()
+            .. UnderTracks(ReadUpdates(), owners, tracks)
                 .Where(update => update.TrackKey.Equals(trackKey, StringComparison.Ordinal)),
         ];
+
+    /// <summary>
+    /// The lines with any recorded under an upload's ID given to the track the upload belongs to,
+    /// as they are read; the file stays as written. An ID that is a track of its own keeps its lines.
+    /// </summary>
+    public static IEnumerable<JobUpdate> UnderTracks(
+        IEnumerable<JobUpdate> updates,
+        IReadOnlyDictionary<string, string>? owners,
+        IReadOnlySet<string>? tracks = null
+    ) =>
+        owners is null or { Count: 0 }
+            ? updates
+            : updates.Select(update =>
+                owners.TryGetValue(update.TrackKey, out var owner)
+                && tracks?.Contains(update.TrackKey) is not true
+                    ? update with
+                    {
+                        TrackKey = owner,
+                        Id = IdFor(owner, update.Stage),
+                    }
+                    : update
+            );
 
     /// <summary>Every recorded change to every job, oldest first, read off disk.</summary>
     public IReadOnlyList<JobUpdate> Updates() => ReadUpdates();

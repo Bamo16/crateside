@@ -89,6 +89,23 @@ public sealed class FirstDrawTests : IDisposable
         Assert.Contains("Synthetic Song</h1>", html);
     }
 
+    [Fact]
+    public async Task The_page_of_an_upload_a_track_was_swapped_to_goes_to_the_track()
+    {
+        const string upload = "-swappedUp1";
+        var address = new Address();
+
+        await DrawAsync<Song>(
+            new HeldTracks([new TrackRow { TrackKey = Track, Title = "Synthetic Song" }]),
+            upload,
+            address,
+            instructions =>
+                instructions.SetSourceUrl(Track, $"https://music.youtube.com/watch?v={upload}")
+        );
+
+        Assert.Equal($"song/{Track}", address.Went);
+    }
+
     private async Task<string> DrawAsync<TPage>(
         HeldTracks tracks,
         string? trackKey = null,

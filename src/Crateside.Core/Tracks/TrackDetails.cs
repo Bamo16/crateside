@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Crateside.Core.Ledger;
 using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Verdict;
+using Crateside.Core.WorkLists;
 
 namespace Crateside.Core.Tracks;
 
@@ -42,7 +43,8 @@ public sealed class TrackDetailsReader(
     StemDetailsReader stems,
     FiledRecordsReader records,
     PageChoiceStore choices,
-    EvidenceBeforeRun? beforeRun = null
+    EvidenceBeforeRun? beforeRun = null,
+    TrackInstructionStore? instructions = null
 )
 {
     /// <summary>The row from the rows as last built, and the evidence of its song, else of the video ID's, else what the Evidence stage left before any run.</summary>
@@ -93,7 +95,8 @@ public sealed class TrackDetailsReader(
             Evidence = evidence,
             Jobs =
             [
-                .. jobs.Updates()
+                .. JobStore
+                    .UnderTracks(jobs.Updates(), instructions?.UploadOwners(), tracks.Keys)
                     .Where(update => uploads.Contains(update.TrackKey))
                     .Select(update => update with { Summary = update.SummaryText }),
             ],

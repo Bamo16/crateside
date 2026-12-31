@@ -2,7 +2,10 @@
 @using System.Text
 @using Crateside.Core.Orchestration.Jobs
 @using Crateside.Core.Tracks
+@using Crateside.Core.WorkLists
 @inject JobStore Jobs
+@inject TrackInstructionStore Instructions
+@inject TracksService Tracks
 @inject DeletionLog Deletions
 @inject ActionLog Actions
 @inject StageNotes Notes
@@ -82,7 +85,7 @@
         var uploads = Row.Facts.Uploads.ToHashSet(StringComparer.Ordinal);
 
         _rows = TrackActivity.Build(
-            Jobs.History(Row.TrackKey),
+            Jobs.History(Row.TrackKey, Instructions.UploadOwners(), Tracks.Keys),
             Deletions.All().Where(deletion => deletion.TrackKey is { } id && uploads.Contains(id)),
             Actions.For(Row.TrackKey),
             Notes.For(uploads)

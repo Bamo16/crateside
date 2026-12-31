@@ -1,5 +1,7 @@
 using System.Globalization;
 using Crateside.Core.Ledger;
+using Crateside.Core.Tracks;
+using Crateside.Core.WorkLists;
 
 namespace Crateside.Core.Orchestration.Verdict;
 
@@ -9,7 +11,9 @@ public sealed class VerdictByRules(
     WorkingSet workingSet,
     SourceIndex sources,
     PageLookups lookups,
-    TimeProvider time
+    TimeProvider time,
+    TrackInstructionStore? instructions = null,
+    TracksService? tracks = null
 )
 {
     /// <summary>The recorded ruling, or null when the rules leave the track open.</summary>
@@ -79,9 +83,15 @@ public sealed class VerdictByRules(
                     Evidence: { } evidence
                 } run
             || !store.Read().TryGetLatestBySong(song, out var latest)
-            || latest.SourceTrackKey is not { } trackKey
+            || latest.SourceTrackKey is not { } upload
         )
             return null;
+
+        // The run names the upload it read; the track, its page choices and its Activity are under the track's own key.
+        // An upload that is also a track of its own stays its own.
+        var trackKey = tracks?.Keys.Contains(upload) is true
+            ? upload
+            : instructions?.SwappedTo().GetValueOrDefault(upload) ?? upload;
 
         if (
             !VerdictRules.TryRule(

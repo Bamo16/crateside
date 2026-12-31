@@ -36,6 +36,7 @@
 @inject CachedPlaylist Playlist
 @inject IntakeStore Intake
 @inject JobStore Jobs
+@inject TrackInstructionStore Instructions
 @inject DrainControl Separation
 @inject VerdictControl Judging
 @inject SpendDown Spend
@@ -803,7 +804,14 @@
     private void Follow()
     {
         _rows = Tracks.Current?.Rows ?? [];
-        var updates = Jobs.Updates();
+        IReadOnlyList<JobUpdate> updates =
+        [
+            .. JobStore.UnderTracks(
+                Jobs.Updates(),
+                Instructions.UploadOwners(),
+                Tracks.Keys
+            ),
+        ];
         _history = JobHistory.From(updates, DateTimeOffset.Now);
         _feed = ActivityFeed.From(updates);
         _tiles =

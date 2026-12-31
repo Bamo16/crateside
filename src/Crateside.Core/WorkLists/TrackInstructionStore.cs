@@ -20,6 +20,34 @@ public sealed class TrackInstructionStore(LedgerStore ledger)
             return [.. (_cached ??= Load()).Values];
     }
 
+    /// <summary>The track each upload a swap cut a track from belongs to, by the upload's video ID.</summary>
+    public IReadOnlyDictionary<string, string> SwappedTo()
+    {
+        var owners = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var track in Read())
+            if (
+                YouTubeUrl.TryGetVideoId(track.SourceUrl, out var upload)
+                && upload != track.TrackKey
+            )
+                owners.TryAdd(upload, track.TrackKey);
+
+        return owners;
+    }
+
+    /// <summary>The track each upload that stands for no track of its own belongs to: one a swap cut a track from, or a source added to it.</summary>
+    public IReadOnlyDictionary<string, string> UploadOwners()
+    {
+        var owners = new Dictionary<string, string>(SwappedTo(), StringComparer.Ordinal);
+
+        foreach (var track in Read())
+        foreach (var source in track.Plan?.AddedSources ?? [])
+            if (source.TrackKey != track.TrackKey)
+                owners.TryAdd(source.TrackKey, track.TrackKey);
+
+        return owners;
+    }
+
     /// <summary>
     /// The uploads this track's own stems were cut from: its playlist key, then the upload a swap
     /// cut them from, whose tags name it rather than the playlist's key (#268).
