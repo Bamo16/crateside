@@ -207,6 +207,8 @@ public sealed partial class BeatReader
         && (entry.Build is null || entry.Build.IsOlderThan(pinned));
 
     /// <summary>The last <see cref="ToRead"/> pass's files: those it leaves alone, and those it reads; null until the pinned build is known and a pass has run.</summary>
+    public BuildCounts? CountedLast { get; private set; }
+
     public BuildCounts? BuildCounts()
     {
         if (_build is null || _considered is not { } files)
@@ -214,7 +216,7 @@ public sealed partial class BeatReader
 
         var behind = ToRead(files).Count();
 
-        return new BuildCounts(files.Count - behind, behind);
+        return CountedLast = new BuildCounts(files.Count - behind, behind);
     }
 
     /// <summary>Carries a reading to where its file was moved, since the audio itself is unchanged.</summary>

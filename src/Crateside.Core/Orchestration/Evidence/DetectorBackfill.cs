@@ -118,6 +118,9 @@ public sealed class DetectorBackfill(
     }
 
     /// <summary>The latest runs' evidence read on keydetect's pinned build, behind it with a source to re-read, and behind it with none; null while the pinned build is unknown.</summary>
+    /// <summary>The counts as last taken, for a page to draw while they are taken again.</summary>
+    public BuildCounts? CountedLast { get; private set; }
+
     public async Task<BuildCounts?> BuildCountsAsync(CancellationToken ct = default)
     {
         if (await detectors.KeydetectSha256Async(ct) is not { } current)
@@ -127,14 +130,18 @@ public sealed class DetectorBackfill(
         var stale = held.Where(run => IsStale(run.Value, current)).Select(run => run.Key).ToList();
 
         if (stale.Count is 0)
-            return new BuildCounts(held.Count, 0);
+            return CountedLast = new BuildCounts(held.Count, 0);
 
         var readable = SourcesOnDisk()
             .Select(found => found.Song)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var behind = stale.Count(readable.Contains);
 
-        return new BuildCounts(held.Count - stale.Count, behind, stale.Count - behind);
+        return CountedLast = new BuildCounts(
+            held.Count - stale.Count,
+            behind,
+            stale.Count - behind
+        );
     }
 
     /// <summary>Each judged song's sources on disk, by song name: the working set's download before a kept sample.</summary>

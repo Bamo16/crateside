@@ -264,7 +264,11 @@
     private BuildCounts? _beatdetect;
     private DateTimeOffset _countedAt;
 
-    protected override async Task OnParametersSetAsync()
+    protected override void OnInitialized() =>
+        (_keydetect, _beatdetect) = (DetectorReads.CountedLast, Beats.CountedLast);
+
+    // Counted after the draw, which prerendering never reaches: the count walks the library.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (DateTimeOffset.UtcNow - _countedAt < CountsEvery)
             return;
@@ -277,6 +281,7 @@
 
             return (await DetectorReads.BuildCountsAsync(), Beats.BuildCounts());
         });
+        StateHasChanged();
     }
 
     /// <summary>One filter's stored readings, on its pinned build and behind it (ADR 0108).</summary>
