@@ -25,6 +25,8 @@ public sealed class JobStore(CratesidePaths paths, TimeProvider? time = null, St
     /// <summary>Where the file lives, for diagnostics and for tests to assert against.</summary>
     public string Path { get; } = paths.JobsFile;
 
+    private readonly JobLogReader _log = new(paths.JobsFile);
+
     /// <summary>Every job crateside knows about, most recently updated first.</summary>
     public IReadOnlyList<TrackJob> All()
     {
@@ -110,7 +112,7 @@ public sealed class JobStore(CratesidePaths paths, TimeProvider? time = null, St
         return job;
     }
 
-    /// <summary>Every recorded change to one track's jobs, oldest first, read off disk.</summary>
+    /// <summary>Every recorded change to one track's jobs, oldest first, as the file holds them.</summary>
     /// <param name="owners">The tracks uploads belong to, so that lines recorded under one are the track's too.</param>
     public IReadOnlyList<JobUpdate> History(
         string trackKey,
@@ -144,14 +146,17 @@ public sealed class JobStore(CratesidePaths paths, TimeProvider? time = null, St
                     : update
             );
 
-    /// <summary>Every recorded change to every job, oldest first, read off disk.</summary>
+    /// <summary>Every recorded change to every job, oldest first, as the file holds them.</summary>
     public IReadOnlyList<JobUpdate> Updates() => ReadUpdates();
 
     /// <summary>Drops the in-memory projection so the next read comes off disk again.</summary>
     public void Invalidate()
     {
         lock (_gate)
+        {
             _cached = null;
+            _log.Forget();
+        }
     }
 
     private static string IdFor(string trackKey, JobStage stage) => $"{trackKey}:{stage}";
@@ -204,51 +209,7 @@ public sealed class JobStore(CratesidePaths paths, TimeProvider? time = null, St
         return jobs;
     }
 
-    private List<JobUpdate> ReadUpdates()
-    {
-        List<JobUpdate> updates = [];
-
-        if (!File.Exists(Path))
-            return updates;
-
-        try
-        {
-            using var stream = new FileStream(
-                Path,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.ReadWrite | FileShare.Delete
-            );
-            using var reader = new StreamReader(stream);
-
-            while (reader.ReadLine() is { } line)
-            {
-                if (line.AsSpan().IsWhiteSpace())
-                    continue;
-
-                // A half-written trailing line is expected, not exceptional.
-                JobUpdate? update;
-
-                try
-                {
-                    update = JsonSerializer.Deserialize(line, JobsJsonContext.Default.JobUpdate);
-                }
-                catch (JsonException)
-                {
-                    continue;
-                }
-
-                if (update is { Id.Length: > 0 })
-                    updates.Add(update);
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // An unreadable store must not take the app down with it.
-        }
-
-        return updates;
-    }
+    private List<JobUpdate> ReadUpdates() => _log.Read();
 
     private void Append(JobUpdate update)
     {
