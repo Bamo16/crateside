@@ -945,6 +945,7 @@
     private BarForm? _form;
     private int? _openWindow;
     private ElementReference _section;
+    private bool _left;
     private IJSObjectReference? _drag;
     private IJSObjectReference? _engine;
     private DotNetObjectReference<WarpView>? _self;
@@ -1380,6 +1381,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        _left = true;
         Judging.Changed -= OnJudgingChanged;
         _poll?.Dispose();
         _self?.Dispose();
@@ -1400,9 +1402,21 @@
         catch (TaskCanceledException) { }
     }
 
+    private static async Task EndAsync(IJSObjectReference? watch)
+    {
+        try
+        {
+            if (watch is not null)
+                await watch.InvokeVoidAsync("dispose");
+        }
+        // The circuit is already gone when the page is closed.
+        catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_section.Id is null)
+        if (_section.Id is null || _left)
             return;
 
         try
@@ -1411,16 +1425,33 @@
             {
                 _self = DotNetObjectReference.Create(this);
 
-                var module = await Js.InvokeAsync<IJSObjectReference>("import", "./Components/WarpView.razor.js");
+                var module = await Js.ImportUnlessLeftAsync("./Components/WarpView.razor.js", () => _left);
 
-                _drag = await module.InvokeAsync<IJSObjectReference>("rulerDrag", _section, _self);
+                if (module is null)
+                    return;
+
+                _drag = await module.InvokeAsync<IJSObjectReference?>("rulerDrag", _section, _self);
+
+                // Disposed while the drag was on its way: nothing else will end it.
+                if (_left)
+                {
+                    await EndAsync(_drag);
+                    return;
+                }
             }
 
             if (_engine is null || _mountedSection != _section.Id)
             {
-                var playback = await Js.InvokeAsync<IJSObjectReference>("import", "./playback.js");
+                var playback = await Js.ImportUnlessLeftAsync("./playback.js", () => _left);
+
+                if (playback is null)
+                    return;
 
                 _engine = await playback.InvokeAsync<IJSObjectReference>("engine");
+
+                if (_left)
+                    return;
+
                 await _engine.InvokeVoidAsync("mountView", _section, _self);
                 _mountedSection = _section.Id;
                 _sentPeaks.Clear();
@@ -1428,10 +1459,25 @@
             }
 
             if (_editJs is null)
-                _editJs = await (await Js.InvokeAsync<IJSObjectReference>("import", "./Components/WarpView.razor.js"))
-                    .InvokeAsync<IJSObjectReference>("editDrag", _section, _self);
+            {
+                var module = await Js.ImportUnlessLeftAsync("./Components/WarpView.razor.js", () => _left);
 
-            if (_guarded != IsDirty)
+                if (module is null)
+                    return;
+
+                _editJs = await module.InvokeAsync<IJSObjectReference?>("editDrag", _section, _self);
+
+                if (_left)
+                {
+                    await EndAsync(_editJs);
+                    return;
+                }
+            }
+
+            if (_left)
+                return;
+
+            if (_guarded != IsDirty && _editJs is not null)
             {
                 _guarded = IsDirty;
                 await _editJs.InvokeVoidAsync("guard", _guarded);

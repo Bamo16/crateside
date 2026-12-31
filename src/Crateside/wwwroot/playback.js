@@ -38,6 +38,8 @@ class Playback extends View(Rows(Overview(Follow(Loop(Window(PlayerStrip(AudioEn
     frame = 0;
 
     mountPlayer(root, dotnet) {
+        if (!root) return;
+
         // A page drawn again on a new circuit (the old one was lost) keeps what is decoded and where it was.
         if (this.player) {
             this.player.abort.abort();
@@ -123,6 +125,8 @@ class Playback extends View(Rows(Overview(Follow(Loop(Window(PlayerStrip(AudioEn
     }
 
     mountView(root, dotnet) {
+        if (!root) return;
+
         this.unmountView();
         this.view = { root, dotnet, abort: new AbortController(), inFlight: false, pending: null };
         this.following = this.settings.follow;
@@ -189,6 +193,8 @@ class Playback extends View(Rows(Overview(Follow(Loop(Window(PlayerStrip(AudioEn
     }
 
     setTrack(trackKey, files, defaultId) {
+        if (!this.player) return;
+
         const before = `${this.trackKey}|${this.fileId}`;
 
         if (this.trackKey !== trackKey) {

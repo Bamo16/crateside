@@ -4,6 +4,7 @@
 @using Crateside.Core.Orchestration.Verdict
 @using Crateside.Core.Tracks
 @inject IJSRuntime Js
+@implements IDisposable
 
 <li class="page @Page.State.ToString().ToLowerInvariant()" id="@Page.Anchor">
     <div class="said">
@@ -256,6 +257,9 @@
     private Focus _focus;
     private ElementReference _form;
     private IJSObjectReference? _module;
+    private bool _left;
+
+    public void Dispose() => _left = true;
     private ElementReference _opener;
     private ElementReference _resultLine;
 
@@ -375,8 +379,10 @@
             return;
         }
 
-        _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./Components/PageEntry.razor.js");
-        await _module.InvokeVoidAsync("reveal", element);
+        _module ??= await Js.ImportUnlessLeftAsync("./Components/PageEntry.razor.js", () => _left);
+
+        if (_module is not null)
+            await _module.InvokeVoidAsync("reveal", element);
     }
 
     private RenderFragment OpenButton(string label) =>

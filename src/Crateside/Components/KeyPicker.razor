@@ -41,6 +41,7 @@
     private readonly CancellationTokenSource _circuit = new();
 
     private ElementReference _box;
+    private bool _left;
     private ElementReference _said;
     private IJSObjectReference? _module;
     private string? _track;
@@ -118,12 +119,15 @@
             return;
 
         _opened = OpenRequests;
-        _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./Components/KeyPicker.razor.js");
-        await _module.InvokeVoidAsync("openPicker", _box);
+        _module ??= await Js.ImportUnlessLeftAsync("./Components/KeyPicker.razor.js", () => _left);
+
+        if (_module is not null)
+            await _module.InvokeVoidAsync("openPicker", _box);
     }
 
     public void Dispose()
     {
+        _left = true;
         _circuit.Cancel();
         _circuit.Dispose();
     }

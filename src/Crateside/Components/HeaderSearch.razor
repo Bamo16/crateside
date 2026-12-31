@@ -29,6 +29,7 @@
 
 @code {
     private ElementReference _root;
+    private bool _left;
     private IJSObjectReference? _module;
     private bool _bar;
     private bool _focusBar;
@@ -37,7 +38,11 @@
     {
         if (firstRender)
         {
-            _module = await Js.InvokeAsync<IJSObjectReference>("import", "./Components/HeaderSearch.razor.js");
+            _module = await Js.ImportUnlessLeftAsync("./Components/HeaderSearch.razor.js", () => _left);
+
+            if (_module is null)
+                return;
+
             await _module.InvokeVoidAsync("bind", _root);
 
             if (Tracks.Current is null)
@@ -47,7 +52,7 @@
             }
         }
 
-        if (_focusBar && _module is not null)
+        if (_focusBar && _module is not null && !_left)
         {
             _focusBar = false;
             await _module.InvokeVoidAsync("focusInput", _root);
@@ -66,6 +71,8 @@
 
     public async ValueTask DisposeAsync()
     {
+        _left = true;
+
         try
         {
             if (_module is not null)

@@ -29,6 +29,8 @@ export function revealRow(id, index, rowHeight) {
 }
 
 export function keepPlace(spacer) {
+    if (!spacer) return null;
+
     const scroller = document.scrollingElement;
     const list = spacer.parentElement;
     let height = 0;

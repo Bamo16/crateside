@@ -1,6 +1,8 @@
 // The sticky index marks the section or panel in view, and scrolls to one without leaving the page.
 // Targets are looked up on every scroll, since folding a section removes its panels.
 export function watch(index) {
+    if (!index) return null;
+
     const links = () => [...index.querySelectorAll("a[data-panel]")];
 
     const mark = () => {
@@ -57,6 +59,8 @@ export function balanceColumns(fit, count) {
 }
 
 export function balanceOf(index) {
+    if (!index) return null;
+
     return balance(index.closest(".grid") ?? document.body);
 }
 

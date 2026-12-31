@@ -6,6 +6,8 @@ function typing(target) {
 
 // `/` focuses the box from anywhere except a text field; Ctrl+K from everywhere. Below the breakpoint the box is a button.
 export function bind(root) {
+    if (!root) return;
+
     unbind();
     handler = event => {
         const slash = event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey && !typing(event.target);
@@ -34,5 +36,7 @@ export function unbind() {
 }
 
 export function focusInput(root) {
+    if (!root) return;
+
     root.querySelector("input")?.focus();
 }

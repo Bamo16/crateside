@@ -2,6 +2,8 @@
 // moves, and sent to the server once, when it is let go: a round trip for every bar crossed
 // queued up behind the redraws (#116).
 export function rulerDrag(section, server) {
+    if (!section) return null;
+
     let drag = null;
 
     const fraction = (ruler, event) => {
@@ -141,6 +143,8 @@ export function rulerDrag(section, server) {
 // While the edit bar is open: the keys that move the draft, and the clip-start notch as a grip that
 // snaps to whole bars. Both tell the server once per gesture; the draft lives there.
 export function editDrag(section, server) {
+    if (!section) return null;
+
     let grab = null;
 
     const typing = (target) =>

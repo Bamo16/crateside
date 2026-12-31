@@ -160,6 +160,7 @@
     public required StemEditor Editor { get; set; }
 
     private ElementReference _root;
+    private bool _left;
     private IJSObjectReference? _module;
     private DotNetObjectReference<Player>? _self;
     private bool _mounted;
@@ -185,6 +186,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        _left = true;
         Fetches.Changed -= OnFetches;
         Editor.Changed -= OnFetches;
         Previews.Changed -= OnFetches;
@@ -208,14 +210,21 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_root.Id is null)
+        if (_root.Id is null || _left)
             return;
 
         try
         {
-            _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./playback.js");
+            _module ??= await Js.ImportUnlessLeftAsync("./playback.js", () => _left);
+
+            if (_module is null)
+                return;
 
             var engine = await _module.InvokeAsync<IJSObjectReference>("engine");
+
+            if (_left)
+                return;
+
             var files = Playable.Of(Row);
 
             if (!_mounted)
@@ -224,6 +233,9 @@
                 await engine.InvokeVoidAsync("mountPlayer", _root, _self);
                 _mounted = true;
             }
+
+            if (_left)
+                return;
 
             await engine.InvokeVoidAsync(
                 "setTrack",

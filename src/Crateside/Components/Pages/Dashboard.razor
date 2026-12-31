@@ -594,6 +594,7 @@
     private bool _allArtists;
 
     private ElementReference _index;
+    private bool _left;
     private IJSObjectReference? _module;
     private IJSObjectReference? _watch;
     private IJSObjectReference? _balance;
@@ -714,9 +715,22 @@
     {
         if (firstRender)
         {
-            _module = await Js.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/Dashboard.razor.js");
-            _watch = await _module.InvokeAsync<IJSObjectReference>("watch", _index);
-            _balance = await _module.InvokeAsync<IJSObjectReference>("balanceOf", _index);
+            _module = await Js.ImportUnlessLeftAsync("./Components/Pages/Dashboard.razor.js", () => _left);
+
+            if (_module is null)
+                return;
+
+            _watch = await _module.InvokeAsync<IJSObjectReference?>("watch", _index);
+
+            if (!_left)
+                _balance = await _module.InvokeAsync<IJSObjectReference?>("balanceOf", _index);
+
+            // Disposed while a watch was on its way: nothing else will end it.
+            if (_left)
+            {
+                await ReleaseAsync();
+                return;
+            }
 
             // Only here, which prerendering never reaches: the slow reads run once, behind a page already drawn.
             _ = FillCountsAsync();
@@ -738,26 +752,35 @@
         Judging.Changed -= OnChanged;
         Spend.Changed -= OnChanged;
 
+        _left = true;
         await _circuit.CancelAsync();
         _clock?.Dispose();
         _circuit.Dispose();
 
+        await ReleaseAsync();
+    }
+
+    private async Task ReleaseAsync()
+    {
+        var (module, watch, balance) = (_module, _watch, _balance);
+        (_module, _watch, _balance) = (null, null, null);
+
         try
         {
-            if (_watch is not null)
+            if (watch is not null)
             {
-                await _watch.InvokeVoidAsync("dispose");
-                await _watch.DisposeAsync();
+                await watch.InvokeVoidAsync("dispose");
+                await watch.DisposeAsync();
             }
 
-            if (_balance is not null)
+            if (balance is not null)
             {
-                await _balance.InvokeVoidAsync("dispose");
-                await _balance.DisposeAsync();
+                await balance.InvokeVoidAsync("dispose");
+                await balance.DisposeAsync();
             }
 
-            if (_module is not null)
-                await _module.DisposeAsync();
+            if (module is not null)
+                await module.DisposeAsync();
         }
         // The circuit is already gone when the tab is closed.
         catch (JSDisconnectedException) { }
