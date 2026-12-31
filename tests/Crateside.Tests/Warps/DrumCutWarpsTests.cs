@@ -117,6 +117,28 @@ public sealed class DrumCutWarpsTests : IDisposable
     }
 
     [Fact]
+    public void A_warp_saved_on_the_clock_tick_crateside_wrote_on_is_kept()
+    {
+        var instrumental = Instrumental(_paths.StagingFolder);
+        var cut = Cut("Kick");
+        Analyzed(cut);
+        var cuts = Cuts();
+        cuts.WarpAll(dryRun: false);
+        var sidecar = $"{cut}.asd";
+        var tick = File.GetLastWriteTimeUtc(sidecar) + WrittenWarps.Backdate;
+        var length = new FileInfo(sidecar).Length;
+        Analyzed(cut, saved: true);
+        File.SetLastWriteTimeUtc(sidecar, tick);
+        Assert.Equal(length, new FileInfo(sidecar).Length);
+        var saved = File.ReadAllBytes(sidecar);
+        Save(instrumental, second: 0.6);
+
+        cuts.WarpAll(dryRun: false);
+
+        Assert.Equal(saved, File.ReadAllBytes(sidecar));
+    }
+
+    [Fact]
     public void A_cut_follows_a_warp_saved_again_on_a_staged_instrumental()
     {
         var instrumental = Instrumental(_paths.StagingFolder);

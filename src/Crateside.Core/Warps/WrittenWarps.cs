@@ -11,6 +11,12 @@ namespace Crateside.Core.Warps;
 /// </summary>
 public sealed class WrittenWarps
 {
+    /// <summary>
+    /// How far a written sidecar's write time is set back. A file is known by its length and write time,
+    /// and a save in Live on the same clock tick can give both again; set back, no later save can.
+    /// </summary>
+    internal static readonly TimeSpan Backdate = TimeSpan.FromSeconds(2);
+
     private readonly Lock _lock = new();
     private readonly string? _path;
     private readonly Dictionary<string, WrittenWarp> _entries;
@@ -168,6 +174,9 @@ public sealed class WrittenWarps
 
         lock (_lock)
         {
+            if (sidecar.Exists)
+                sidecar.LastWriteTimeUtc -= Backdate;
+
             _entries[sidecar.FullName] = new WrittenWarp(
                 from,
                 sidecar.Length,
