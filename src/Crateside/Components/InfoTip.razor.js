@@ -12,18 +12,24 @@ function restore(event) {
     event.currentTarget.classList.remove("dismissed");
 }
 
+// The handle keeps hold of the element: by the time the tip is disposed it has left the page, and a reference passed
+// back from the server would arrive as null.
 export function watch(element) {
+    if (!element) return null;
+
     if (watched.size === 0) document.addEventListener("keydown", dismiss);
 
     watched.add(element);
     element.addEventListener("mouseleave", restore);
     element.addEventListener("focusout", restore);
-}
 
-export function unwatch(element) {
-    watched.delete(element);
-    element.removeEventListener("mouseleave", restore);
-    element.removeEventListener("focusout", restore);
+    return {
+        dispose() {
+            watched.delete(element);
+            element.removeEventListener("mouseleave", restore);
+            element.removeEventListener("focusout", restore);
 
-    if (watched.size === 0) document.removeEventListener("keydown", dismiss);
+            if (watched.size === 0) document.removeEventListener("keydown", dismiss);
+        },
+    };
 }
