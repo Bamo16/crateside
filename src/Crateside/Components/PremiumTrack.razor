@@ -115,6 +115,7 @@ else if (_below is { } below)
     private bool _downloadsPaused;
     private bool _separationPaused;
     private string? _track;
+    private bool _unread;
 
     [Parameter, EditorRequired]
     public required TrackRow Row { get; set; }
@@ -123,18 +124,31 @@ else if (_below is { } below)
 
     protected override void OnInitialized() => Upgrades.Changed += OnChanged;
 
-    protected override async Task OnParametersSetAsync()
+    protected override void OnParametersSet()
     {
         if (_track == Row.TrackKey)
             return;
 
         _track = Row.TrackKey;
         _confirming = false;
-        await LoadAsync();
+        _below = null;
+        Item = null;
+        _unread = true;
+
+        // Drawn from what is held: finding the tracks below walks the library.
+        if (Upgrades.Held is { } held)
+            Show(held);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_unread)
+        {
+            _unread = false;
+            await LoadAsync();
+            StateHasChanged();
+        }
+
         if (_focusConfirm && _confirming)
         {
             _focusConfirm = false;
@@ -151,16 +165,20 @@ else if (_below is { } below)
     {
         try
         {
-            var view = await Task.Run(Upgrades.Read, _circuit.Token);
-            _downloadsPaused = view.DownloadsPaused;
-            _separationPaused = view.SeparationPaused;
-            _below = view.Below.FirstOrDefault(track => track.TrackKey == Row.TrackKey);
-            Item = view
-                .Tracks.Where(item => item.TrackKey == Row.TrackKey)
-                .OrderByDescending(item => item.IsActive)
-                .FirstOrDefault();
+            Show(await Task.Run(Upgrades.Read, _circuit.Token));
         }
         catch (OperationCanceledException) { }
+    }
+
+    private void Show(PremiumUpgradeView view)
+    {
+        _downloadsPaused = view.DownloadsPaused;
+        _separationPaused = view.SeparationPaused;
+        _below = view.Below.FirstOrDefault(track => track.TrackKey == Row.TrackKey);
+        Item = view
+            .Tracks.Where(item => item.TrackKey == Row.TrackKey)
+            .OrderByDescending(item => item.IsActive)
+            .FirstOrDefault();
     }
 
     private void OnChanged() => _ = InvokeAsync(async () =>

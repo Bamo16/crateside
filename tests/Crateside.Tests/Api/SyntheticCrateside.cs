@@ -612,6 +612,8 @@ internal sealed class CannedUpgrades : IPremiumUpgrades
 
     public event Action? Changed;
 
+    public PremiumUpgradeView? Held => Read();
+
     public PremiumUpgradeView Read() =>
         new()
         {

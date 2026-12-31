@@ -11,6 +11,9 @@ public interface IQuotaReader
     /// <summary>The current windows, or <see cref="QuotaSnapshot.Unknown"/> if they cannot be read.</summary>
     Task<QuotaSnapshot> ReadAsync(CancellationToken ct = default);
 
+    /// <summary>The reading already held, without asking for one; for what a page draws first.</summary>
+    QuotaSnapshot Held => QuotaSnapshot.Unknown;
+
     /// <summary>
     /// Asks for a fresh reading even if the shared one is still young. A reader that cannot tell
     /// the difference just reads.
@@ -64,6 +67,8 @@ public sealed class QuotaReader(
     /// cannot be read.
     /// </summary>
     public Task<QuotaSnapshot> ReadAsync(CancellationToken ct = default) => Read(false, ct);
+
+    public QuotaSnapshot Held => Load().Snapshot;
 
     public Task<QuotaSnapshot> RefreshAsync(CancellationToken ct = default) => Read(true, ct);
 

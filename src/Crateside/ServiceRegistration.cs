@@ -589,6 +589,8 @@ public static class ServiceRegistration
     {
         services.AddSingleton<ITracksReader, TracksReader>();
         services.AddSingleton<TracksService>();
+        services.AddSingleton<IDashboardReader, DashboardReader>();
+        services.AddHostedService<PageReadingsWorker>();
         services.AddSingleton<TrackAnnotationReader>();
         services.AddSingleton<SongKeyMigration>();
         services.AddSingleton<SampleReadingsReader>();

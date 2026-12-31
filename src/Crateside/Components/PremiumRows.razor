@@ -258,17 +258,23 @@
         return minutes < 60 ? $"{minutes} min" : minutes % 60 is 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60} min";
     }
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         Upgrades.Changed += OnChanged;
         Hub.Changed += OnStage;
-        await LoadAsync();
+
+        // The page draws what is held; counting the tracks below walks the library.
+        _run = Upgrades.Held;
+        _ = ViewAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
+        {
             _ = TickAsync();
+            _ = RefillAsync();
+        }
 
         if (_focus && _confirming)
         {
@@ -301,11 +307,23 @@
         catch (OperationCanceledException) { }
     }
 
-    private void OnChanged() => _ = InvokeAsync(async () =>
+    private async Task ViewAsync()
+    {
+        try
+        {
+            _view = await Premium.ReadAsync(_circuit.Token);
+            StateHasChanged();
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task RefillAsync()
     {
         await LoadAsync();
         StateHasChanged();
-    });
+    }
+
+    private void OnChanged() => _ = InvokeAsync(RefillAsync);
 
     private void OnStage(StageChange change)
     {

@@ -187,6 +187,9 @@ public interface IPremiumUpgrades
 
     PremiumUpgradeView Read();
 
+    /// <summary>The same without looking through the library: the run as it is now over the tracks below as last found, or null before they have been.</summary>
+    PremiumUpgradeView? Held => null;
+
     /// <summary>Brings every track below Premium up to it, or the one named; also tries its skipped ones again.</summary>
     PremiumUpgradeView Start(string? trackKey = null);
 
@@ -260,14 +263,41 @@ public sealed class PremiumUpgrade(
         }
     }
 
+    /// <summary>The tracks below premium as last found, which takes a read of every file's tags.</summary>
+    private volatile IReadOnlyList<BelowPremiumTrack>? _below;
+
+    public PremiumUpgradeView? Held
+    {
+        get
+        {
+            var view = Now(out _);
+
+            return !view.Available ? view
+                : _below is { } held ? view with { Below = held }
+                : null;
+        }
+    }
+
     public PremiumUpgradeView Read()
     {
-        PremiumUpgradeView view;
-        HashSet<string> without;
+        var view = Now(out var without);
 
+        return view.Available
+            ? view with
+            {
+                Below = _below = [.. below.Scan(without).Select(Summarize)],
+            }
+            : view;
+    }
+
+    /// <summary>The run as it is now, without the tracks below.</summary>
+    private PremiumUpgradeView Now(out HashSet<string> without)
+    {
         lock (_gate)
         {
-            view = new()
+            without = [.. State.WithoutPremium];
+
+            return new()
             {
                 Available = premium.Audio is PremiumAudio.Premium,
                 Tracks = [.. State.Items.Select(item => item with { Busy = IsWorked(item) })],
@@ -275,15 +305,7 @@ public sealed class PremiumUpgrade(
                 DownloadsPaused = premium.Pause is not null,
                 SeparationPaused = separation?.IsPaused is true,
             };
-            without = [.. State.WithoutPremium];
         }
-
-        return view.Available
-            ? view with
-            {
-                Below = [.. below.Scan(without).Select(Summarize)],
-            }
-            : view;
     }
 
     public PremiumUpgradeView Start(string? trackKey = null)

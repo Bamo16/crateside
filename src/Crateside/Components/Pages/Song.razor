@@ -31,7 +31,7 @@
     {
         <h1>Track details</h1>
         <p class="notice">
-            @(Tracks.Current is null ? "Reading tracks…" : $"crateside has no track for {TrackKey}.")
+            @(Tracks.Current is null || _reading ? "Reading tracks…" : $"crateside has no track for {TrackKey}.")
         </p>
     }
     else
@@ -229,6 +229,12 @@
     private StemEditor _stems = null!;
     private Timer? _clock;
     private string? _remembered;
+
+    /// <summary>Whether newer rows are still being read, so a track not among the held ones may yet appear.</summary>
+    private bool _reading;
+
+    /// <summary>Whether the track came after the page, so the browser could not go to an anchor in it.</summary>
+    private bool _late;
     private string? _selectedWarp;
     private int _openRequests;
     private int _pickRequests;
@@ -414,7 +420,7 @@
     /// <summary>The upload the files are cut from, for the header's link; none for an imported file.</summary>
     private string? YouTubeId => IsOnYouTube ? CutFrom : null;
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         _stems = ActivatorUtilities.CreateInstance<StemEditor>(Services);
         _stems.Changed += OnStemsChanged;
@@ -422,11 +428,33 @@
         Judging.Changed += OnChanged;
         Verdicts.Changed += OnChanged;
 
-        await Tracks.EnsureFreshAsync(TimeSpan.FromSeconds(30));
+        // Nothing here waits: the page is drawn from the rows held, and newer ones fill in behind it.
+        _ = FreshenAsync();
         Read();
-        await _stems.LoadAsync();
+        _late = _row is null && _run is null;
+        _ = LoadStemsAsync();
 
         _clock = new Timer(_ => OnTick(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    private async Task FreshenAsync()
+    {
+        var fresh = Tracks.EnsureFreshAsync(TimeSpan.FromSeconds(30));
+        _reading = !fresh.IsCompleted;
+        await fresh;
+        _reading = false;
+        Read();
+        StateHasChanged();
+    }
+
+    private async Task LoadStemsAsync()
+    {
+        try
+        {
+            await _stems.LoadAsync();
+            StateHasChanged();
+        }
+        catch (OperationCanceledException) { }
     }
 
     protected override void OnParametersSet() => Read();
@@ -442,6 +470,13 @@
         {
             await using var module = await Js.InvokeAsync<IJSObjectReference>("import", "./Components/TrackSearchBox.razor.js");
             await module.InvokeVoidAsync("remember", TrackKey);
+
+            if (_late)
+            {
+                _late = false;
+                await using var scroll = await Js.InvokeAsync<IJSObjectReference>("import", "./Components/PageEntry.razor.js");
+                await scroll.InvokeVoidAsync("showAnchor");
+            }
         }
         // The circuit is already gone when the tab is closed.
         catch (JSDisconnectedException) { }

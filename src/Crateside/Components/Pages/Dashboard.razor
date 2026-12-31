@@ -28,10 +28,9 @@
 @using Humanizer
 
 @inject LibrarySummary Summary
-@inject GenreStore GenreRecords
-@inject FamiliarityStore FamiliarityRecords
+@inject IDashboardReader Counts
+@inject ILogger<Dashboard> Logger
 @inject TracksService Tracks
-@inject LedgerStore Ledger
 @inject BeatReader Beats
 @inject TrackAdd Adding
 @inject CachedPlaylist Playlist
@@ -43,7 +42,6 @@
 @inject IQuotaReader Quota
 @inject StageSignals Signals
 @inject CratesidePaths Paths
-@inject Leveling Levels
 @inject IJSRuntime Js
 
 <PageTitle>Dashboard · crateside</PageTitle>
@@ -54,12 +52,15 @@
     <div class="grid">
         <nav class="index" @ref="_index">
             <span class="index-head">On this page</span>
-            @foreach (var entry in Index)
+            @if (Ready)
             {
-                <a href="dashboard#@entry.Id" data-panel="@entry.Id" class="@(entry.IsPanel ? "panel" : null)">
-                    <span>@entry.Label</span>
-                    <span class="mono count @(entry.Id is TurnId && entry.Count > 0 ? "amber" : entry.Id is ActId && entry.Count > 0 ? "teal" : null)">@entry.Count@(entry.Id is ActId && entry.Count > 0 ? " ●" : null)</span>
-                </a>
+                @foreach (var entry in Index)
+                {
+                    <a href="dashboard#@entry.Id" data-panel="@entry.Id" class="@(entry.IsPanel ? "panel" : null)">
+                        <span>@entry.Label</span>
+                        <span class="mono count @(entry.Id is TurnId && entry.Count > 0 ? "amber" : entry.Id is ActId && entry.Count > 0 ? "teal" : null)">@entry.Count@(entry.Id is ActId && entry.Count > 0 ? " ●" : null)</span>
+                    </a>
+                }
             }
         </nav>
 
@@ -67,441 +68,462 @@
             <header class="title-row">
                 <div>
                     <h2>Dashboard</h2>
-                    <p class="subtitle">
-                        <span class="mono">@_distribution.TrackCount.ToString("N0")</span> songs filed,
-                        <span class="mono">@ThisWeek</span> finished this week. Updates as stages move.
-                    </p>
+                    @if (Ready)
+                    {
+                        <p class="subtitle">
+                            <span class="mono">@_distribution.TrackCount.ToString("N0")</span> songs filed,
+                            <span class="mono">@ThisWeek</span> finished this week. Updates as stages move.
+                        </p>
+                    }
                 </div>
                 <span class="read-at">
                     <span>
                         Playlist @Synced
                         <RefreshButton Title="Check the playlist now" Busy="_syncing" OnClick="Resync" />
                     </span>
-                    <span>
-                        Library counts read <span class="mono">@Summary.ReadAt.ToLocalTime().ToString("t")</span>
-                        <RefreshButton Title="Re-read the library counts" Busy="_reading" OnClick="Reread" />
-                    </span>
+                    @if (Ready)
+                    {
+                        <span>
+                            Library counts read <span class="mono">@Summary.ReadAt.ToLocalTime().ToString("t")</span>
+                            <RefreshButton Title="Re-read the library counts" Busy="_reading" OnClick="Reread" />
+                        </span>
+                    }
                 </span>
             </header>
 
-            <DashSection Id="@TurnId" Title="Your turn" Open="@IsOpen(TurnId)" OnToggle="ToggleFold">
-                <Gist>each count opens where it is acted on</Gist>
-                <Summary>
-                    @if (_tiles.Where(tile => tile.Count > 0).ToList() is { Count: > 0 } waiting)
-                    {
-                        @for (var i = 0; i < waiting.Count; i++)
+            @if (_problem is not null)
+            {
+                <p class="notice" role="alert">The library could not be read: @_problem</p>
+            }
+
+            @if (!Ready)
+            {
+                @if (_problem is null)
+                {
+                    <p class="notice" role="status">Reading the library…</p>
+                }
+            }
+            else
+            {
+                <DashSection Id="@TurnId" Title="Your turn" Open="@IsOpen(TurnId)" OnToggle="ToggleFold">
+                    <Gist>each count opens where it is acted on</Gist>
+                    <Summary>
+                        @if (_tiles.Where(tile => tile.Count > 0).ToList() is { Count: > 0 } waiting)
                         {
-                            var tile = waiting[i];
-                            <text>@(i > 0 ? " · " : null)<span class="mono amber">@tile.Count</span> @tile.Short</text>
-                        }
-                    }
-                    else
-                    {
-                        <text>Nothing is waiting on you.</text>
-                    }
-                </Summary>
-                <ChildContent>
-                    <TurnTiles Tiles="_tiles" />
-                </ChildContent>
-            </DashSection>
-
-            <DashSection Id="@WorkId" Title="Working now" Open="@IsOpen(WorkId)" OnToggle="ToggleFold">
-                <Gist>live</Gist>
-                <Summary>
-                    @if (_rows.FirstOrDefault(row => row.State is TrackState.Separating) is { } separating)
-                    {
-                        <text><span class="teal">Separating</span> @separating.Title</text>
-                    }
-                    else
-                    {
-                        <text>Separation @(Separation.IsPaused ? "paused" : "idle")</text>
-                    }
-                    , <span class="mono">@_rows.Count(row => row.State is TrackState.JudgedInLine)</span> waiting ·
-                    Judging @JudgingState, <span class="mono">@(_rows.Count(row => row.IsAwaitingJudgment) + Judging.FormRunsWaiting)</span> waiting ·
-                    Claude <span class="mono">@(_quota.Utilization is { } used ? $"{used:N0} %" : "—")</span>
-                    @if (Beats.Progress is { Of: > 0 } progress && progress.Read < progress.Of)
-                    {
-                        <text> · beatdetect </text><span class="mono">@progress.Read of @progress.Of</span>
-                    }
-                </Summary>
-                <ChildContent>
-                    <WorkingNow Rows="_rows" Quota="_quota" QuotaReading="_quotaReading" OnRefreshQuota="RefreshQuota" />
-                </ChildContent>
-            </DashSection>
-
-            <DashSection Id="@ActId" Title="Activity" Open="@IsOpen(ActId)" OnToggle="ToggleFold">
-                <Gist>
-                    live ·
-                    @if (_feed.Running > 0)
-                    {
-                        <span class="mono teal">@_feed.Running running</span>
-                    }
-                    else
-                    {
-                        <text>idle</text>
-                    }
-                    ·
-                    <span class="mono">@_feed.FinishedRecently(DateTimeOffset.UtcNow)</span> finished in the last 10 minutes
-                    @if (_feed.LastAt is { } lastAt)
-                    {
-                        <text> · last at <span class="mono">@lastAt.ToLocalTime().ToString("t")</span></text>
-                    }
-                </Gist>
-                <Summary>
-                    @if (_feed.Running > 0)
-                    {
-                        <span class="mono teal">@_feed.Running running</span>
-                    }
-                    else
-                    {
-                        <text>idle</text>
-                    }
-                    @if (_feed.LastFinished is { } finished)
-                    {
-                        <text> · last finished <span class="mono">@finished.FinishedAt?.ToLocalTime().ToString("t")</span>, @finished.Label, @ActivityName(finished.TrackKey)</text>
-                    }
-                    @if (_feed.FailedSince(DateTimeOffset.Now.Date.ToUniversalTime()) is > 0 and var failedToday)
-                    {
-                        <text> · </text><button class="failed-link" @onclick="ShowFailed"><span class="mono">@failedToday</span> failed today</button>
-                    }
-                </Summary>
-                <ChildContent>
-                    <ActivitySection Feed="_feed" Query="_activity" NameOf="ActivityName" Now="DateTimeOffset.UtcNow" OnQuery="SetActivity" />
-                </ChildContent>
-            </DashSection>
-
-            <DashSection Id="@TimeId" Title="Over time" Open="@IsOpen(TimeId)" OnToggle="ToggleFold">
-                <Gist>@TimeGist</Gist>
-                <Summary>
-                    <span class="mono value">@ThisWeek</span> finished this week,
-                    <span class="mono value">@LastWeek</span> last week
-                </Summary>
-                <ChildContent>
-                    <OverTime History="_history" />
-                </ChildContent>
-            </DashSection>
-
-            <DashSection Id="@LibraryId" Title="The library" Open="@IsOpen(LibraryId)" OnToggle="ToggleFold">
-                <Gist>
-                    <span class="mono">@_distribution.TrackCount.ToString("N0")</span> songs, one count per song ·
-                    <span class="mono">@_distribution.KeyedTrackCount.ToString("N0")</span> with a key ·
-                    <span class="mono">@_distribution.FileCount.ToString("N0")</span> files
-                </Gist>
-                <ChildContent>
-                    @if (_distribution.FileCount is 0)
-                    {
-                        <p class="empty">Nothing to count — @_distribution.Root is not readable from here.</p>
-                    }
-                    else
-                    {
-                        @if (_queued is { } queued)
-                        {
-                            <div class="band" id="never-judged">
-                                <span class="band-label">Never judged</span>
-                                <span class="band-value">Queued <span class="mono">@queued</span> for judging</span>
-                            </div>
-                        }
-                        else if (Unjudged.Count > 0)
-                        {
-                            <div class="band" id="never-judged">
-                                <div class="band-line">
-                                    <span class="band-label">Never judged</span>
-                                    <button class="outline" @onclick="QueueUnjudged" disabled="@_reading">
-                                        Queue them for judging
-                                    </button>
-                                </div>
-                                <span class="band-value">
-                                    <span class="mono">@Unjudged.Count</span>
-                                    @("upload".ToQuantity(Unjudged.Count, ShowQuantityAs.None)) tagged by hand before crateside
-                                </span>
-                                <p class="band-status">
-                                    The audit cannot check their keys. Queuing cuts nothing: each is fetched and
-                                    detected, about 44 MB apiece until judged, in the hours before the weekly
-                                    Claude reset when Settings has Library backfill on.
-                                </p>
-                            </div>
-                        }
-
-                        <div class="library">
-                            <KeyDetectors Both="_keysBoth" High="_keysHigh" />
-
-                            <section id="p-verdicts">
-                                <h3>Where verdicts come from</h3>
-
-                                <table class="distribution">
-                                    <tbody>
-                                        @foreach (var (filter, name, tracks) in VerdictSources)
-                                        {
-                                            <tr class="@(tracks is 0 ? "empty-bucket" : null)">
-                                                <td class="wide-name-col"><a href="tracks?filter=@filter">@name</a></td>
-                                                <td class="bar-cell">
-                                                    <span class="bar" style="width: @Percent(tracks, VerdictSources.Max(source => source.Tracks))"></span>
-                                                </td>
-                                                <td class="numeric count-col">@tracks</td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </section>
-
-                            @if (_loudness is not null)
+                            @for (var i = 0; i < waiting.Count; i++)
                             {
-                                <ClipGainSpread Spread="_loudness" />
+                                var tile = waiting[i];
+                                <text>@(i > 0 ? " · " : null)<span class="mono amber">@tile.Count</span> @tile.Short</text>
+                            }
+                        }
+                        else
+                        {
+                            <text>Nothing is waiting on you.</text>
+                        }
+                    </Summary>
+                    <ChildContent>
+                        <TurnTiles Tiles="_tiles" />
+                    </ChildContent>
+                </DashSection>
+
+                <DashSection Id="@WorkId" Title="Working now" Open="@IsOpen(WorkId)" OnToggle="ToggleFold">
+                    <Gist>live</Gist>
+                    <Summary>
+                        @if (_rows.FirstOrDefault(row => row.State is TrackState.Separating) is { } separating)
+                        {
+                            <text><span class="teal">Separating</span> @separating.Title</text>
+                        }
+                        else
+                        {
+                            <text>Separation @(Separation.IsPaused ? "paused" : "idle")</text>
+                        }
+                        , <span class="mono">@_rows.Count(row => row.State is TrackState.JudgedInLine)</span> waiting ·
+                        Judging @JudgingState, <span class="mono">@(_rows.Count(row => row.IsAwaitingJudgment) + Judging.FormRunsWaiting)</span> waiting ·
+                        Claude <span class="mono">@(_quota.Utilization is { } used ? $"{used:N0} %" : "—")</span>
+                        @if (Beats.Progress is { Of: > 0 } progress && progress.Read < progress.Of)
+                        {
+                            <text> · beatdetect </text><span class="mono">@progress.Read of @progress.Of</span>
+                        }
+                    </Summary>
+                    <ChildContent>
+                        <WorkingNow Rows="_rows" Quota="_quota" QuotaReading="_quotaReading" OnRefreshQuota="RefreshQuota" />
+                    </ChildContent>
+                </DashSection>
+
+                <DashSection Id="@ActId" Title="Activity" Open="@IsOpen(ActId)" OnToggle="ToggleFold">
+                    <Gist>
+                        live ·
+                        @if (_feed.Running > 0)
+                        {
+                            <span class="mono teal">@_feed.Running running</span>
+                        }
+                        else
+                        {
+                            <text>idle</text>
+                        }
+                        ·
+                        <span class="mono">@_feed.FinishedRecently(DateTimeOffset.UtcNow)</span> finished in the last 10 minutes
+                        @if (_feed.LastAt is { } lastAt)
+                        {
+                            <text> · last at <span class="mono">@lastAt.ToLocalTime().ToString("t")</span></text>
+                        }
+                    </Gist>
+                    <Summary>
+                        @if (_feed.Running > 0)
+                        {
+                            <span class="mono teal">@_feed.Running running</span>
+                        }
+                        else
+                        {
+                            <text>idle</text>
+                        }
+                        @if (_feed.LastFinished is { } finished)
+                        {
+                            <text> · last finished <span class="mono">@finished.FinishedAt?.ToLocalTime().ToString("t")</span>, @finished.Label, @ActivityName(finished.TrackKey)</text>
+                        }
+                        @if (_feed.FailedSince(DateTimeOffset.Now.Date.ToUniversalTime()) is > 0 and var failedToday)
+                        {
+                            <text> · </text><button class="failed-link" @onclick="ShowFailed"><span class="mono">@failedToday</span> failed today</button>
+                        }
+                    </Summary>
+                    <ChildContent>
+                        <ActivitySection Feed="_feed" Query="_activity" NameOf="ActivityName" Now="DateTimeOffset.UtcNow" OnQuery="SetActivity" />
+                    </ChildContent>
+                </DashSection>
+
+                <DashSection Id="@TimeId" Title="Over time" Open="@IsOpen(TimeId)" OnToggle="ToggleFold">
+                    <Gist>@TimeGist</Gist>
+                    <Summary>
+                        <span class="mono value">@ThisWeek</span> finished this week,
+                        <span class="mono value">@LastWeek</span> last week
+                    </Summary>
+                    <ChildContent>
+                        <OverTime History="_history" />
+                    </ChildContent>
+                </DashSection>
+
+                <DashSection Id="@LibraryId" Title="The library" Open="@IsOpen(LibraryId)" OnToggle="ToggleFold">
+                    <Gist>
+                        <span class="mono">@_distribution.TrackCount.ToString("N0")</span> songs, one count per song ·
+                        <span class="mono">@_distribution.KeyedTrackCount.ToString("N0")</span> with a key ·
+                        <span class="mono">@_distribution.FileCount.ToString("N0")</span> files
+                    </Gist>
+                    <ChildContent>
+                        @if (_distribution.FileCount is 0)
+                        {
+                            <p class="empty">Nothing to count — @_distribution.Root is not readable from here.</p>
+                        }
+                        else
+                        {
+                            @if (_queued is { } queued)
+                            {
+                                <div class="band" id="never-judged">
+                                    <span class="band-label">Never judged</span>
+                                    <span class="band-value">Queued <span class="mono">@queued</span> for judging</span>
+                                </div>
+                            }
+                            else if (Unjudged.Count > 0)
+                            {
+                                <div class="band" id="never-judged">
+                                    <div class="band-line">
+                                        <span class="band-label">Never judged</span>
+                                        <button class="outline" @onclick="QueueUnjudged" disabled="@_reading">
+                                            Queue them for judging
+                                        </button>
+                                    </div>
+                                    <span class="band-value">
+                                        <span class="mono">@Unjudged.Count</span>
+                                        @("upload".ToQuantity(Unjudged.Count, ShowQuantityAs.None)) tagged by hand before crateside
+                                    </span>
+                                    <p class="band-status">
+                                        The audit cannot check their keys. Queuing cuts nothing: each is fetched and
+                                        detected, about 44 MB apiece until judged, in the hours before the weekly
+                                        Claude reset when Settings has Library backfill on.
+                                    </p>
+                                </div>
                             }
 
-                            <section id="p-key">
-                                <h3>By key</h3>
+                            <div class="library">
+                                <KeyDetectors Both="_keysBoth" High="_keysHigh" />
 
-                                <table class="distribution">
-                                    <thead>
-                                        <tr>
-                                            <th class="name-col">Key</th>
-                                            <th class="camelot-col">Camelot</th>
-                                            <th>Songs</th>
-                                            <th class="numeric count-col">Count</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach (var count in _allKeys ? Ordered : Ordered.Take(KeysShown))
-                                        {
-                                            <tr class="@(count.Tracks is 0 ? "empty-bucket" : null)">
-                                                <td>@count.Key.Name</td>
-                                                <td class="camelot mono">@count.Key.CamelotCode</td>
-                                                <td class="bar-cell">
-                                                    <span class="bar @count.Key.Mode.ToString().ToLowerInvariant()"
-                                                          style="width: @Percent(count.Tracks, _distribution.Largest)"></span>
-                                                </td>
-                                                <td class="numeric">@count.Tracks</td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                                <p class="fold">
-                                    @if (_allKeys)
-                                    {
-                                        <text>All 24 keys · <button class="link" @onclick="() => _allKeys = false">fewer</button></text>
-                                    }
-                                    else
-                                    {
-                                        <text>Showing the top @KeysShown · <button class="link" @onclick="() => _allKeys = true">all 24 keys</button></text>
-                                    }
-                                </p>
+                                <section id="p-verdicts">
+                                    <h3>Where verdicts come from</h3>
 
-                                @if (_distribution.PerishableCount > 0)
+                                    <table class="distribution">
+                                        <tbody>
+                                            @foreach (var (filter, name, tracks) in VerdictSources)
+                                            {
+                                                <tr class="@(tracks is 0 ? "empty-bucket" : null)">
+                                                    <td class="wide-name-col"><a href="tracks?filter=@filter">@name</a></td>
+                                                    <td class="bar-cell">
+                                                        <span class="bar" style="width: @Percent(tracks, VerdictSources.Max(source => source.Tracks))"></span>
+                                                    </td>
+                                                    <td class="numeric count-col">@tracks</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </section>
+
+                                @if (_loudness is not null)
                                 {
-                                    <p class="footnote">
-                                        <span class="mono">@_distribution.PerishableCount</span> of these keys
-                                        @(_distribution.PerishableCount is 1 ? "is" : "are") not yet backed by the
-                                        folder's tag store, so a hand edit there would drop them. crateside backs
-                                        them within a few minutes of starting.
-                                    </p>
+                                    <ClipGainSpread Spread="_loudness" />
                                 }
-                            </section>
 
-                            @if (_tempo.Warped > 0)
-                            {
-                                <section id="p-tempo">
-                                    <h3>By tempo</h3>
-                                    <p class="lead">
-                                        Each song's headline BPM: the warp where there is one. Bins and peaks are whole numbers.
-                                        @if (_tempo.Warped == _distribution.TrackCount)
+                                <section id="p-key">
+                                    <h3>By key</h3>
+
+                                    <table class="distribution">
+                                        <thead>
+                                            <tr>
+                                                <th class="name-col">Key</th>
+                                                <th class="camelot-col">Camelot</th>
+                                                <th>Songs</th>
+                                                <th class="numeric count-col">Count</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var count in _allKeys ? Ordered : Ordered.Take(KeysShown))
+                                            {
+                                                <tr class="@(count.Tracks is 0 ? "empty-bucket" : null)">
+                                                    <td>@count.Key.Name</td>
+                                                    <td class="camelot mono">@count.Key.CamelotCode</td>
+                                                    <td class="bar-cell">
+                                                        <span class="bar @count.Key.Mode.ToString().ToLowerInvariant()"
+                                                              style="width: @Percent(count.Tracks, _distribution.Largest)"></span>
+                                                    </td>
+                                                    <td class="numeric">@count.Tracks</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                    <p class="fold">
+                                        @if (_allKeys)
                                         {
-                                            <text>All <span class="mono">@_tempo.Warped</span> songs are warped.</text>
+                                            <text>All 24 keys · <button class="link" @onclick="() => _allKeys = false">fewer</button></text>
                                         }
                                         else
                                         {
-                                            <text><span class="mono">@_tempo.Warped</span> of <span class="mono">@_distribution.TrackCount</span> songs are warped.</text>
+                                            <text>Showing the top @KeysShown · <button class="link" @onclick="() => _allKeys = true">all 24 keys</button></text>
                                         }
-                                        The solid part of a bar is the tempos that ten or more songs share.
                                     </p>
 
-                                    <table class="distribution">
-                                        <thead>
-                                            <tr>
-                                                <th class="name-col">BPM</th>
-                                                <th>Songs</th>
-                                                <th class="numeric count-col">Count</th>
-                                                <th class="peaks-col">Shared by @TempoCounts.SharedBy or more</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach (var bin in _tempo.Bins)
-                                            {
-                                                <tr class="@(bin.Songs is 0 ? "empty-bucket" : null)">
-                                                    <td class="mono">@bin.Label</td>
-                                                    <td class="bar-cell">
-                                                        <span class="bar split" style="width: @Percent(bin.Songs, _tempo.Largest)">
-                                                            <span class="peak" style="width: @Percent(bin.PeakSongs, bin.Songs)"></span>
-                                                        </span>
-                                                    </td>
-                                                    <td class="numeric">@bin.Songs</td>
-                                                    <td class="peaks mono">
-                                                        @string.Join("  ", bin.Peaks.Select(peak => TempoFormat.Peak(peak.Bpm, peak.Songs)))
-                                                    </td>
-                                                </tr>
-                                            }
-                                        </tbody>
-                                    </table>
-
-                                    <p class="shapes">
-                                        <span>Steady <span class="mono value">@_tempo.Steady</span></span>
-                                        <span>Mostly steady <span class="mono value">@_tempo.MostlySteady</span></span>
-                                        <span>Drifting <span class="mono value">@_tempo.Drifting</span>, counted at their median</span>
-                                    </p>
-
-                                    @if (_drift.Any(count => count.Judged > 0))
+                                    @if (_distribution.PerishableCount > 0)
                                     {
-                                        <p class="lead drift-check">
-                                            The <em>tempo drifts</em> warning, checked against your warps: it caught
-                                            <span class="mono">@Drift(TempoShape.Drifting).Flagged</span> of
-                                            <span class="mono">@Drift(TempoShape.Drifting).Judged</span> drifting before you warped them,
-                                            and warned wrongly on <span class="mono">@Drift(TempoShape.Steady).Flagged</span> of
-                                            <span class="mono">@Drift(TempoShape.Steady).Judged</span> steady and
-                                            <span class="mono">@Drift(TempoShape.MostlySteady).Flagged</span> of
-                                            <span class="mono">@Drift(TempoShape.MostlySteady).Judged</span> mostly steady.
+                                        <p class="footnote">
+                                            <span class="mono">@_distribution.PerishableCount</span> of these keys
+                                            @(_distribution.PerishableCount is 1 ? "is" : "are") not yet backed by the
+                                            folder's tag store, so a hand edit there would drop them. crateside backs
+                                            them within a few minutes of starting.
                                         </p>
                                     }
                                 </section>
-                            }
 
-                            @if (_autoWarps.Compared > 0)
-                            {
-                                <AutoWarps Counts="_autoWarps" />
-                            }
-
-                            <section id="p-genre">
-                                <h3>By genre</h3>
-                                <p class="lead">
-                                    <span class="mono">@_distribution.UngenredCount</span>
-                                    @("song".ToQuantity(_distribution.UngenredCount, ShowQuantityAs.None))
-                                    carry none of these genres yet: the sources are still being asked, or name nothing the table maps.
-                                </p>
-
-                                <table class="distribution">
-                                    <tbody>
-                                        @foreach (var genre in _distribution.Genres.OrderByDescending(g => g.Tracks))
-                                        {
-                                            <tr class="@(genre.Tracks is 0 ? "empty-bucket" : null)">
-                                                <td class="wide-name-col">@genre.Genre</td>
-                                                <td class="bar-cell">
-                                                    <span class="bar" style="width: @Percent(genre.Tracks, GenreLargest)"></span>
-                                                </td>
-                                                <td class="numeric count-col">@genre.Tracks</td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-
-                                @if (_gaps.Count > 0)
+                                @if (_tempo.Warped > 0)
                                 {
-                                    <details class="opener">
-                                        <summary>
-                                            What the sources called that no genre covers
-                                            <span class="aside">labels the table does not map onto a genre</span>
-                                        </summary>
-                                        <ul class="gaps">
-                                            @foreach (var gap in _gaps.Take(15))
+                                    <section id="p-tempo">
+                                        <h3>By tempo</h3>
+                                        <p class="lead">
+                                            Each song's headline BPM: the warp where there is one. Bins and peaks are whole numbers.
+                                            @if (_tempo.Warped == _distribution.TrackCount)
                                             {
-                                                <li><span>@gap.Label</span> <span class="numeric">@("song".ToQuantity(gap.Songs))</span></li>
-                                            }
-                                        </ul>
-                                    </details>
-                                }
-                            </section>
-
-                            <section id="p-familiarity">
-                                <h3>By familiarity</h3>
-
-                                <table class="distribution">
-                                    <tbody>
-                                        @foreach (var (value, songs) in _familiarity)
-                                        {
-                                            <tr class="@(value is null ? "empty-bucket" : null)">
-                                                <td class="wide-name-col">@(value ?? "Not answered")</td>
-                                                <td class="bar-cell">
-                                                    <span class="bar" style="width: @Percent(songs, _familiarity.Max(f => f.Songs))"></span>
-                                                </td>
-                                                <td class="numeric count-col">@songs</td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-
-                                @if (_distribution.Unkeyed.Count > 0)
-                                {
-                                    <div id="p-unkeyed" class="sub-panel">
-                                        <h4>@("file".ToQuantity(_distribution.Unkeyed.Count)) with no key</h4>
-                                        <details class="opener">
-                                            <summary>
-                                                Show the files
-                                                <span class="aside">Ableton holds no key for these either</span>
-                                            </summary>
-                                            <ul class="unkeyed">
-                                                @foreach (var file in _distribution.Unkeyed)
-                                                {
-                                                    <li>@file</li>
-                                                }
-                                            </ul>
-                                        </details>
-                                    </div>
-                                }
-                            </section>
-
-                            @if (_artists.Artists.Count > 0)
-                            {
-                                <section id="p-artist">
-                                    <h3>By artist</h3>
-                                    <p class="lead">
-                                        Artists with three or more songs, by first credited name:
-                                        <span class="mono">@_artists.Artists.Count</span> of
-                                        <span class="mono">@_artists.AllArtists</span>. The rest have one or two each.
-                                    </p>
-
-                                    <table class="distribution">
-                                        <thead>
-                                            <tr>
-                                                <th class="artist-col">Artist</th>
-                                                <th>Songs</th>
-                                                <th class="numeric count-col">Count</th>
-                                                <th class="keys-col">Keys</th>
-                                                <th class="bpm-col">BPM</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach (var artist in _allArtists ? _artists.Artists : _artists.Artists.Take(ArtistsShown))
-                                            {
-                                                <tr>
-                                                    <td class="artist" title="@artist.Artist">@artist.Artist</td>
-                                                    <td class="bar-cell">
-                                                        <span class="bar" style="width: @Percent(artist.Songs, _artists.Largest)"></span>
-                                                    </td>
-                                                    <td class="numeric">@artist.Songs</td>
-                                                    <td class="quiet mono">@string.Join(" ", artist.Keys)</td>
-                                                    <td class="quiet mono">@artist.BpmRange</td>
-                                                </tr>
-                                            }
-                                        </tbody>
-                                    </table>
-
-                                    @if (_artists.Artists.Count > ArtistsShown)
-                                    {
-                                        <p class="fold">
-                                            @if (_allArtists)
-                                            {
-                                                <text>All @_artists.Artists.Count · <button class="link" @onclick="() => _allArtists = false">fewer</button></text>
+                                                <text>All <span class="mono">@_tempo.Warped</span> songs are warped.</text>
                                             }
                                             else
                                             {
-                                                <text>Showing @ArtistsShown of @_artists.Artists.Count · <button class="link" @onclick="() => _allArtists = true">all @_artists.Artists.Count</button></text>
+                                                <text><span class="mono">@_tempo.Warped</span> of <span class="mono">@_distribution.TrackCount</span> songs are warped.</text>
                                             }
+                                            The solid part of a bar is the tempos that ten or more songs share.
                                         </p>
+
+                                        <table class="distribution">
+                                            <thead>
+                                                <tr>
+                                                    <th class="name-col">BPM</th>
+                                                    <th>Songs</th>
+                                                    <th class="numeric count-col">Count</th>
+                                                    <th class="peaks-col">Shared by @TempoCounts.SharedBy or more</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var bin in _tempo.Bins)
+                                                {
+                                                    <tr class="@(bin.Songs is 0 ? "empty-bucket" : null)">
+                                                        <td class="mono">@bin.Label</td>
+                                                        <td class="bar-cell">
+                                                            <span class="bar split" style="width: @Percent(bin.Songs, _tempo.Largest)">
+                                                                <span class="peak" style="width: @Percent(bin.PeakSongs, bin.Songs)"></span>
+                                                            </span>
+                                                        </td>
+                                                        <td class="numeric">@bin.Songs</td>
+                                                        <td class="peaks mono">
+                                                            @string.Join("  ", bin.Peaks.Select(peak => TempoFormat.Peak(peak.Bpm, peak.Songs)))
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+
+                                        <p class="shapes">
+                                            <span>Steady <span class="mono value">@_tempo.Steady</span></span>
+                                            <span>Mostly steady <span class="mono value">@_tempo.MostlySteady</span></span>
+                                            <span>Drifting <span class="mono value">@_tempo.Drifting</span>, counted at their median</span>
+                                        </p>
+
+                                        @if (_drift.Any(count => count.Judged > 0))
+                                        {
+                                            <p class="lead drift-check">
+                                                The <em>tempo drifts</em> warning, checked against your warps: it caught
+                                                <span class="mono">@Drift(TempoShape.Drifting).Flagged</span> of
+                                                <span class="mono">@Drift(TempoShape.Drifting).Judged</span> drifting before you warped them,
+                                                and warned wrongly on <span class="mono">@Drift(TempoShape.Steady).Flagged</span> of
+                                                <span class="mono">@Drift(TempoShape.Steady).Judged</span> steady and
+                                                <span class="mono">@Drift(TempoShape.MostlySteady).Flagged</span> of
+                                                <span class="mono">@Drift(TempoShape.MostlySteady).Judged</span> mostly steady.
+                                            </p>
+                                        }
+                                    </section>
+                                }
+
+                                @if (_autoWarps.Compared > 0)
+                                {
+                                    <AutoWarps Counts="_autoWarps" />
+                                }
+
+                                <section id="p-genre">
+                                    <h3>By genre</h3>
+                                    <p class="lead">
+                                        <span class="mono">@_distribution.UngenredCount</span>
+                                        @("song".ToQuantity(_distribution.UngenredCount, ShowQuantityAs.None))
+                                        carry none of these genres yet: the sources are still being asked, or name nothing the table maps.
+                                    </p>
+
+                                    <table class="distribution">
+                                        <tbody>
+                                            @foreach (var genre in _distribution.Genres.OrderByDescending(g => g.Tracks))
+                                            {
+                                                <tr class="@(genre.Tracks is 0 ? "empty-bucket" : null)">
+                                                    <td class="wide-name-col">@genre.Genre</td>
+                                                    <td class="bar-cell">
+                                                        <span class="bar" style="width: @Percent(genre.Tracks, GenreLargest)"></span>
+                                                    </td>
+                                                    <td class="numeric count-col">@genre.Tracks</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+
+                                    @if (_gaps.Count > 0)
+                                    {
+                                        <details class="opener">
+                                            <summary>
+                                                What the sources called that no genre covers
+                                                <span class="aside">labels the table does not map onto a genre</span>
+                                            </summary>
+                                            <ul class="gaps">
+                                                @foreach (var gap in _gaps.Take(15))
+                                                {
+                                                    <li><span>@gap.Label</span> <span class="numeric">@("song".ToQuantity(gap.Songs))</span></li>
+                                                }
+                                            </ul>
+                                        </details>
                                     }
                                 </section>
-                            }
-                        </div>
-                    }
-                </ChildContent>
-            </DashSection>
+
+                                <section id="p-familiarity">
+                                    <h3>By familiarity</h3>
+
+                                    <table class="distribution">
+                                        <tbody>
+                                            @foreach (var (value, songs) in _familiarity)
+                                            {
+                                                <tr class="@(value is null ? "empty-bucket" : null)">
+                                                    <td class="wide-name-col">@(value ?? "Not answered")</td>
+                                                    <td class="bar-cell">
+                                                        <span class="bar" style="width: @Percent(songs, _familiarity.Max(f => f.Songs))"></span>
+                                                    </td>
+                                                    <td class="numeric count-col">@songs</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+
+                                    @if (_distribution.Unkeyed.Count > 0)
+                                    {
+                                        <div id="p-unkeyed" class="sub-panel">
+                                            <h4>@("file".ToQuantity(_distribution.Unkeyed.Count)) with no key</h4>
+                                            <details class="opener">
+                                                <summary>
+                                                    Show the files
+                                                    <span class="aside">Ableton holds no key for these either</span>
+                                                </summary>
+                                                <ul class="unkeyed">
+                                                    @foreach (var file in _distribution.Unkeyed)
+                                                    {
+                                                        <li>@file</li>
+                                                    }
+                                                </ul>
+                                            </details>
+                                        </div>
+                                    }
+                                </section>
+
+                                @if (_artists.Artists.Count > 0)
+                                {
+                                    <section id="p-artist">
+                                        <h3>By artist</h3>
+                                        <p class="lead">
+                                            Artists with three or more songs, by first credited name:
+                                            <span class="mono">@_artists.Artists.Count</span> of
+                                            <span class="mono">@_artists.AllArtists</span>. The rest have one or two each.
+                                        </p>
+
+                                        <table class="distribution">
+                                            <thead>
+                                                <tr>
+                                                    <th class="artist-col">Artist</th>
+                                                    <th>Songs</th>
+                                                    <th class="numeric count-col">Count</th>
+                                                    <th class="keys-col">Keys</th>
+                                                    <th class="bpm-col">BPM</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var artist in _allArtists ? _artists.Artists : _artists.Artists.Take(ArtistsShown))
+                                                {
+                                                    <tr>
+                                                        <td class="artist" title="@artist.Artist">@artist.Artist</td>
+                                                        <td class="bar-cell">
+                                                            <span class="bar" style="width: @Percent(artist.Songs, _artists.Largest)"></span>
+                                                        </td>
+                                                        <td class="numeric">@artist.Songs</td>
+                                                        <td class="quiet mono">@string.Join(" ", artist.Keys)</td>
+                                                        <td class="quiet mono">@artist.BpmRange</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+
+                                        @if (_artists.Artists.Count > ArtistsShown)
+                                        {
+                                            <p class="fold">
+                                                @if (_allArtists)
+                                                {
+                                                    <text>All @_artists.Artists.Count · <button class="link" @onclick="() => _allArtists = false">fewer</button></text>
+                                                }
+                                                else
+                                                {
+                                                    <text>Showing @ArtistsShown of @_artists.Artists.Count · <button class="link" @onclick="() => _allArtists = true">all @_artists.Artists.Count</button></text>
+                                                }
+                                            </p>
+                                        }
+                                    </section>
+                                }
+                            </div>
+                        }
+                    </ChildContent>
+                </DashSection>
+            }
         </div>
     </div>
 </div>
@@ -534,6 +556,15 @@
     private KeyDetectorCounts _keysBoth = new(0, [], []);
     private KeyDetectorCounts _keysHigh = new(0, [], []);
     private LoudnessSpread? _loudness;
+
+    /// <summary>The counts drawn, or null before the first have landed.</summary>
+    private DashboardReading? _shown;
+    private string? _problem;
+
+    /// <summary>Whether the sections came after the page, so the browser could not go to an anchor in them.</summary>
+    private bool _late;
+
+    private bool Ready => _shown is not null && (Tracks.Current is not null || Tracks.LastReadAt is not null);
 
     private IReadOnlyList<TrackRow> _rows = [];
 
@@ -628,7 +659,7 @@
             .OfType<IndexEntry>()
             .Where(entry => !entry.IsPanel || IsOpen(LibraryId));
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         Folded ??= HttpContext?.Request.Cookies[FoldCookie]?.Split('|') ?? [];
         _folded.UnionWith(Folded.Intersect(Sections));
@@ -641,25 +672,62 @@
         Judging.Changed += OnChanged;
         Spend.Changed += OnChanged;
 
-        Count(Summary.Current);
-        _loudness = await Task.Run(Levels.Spread);
-        await Tracks.EnsureFreshAsync(TimeSpan.FromSeconds(30));
-        Follow();
+        // Nothing here waits: the page is drawn from what is held, and each slow read fills in behind it.
+        if (Counts.Last is { } held)
+            Show(held);
 
-        _quota = await Quota.ReadAsync();
+        _quota = Quota.Held;
         _quotaLookedAt = DateTimeOffset.UtcNow;
+        Follow();
+        _late = !Ready;
+
+        // A change to the rows raises Changed, which follows it.
+        _ = Tracks.EnsureFreshAsync(TimeSpan.FromSeconds(30));
 
         _clock = new System.Threading.Timer(_ => Redraw(), null, Tick, Tick);
     }
 
+    private async Task FillCountsAsync(bool reread = false)
+    {
+        try
+        {
+            Show(await Counts.ReadAsync(reread));
+            _problem = null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Reading the dashboard failed");
+            _problem = ex.Message;
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task FillQuotaAsync()
+    {
+        _quota = await Quota.ReadAsync();
+        StateHasChanged();
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
-            return;
+        if (firstRender)
+        {
+            _module = await Js.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/Dashboard.razor.js");
+            _watch = await _module.InvokeAsync<IJSObjectReference>("watch", _index);
+            _balance = await _module.InvokeAsync<IJSObjectReference>("balanceOf", _index);
 
-        _module = await Js.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/Dashboard.razor.js");
-        _watch = await _module.InvokeAsync<IJSObjectReference>("watch", _index);
-        _balance = await _module.InvokeAsync<IJSObjectReference>("balanceOf", _index);
+            // Only here, which prerendering never reaches: the slow reads run once, behind a page already drawn.
+            _ = FillCountsAsync();
+            _ = FillQuotaAsync();
+        }
+
+        if (_late && Ready && _module is not null)
+        {
+            _late = false;
+            await using var scroll = await Js.InvokeAsync<IJSObjectReference>("import", "./Components/PageEntry.razor.js");
+            await scroll.InvokeVoidAsync("showAnchor");
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -806,38 +874,26 @@
             ? row.ArtistAndTitle is var (artist, title) ? $"{artist} – {title}" : row.Title
             : trackKey;
 
-    private void Count(KeyDistribution distribution)
+    private void Show(DashboardReading reading)
     {
-        _distribution = distribution;
-        _gaps = GenreGaps.From(GenreRecords.Read().Values);
-        _tempo = TempoCounts.From(distribution.Songs);
-        _artists = ArtistCounts.From(distribution.Songs);
-        _autoWarps = AutoWarpCounts.From(distribution.Songs.ToList());
-        _drift = DriftCount.From(distribution.Songs);
-
-        var evidence = Ledger.LatestEvidence().Values;
-        var ledger = Ledger.Read();
-        _keysBoth = KeyDetectorCounts.From(evidence, ledger, highOnly: false);
-        _keysHigh = KeyDetectorCounts.From(evidence, ledger, highOnly: true);
-
-        var familiarity = FamiliarityRecords.Read();
-        var written = distribution
-            .Songs.Select(song => familiarity.GetValueOrDefault(song.Song)?.Written)
-            .ToList();
-
-        _familiarity =
-        [
-            .. FamiliarityVocabulary.All.Select(value => ((string?)value, written.Count(w => w == value))),
-            (null, written.Count(w => w is null)),
-        ];
+        _shown = reading;
+        _distribution = reading.Distribution;
+        _gaps = reading.Gaps;
+        _tempo = reading.Tempo;
+        _artists = reading.Artists;
+        _autoWarps = reading.AutoWarps;
+        _drift = reading.Drift;
+        _keysBoth = reading.KeysBoth;
+        _keysHigh = reading.KeysHigh;
+        _familiarity = reading.Familiarity;
+        _loudness = reading.Loudness;
     }
 
     private async Task Reread()
     {
         _reading = true;
 
-        Count(await Task.Run(Summary.Refresh));
-        _loudness = await Task.Run(Levels.Spread);
+        await FillCountsAsync(reread: true);
 
         _reading = false;
     }
