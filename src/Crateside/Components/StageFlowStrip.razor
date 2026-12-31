@@ -36,7 +36,8 @@
     </div>
 
     <div class="where">
-        @if (Row.Next is { Length: > 0 } next)
+        @* Done has nothing next, and Files says where they are. *@
+        @if (Row is { State: not TrackState.Done, Next: { Length: > 0 } next })
         {
             <span class="next" title="@next">@next</span>
         }
