@@ -1233,18 +1233,22 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
         _retention = RetentionStore.Read();
         _days = _retention.Days;
         _recipe = Recipes.Default;
+        _processed = WorkLists.Last?.FullyProcessed.Count;
+        _channel = Authorizer.HeldChannel;
         LoadSpendDown();
     }
 
-    // After the first paint, so the page opens before the playlist and channel are read from YouTube.
+    // After the first paint, so the page opens on what is held. The playlist, the channel and the
+    // rows are read side by side, and each is drawn as it arrives.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender)
             return;
 
+        var load = Load();
         await Tracks.EnsureFreshAsync(TimeSpan.FromSeconds(30));
-        await Load();
         StateHasChanged();
+        await load;
     }
 
     // Raised on a worker thread, never the circuit's, so the render is marshalled back.
@@ -1345,6 +1349,7 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
     {
         _working = true;
         _consentProblem = null;
+        _channel = null;
 
         try
         {
@@ -1398,18 +1403,32 @@ dotnet user-secrets set "Queue:ClientSecret" "&lt;secret&gt;" --project src\Crat
         if (!Playlist.IsConfigured)
             return;
 
+        await Task.WhenAll(LoadProcessed(), LoadChannel());
+    }
+
+    private async Task LoadProcessed()
+    {
         try
         {
-            _processed = (await WorkLists.ReadAsync()).FullyProcessed.Count;
-
-            if (Authorizer.IsAuthorized)
-                _channel = await Authorizer.GetAuthorizedChannelAsync();
+            // Off the circuit: a scan over a held playlist runs through without yielding.
+            _processed = (await Task.Run(() => WorkLists.ReadAsync())).FullyProcessed.Count;
         }
         catch (PlaylistUnavailableException ex)
         {
             _processed = null;
             _removeProblem = ex.Message;
         }
+
+        StateHasChanged();
+    }
+
+    private async Task LoadChannel()
+    {
+        if (!Authorizer.IsAuthorized)
+            return;
+
+        _channel = await Authorizer.GetAuthorizedChannelAsync();
+        StateHasChanged();
     }
 
     private sealed record Folder(

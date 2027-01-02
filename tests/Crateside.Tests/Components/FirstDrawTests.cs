@@ -6,13 +6,17 @@ using Crateside.Core.Orchestration.Jobs;
 using Crateside.Core.Orchestration.Loop;
 using Crateside.Core.Orchestration.Separation;
 using Crateside.Core.Orchestration.Verdict;
+using Crateside.Core.Playlist;
 using Crateside.Core.Quota;
 using Crateside.Core.Tracks;
 using Crateside.Core.Warps;
 using Crateside.Core.WorkLists;
+using Crateside.Tests.Playlist;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.HtmlRendering;
 using Microsoft.AspNetCore.Components.HtmlRendering.Infrastructure;
+using Microsoft.AspNetCore.Components.RenderTree;
+using Microsoft.AspNetCore.Components.Web.HtmlRendering;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -70,6 +74,40 @@ public sealed class FirstDrawTests : IDisposable
     }
 
     [Fact]
+    public async Task Settings_draws_the_playlist_and_the_channel_while_the_tracks_are_rebuilt()
+    {
+        var release = new TaskCompletionSource();
+        var youTube = new FakeYouTube { Released = release.Task };
+
+        // The rows are never read, and the channel is not answered until the count is drawn.
+        await DrawAsync<Settings>(
+            new HeldTracks(rows: null),
+            playlist: youTube,
+            then: async html =>
+            {
+                await Drawn(html, "in the playlist are done");
+                Assert.DoesNotContain(FakeYouTube.Channel, await html());
+
+                release.SetResult();
+                await Drawn(html, FakeYouTube.Channel);
+            }
+        );
+    }
+
+    private static async Task Drawn(Func<Task<string>> html, string text)
+    {
+        for (var tries = 0; tries < 1000; tries++)
+        {
+            if ((await html()).Contains(text))
+                return;
+
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Fail($"Never drawn: {text}");
+    }
+
+    [Fact]
     public async Task Track_details_draws_its_heading_before_the_first_rows()
     {
         var html = await DrawAsync<Song>(new HeldTracks(rows: null), Track);
@@ -110,7 +148,9 @@ public sealed class FirstDrawTests : IDisposable
         HeldTracks tracks,
         string? trackKey = null,
         Address? address = null,
-        Action<TrackInstructionStore>? state = null
+        Action<TrackInstructionStore>? state = null,
+        FakeYouTube? playlist = null,
+        Func<Func<Task<string>>, Task>? then = null
     )
         where TPage : IComponent
     {
@@ -143,16 +183,40 @@ public sealed class FirstDrawTests : IDisposable
         services.AddSingleton<IDashboardReader>(new NeverDashboard());
         services.AddSingleton<IPremiumViewReader>(new Api.CannedPremium());
         services.AddSingleton<IPremiumUpgrades>(new NeverUpgrades(_release));
-        services.AddSingleton(new PresetCatalogReader(new NeverProcess()));
+        // A scan asks for the presets, so a page that counts the playlist needs an answer to them.
+        services.AddSingleton(
+            new PresetCatalogReader(playlist is null ? new NeverProcess() : new NoPresets())
+        );
         services.AddSingleton<IJSRuntime>(new NoJs());
         services.AddSingleton<NavigationManager>(address ?? new Address());
 
+        if (playlist is not null)
+        {
+            // A watched playlist with consent to remove from it, read without the network.
+            services.Configure<PlaylistOptions>(options =>
+            {
+                options.ApiKey = "key";
+                options.Offline = true;
+                options.PlaylistId = "PLsynthetic0123456789";
+                options.ClientId = "id";
+                options.ClientSecret = "secret";
+            });
+            services.AddSingleton<Google.Apis.Http.IHttpClientFactory>(playlist);
+        }
+
         await using var provider = services.BuildServiceProvider();
+
+        if (playlist is not null)
+            await provider
+                .GetRequiredService<ProtectedTokenStore>()
+                .StoreAsync("crateside", FakeYouTube.Token());
+
         provider.GetRequiredService<Crateside.Core.Ledger.LedgerStore>().Start();
         state?.Invoke(provider.GetRequiredService<TrackInstructionStore>());
         await using var renderer = new Prerenderer(
             provider,
-            provider.GetRequiredService<ILoggerFactory>()
+            provider.GetRequiredService<ILoggerFactory>(),
+            interactive: then is not null
         );
 
         var parameters = trackKey is null
@@ -161,10 +225,11 @@ public sealed class FirstDrawTests : IDisposable
                 new Dictionary<string, object?> { [nameof(Song.TrackKey)] = trackKey }
             );
 
-        return await renderer
+        HtmlRootComponent page = default;
+        var first = await renderer
             .Dispatcher.InvokeAsync(async () =>
             {
-                var page = renderer.BeginRenderingComponent(typeof(TPage), parameters);
+                page = renderer.BeginRenderingComponent(typeof(TPage), parameters);
 
                 // What a server waits for before it sends the page: every task the first draw waits on.
                 await page.QuiescenceTask;
@@ -172,12 +237,28 @@ public sealed class FirstDrawTests : IDisposable
                 return page.ToHtmlString();
             })
             .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        if (then is not null)
+            await then(() => renderer.Dispatcher.InvokeAsync(() => page.ToHtmlString()));
+
+        return first;
     }
 
-    /// <summary>The server's prerender: a page's interactive render mode draws the page itself, once.</summary>
-    private sealed class Prerenderer(IServiceProvider services, ILoggerFactory loggers)
-        : StaticHtmlRenderer(services, loggers)
+    /// <summary>
+    /// The server's prerender: a page's interactive render mode draws the page itself, once. When
+    /// interactive, what runs after a render runs too, as it does on a circuit.
+    /// </summary>
+    private sealed class Prerenderer(
+        IServiceProvider services,
+        ILoggerFactory loggers,
+        bool interactive
+    ) : StaticHtmlRenderer(services, loggers)
     {
+#pragma warning disable BL0006 // The batch is only passed on.
+        protected override Task UpdateDisplayAsync(in RenderBatch renderBatch) =>
+            interactive ? Task.CompletedTask : base.UpdateDisplayAsync(renderBatch);
+#pragma warning restore BL0006
+
         protected override IComponent ResolveComponentForRenderMode(
             Type componentType,
             int? parentComponentId,
@@ -241,6 +322,22 @@ public sealed class FirstDrawTests : IDisposable
             ProcessRequest request,
             CancellationToken ct = default
         ) => new TaskCompletionSource<ProcessOutcome>().Task;
+    }
+
+    private sealed class NoPresets : IProcessRunner
+    {
+        public Task<ProcessOutcome> RunAsync(
+            ProcessRequest request,
+            CancellationToken ct = default
+        ) =>
+            Task.FromResult(
+                new ProcessOutcome
+                {
+                    ExitCode = 0,
+                    StandardOutput = "[]",
+                    StandardError = "",
+                }
+            );
     }
 
     private sealed class NoJs : IJSRuntime

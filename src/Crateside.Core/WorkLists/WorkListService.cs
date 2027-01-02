@@ -31,6 +31,9 @@ public sealed class WorkListService(
     /// <summary>Raised at the end of every scan, on the thread that ran it.</summary>
     public event Action<QueueScan>? Scanned;
 
+    /// <summary>The work lists as the last scan left them, or null before the first.</summary>
+    public WorkListsView? Last { get; private set; }
+
     /// <summary>
     /// Reads the queue and keeps everything the read produced. The most expensive thing in the
     /// app — it opens every audio file under three roots — so it must not run per event.
@@ -114,6 +117,7 @@ public sealed class WorkListService(
             PlaylistProblem = playlist.Problem,
         };
 
+        Last = scan.View;
         Scanned?.Invoke(scan);
 
         return scan;
