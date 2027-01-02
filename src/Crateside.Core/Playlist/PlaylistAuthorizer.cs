@@ -13,7 +13,8 @@ namespace Crateside.Core.Playlist;
 public sealed class PlaylistAuthorizer(
     IOptions<PlaylistOptions> options,
     ProtectedTokenStore tokenStore,
-    PlaylistWriteAccess access
+    PlaylistWriteAccess access,
+    Google.Apis.Http.IHttpClientFactory? http = null
 )
 {
     /// <summary>The narrowest scope that permits <c>playlistItems.delete</c>.</summary>
@@ -22,6 +23,10 @@ public sealed class PlaylistAuthorizer(
     private const string UserKey = "crateside";
 
     private readonly PlaylistOptions _options = options.Value;
+    private readonly Lock _channelGate = new();
+
+    /// <summary>Counts the times the held channel was dropped, so a request in flight across one keeps nothing.</summary>
+    private int _consentChanges;
 
     /// <summary>Whether an OAuth client is configured at all.</summary>
     public bool IsConfigured =>
@@ -84,28 +89,54 @@ public sealed class PlaylistAuthorizer(
     /// Runs the interactive consent flow, opening a browser. Only ever called from an explicit
     /// user action.
     /// </summary>
-    public Task<UserCredential> ConsentAsync(CancellationToken ct = default) =>
-        !IsConfigured
-            ? throw new PlaylistUnavailableException("No OAuth client is configured.")
-            : GoogleWebAuthorizationBroker.AuthorizeAsync(
+    public async Task<UserCredential> ConsentAsync(CancellationToken ct = default)
+    {
+        if (!IsConfigured)
+            throw new PlaylistUnavailableException("No OAuth client is configured.");
+
+        ForgetChannel();
+
+        try
+        {
+            return await GoogleWebAuthorizationBroker.AuthorizeAsync(
                 ClientSecrets,
                 Scopes,
                 UserKey,
                 ct,
                 tokenStore
             );
+        }
+        finally
+        {
+            ForgetChannel();
+        }
+    }
 
     /// <summary>Forgets the stored token, so the next write needs fresh consent.</summary>
-    public Task SignOutAsync() => tokenStore.ClearAsync();
+    public async Task SignOutAsync()
+    {
+        await tokenStore.ClearAsync();
+        ForgetChannel();
+    }
+
+    /// <summary>The channel as last read from YouTube since consent last changed, or null.</summary>
+    public string? HeldChannel { get; private set; }
 
     /// <summary>
     /// The YouTube channel the stored token belongs to, or null if unknown — the wrong one fails
-    /// deletes as a bare 403. Costs 1 quota unit.
+    /// deletes as a bare 403. Costs 1 quota unit the first time; the answer is then held until
+    /// sign-out or a new consent. A failed read is not held.
     /// </summary>
     public async Task<string?> GetAuthorizedChannelAsync(CancellationToken ct = default)
     {
+        var asked = Volatile.Read(ref _consentChanges);
+
+        // Checked even when the channel is held, so a lapsed token is still noticed (#34).
         if (await GetCredentialAsync(ct) is not { } credential)
             return null;
+
+        if (HeldChannel is { } held)
+            return held;
 
         try
         {
@@ -114,6 +145,7 @@ public sealed class PlaylistAuthorizer(
                 {
                     ApplicationName = "crateside",
                     HttpClientInitializer = credential,
+                    HttpClientFactory = http,
                 }
             );
 
@@ -122,11 +154,26 @@ public sealed class PlaylistAuthorizer(
 
             var response = await request.ExecuteAsync(ct);
 
-            return response.Items?.FirstOrDefault()?.Snippet?.Title;
+            var title = response.Items?.FirstOrDefault()?.Snippet?.Title;
+
+            lock (_channelGate)
+                if (asked == _consentChanges)
+                    HeldChannel = title;
+
+            return title;
         }
         catch (Exception)
         {
             return null;
+        }
+    }
+
+    private void ForgetChannel()
+    {
+        lock (_channelGate)
+        {
+            _consentChanges++;
+            HeldChannel = null;
         }
     }
 
